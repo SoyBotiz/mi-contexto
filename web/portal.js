@@ -342,11 +342,32 @@
         </section>
       </div>
 
+      <p style="text-align:center"><button class="entrada-salir" data-accion="ia">Conectar otra IA</button></p>
+
       ${E.demo ? `<p class="mc-mini mc-texto-2" style="text-align:center">Familia de ejemplo, ficticia. <button data-accion="restaurar" style="border:0;background:none;font:inherit;font-weight:800;color:var(--mc-coral-700);cursor:pointer;text-decoration:underline">Restaurar</button></p>` : ''}`;
   };
 
   // Un diálogo para las dos cosas que se comparten: el código de la familia
   // y la pantalla de la persona.
+  /* Memoria abierta: el expediente para otra IA, con una llave que sólo lee. */
+  function dialogoIA(c) {
+    const fila = (rotulo, valor) => `<div class="mc-campo"><label>${rotulo}</label><input readonly value="${esc(valor)}" onfocus="this.select()"></div>`;
+    abrir(`<div class="mc-pila">
+      <h2 class="mc-subtitulo">Conectar otra IA</h2>
+      <p class="mc-texto-2">Con esta llave, otro asistente puede leer el expediente de ${esc(E.persona.nombre)}. No puede cambiar nada ni ver mensajes. Lo que no se menciona le llega como aviso, sin detalle.</p>
+      ${c.llave
+        ? `${fila('Llave de lectura', c.llave)}${fila('Dirección MCP', c.mcp)}${fila('Markdown', c.markdown)}
+           <div class="mc-fila" style="justify-content:space-between;flex-wrap:wrap">
+             <button class="mc-boton mc-boton--linea" data-accion="ia-quitar">Quitar la llave</button>
+             <button class="mc-boton" data-accion="cerrar">Listo</button>
+           </div>`
+        : `<div class="mc-fila" style="justify-content:flex-end"><button class="mc-boton mc-boton--linea" data-accion="cerrar">Cerrar</button><button class="mc-boton" data-accion="ia-crear">Crear llave</button></div>`}
+    </div>`);
+  }
+  const conexionIA = async (metodo) => {
+    try { dialogoIA(await api.json(metodo, 'memoria/llave')); } catch (e) { aviso(e.message); }
+  };
+
   async function compartir(que) {
     try {
       invitacion ??= await api.json('GET', 'invitacion');
@@ -632,6 +653,9 @@
     },
     invitar: () => compartir('codigo'),
     'su-pantalla': () => compartir('pantalla'),
+    'ia': () => conexionIA('GET'),
+    'ia-crear': () => conexionIA('POST'),
+    'ia-quitar': () => conexionIA('DELETE'),
     'copiar-enlace': async (b) => {
       try { await navigator.clipboard.writeText(b.dataset.que === 'codigo' ? invitacion.url : invitacion.pantalla); aviso('Enlace copiado.'); }
       catch { aviso('No se pudo copiar aquí. Usa el código QR.'); }
