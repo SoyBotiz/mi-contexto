@@ -1,0 +1,244 @@
+/* Mi Contexto — pantalla de la persona.
+   Una cosa a la vez: llega un mensaje, se dice quién lo manda, se oye,
+   y se ofrecen dos acciones. Reglas en docs/memoria-deteriorada.md.
+
+   Lo que aún no está conectado: la voz del contexto usa por ahora la voz
+   del navegador, y los mensajes viajan sólo dentro de este navegador
+   (mismo almacén que el portal). */
+(() => {
+  'use strict';
+
+  const CLAVE = 'mi-contexto-v1';
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ico = (n) => `<svg class="mc-icono" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+
+  /* ——— Estado compartido con el portal ——— */
+  const leer = () => {
+    try {
+      const t = localStorage.getItem(CLAVE);
+      if (t) return JSON.parse(t);
+    } catch { /* sigue */ }
+    const semilla = window.MC_SEMILLA();
+    try { localStorage.setItem(CLAVE, JSON.stringify(semilla)); } catch { /* sólo memoria */ }
+    return semilla;
+  };
+  // Siempre se relee antes de escribir, para no pisar cambios del portal.
+  const cambiar = (hacer) => {
+    const e = leer();
+    hacer(e);
+    try { localStorage.setItem(CLAVE, JSON.stringify(e)); } catch { /* sólo memoria */ }
+    E = e;
+  };
+
+  let E = leer();
+  let fase = 'inicio'; // inicio · oyendo · listo · grabando · enviada · fallo
+  let actual = null;   // id del mensaje en curso
+  let dicho = false;   // ya terminó el contexto y suena el mensaje
+  let turno = 0;       // invalida audio pendiente al cambiar de pantalla
+  let grabadora = null;
+  let sonando = null;
+
+  const fam = (id) => E.familia.find((f) => f.id === id);
+  const mensaje = () => E.mensajes.find((m) => m.id === actual);
+  const pendientes = () => E.mensajes.filter((m) => m.estado === 'pendiente').sort((a, b) => a.cuando.localeCompare(b.cuando));
+  const ultimoOido = () => E.mensajes.filter((m) => m.estado !== 'pendiente').sort((a, b) => b.cuando.localeCompare(a.cuando))[0];
+  const quien = (f) => `${f.nombre}, tu ${f.lazo}`;
+
+  /* ——— Sonido ——— */
+  let ctxAudio;
+  function tic() {
+    try {
+      ctxAudio ??= new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctxAudio.createOscillator(), g = ctxAudio.createGain();
+      o.frequency.value = 620;
+      g.gain.setValueAtTime(0.06, ctxAudio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctxAudio.currentTime + 0.12);
+      o.connect(g).connect(ctxAudio.destination);
+      o.start();
+      o.stop(ctxAudio.currentTime + 0.13);
+    } catch { /* sin sonido */ }
+  }
+
+  function callar() {
+    turno += 1;
+    try { window.speechSynthesis?.cancel(); } catch { /* nada */ }
+    if (sonando) { sonando.pause(); sonando = null; }
+  }
+
+  // Voz del navegador, provisional. Nunca deja la pantalla esperando:
+  // si la voz no avisa que terminó, se sigue después de un tiempo acorde al texto.
+  function decir(texto) {
+    return new Promise((ok) => {
+      let fin = false;
+      const cerrar = () => { if (!fin) { fin = true; ok(); } };
+      const tope = setTimeout(cerrar, 1500 + texto.length * 95);
+      try {
+        const u = new SpeechSynthesisUtterance(texto);
+        u.lang = 'es-MX';
+        u.rate = 0.92;
+        const voz = speechSynthesis.getVoices().find((v) => v.lang.startsWith('es'));
+        if (voz) u.voice = voz;
+        u.onend = () => { clearTimeout(tope); cerrar(); };
+        u.onerror = () => { /* se espera el tope: el texto sigue en pantalla */ };
+        speechSynthesis.speak(u);
+      } catch { /* se espera el tope */ }
+    });
+  }
+
+  function tocar(blob) {
+    return new Promise((ok) => {
+      const url = URL.createObjectURL(blob);
+      sonando = new Audio(url);
+      const cerrar = () => { URL.revokeObjectURL(url); ok(); };
+      sonando.onended = cerrar;
+      sonando.onerror = cerrar;
+      sonando.play().catch(cerrar);
+    });
+  }
+
+  /* ——— Acciones ——— */
+  async function oir(id) {
+    callar();
+    const mio = turno;
+    actual = id;
+    fase = 'oyendo';
+    dicho = false;
+    cambiar((e) => {
+      const m = e.mensajes.find((x) => x.id === id);
+      if (!m) return;
+      m.veces = (m.veces || 0) + 1;
+      if (m.estado === 'pendiente') m.estado = 'escuchado';
+    });
+    pintar();
+    const m = mensaje();
+    await decir(m.contexto);
+    if (mio !== turno) return;
+    dicho = true;
+    pintar();
+    const audio = await window.MC_AUDIOS.leer(id);
+    if (mio !== turno) return;
+    if (audio) await tocar(audio); else if (m.texto) await decir(m.texto);
+    if (mio !== turno) return;
+    fase = 'listo';
+    pintar();
+  }
+
+  async function grabar() {
+    callar();
+    try {
+      const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const trozos = [];
+      const inicio = Date.now();
+      grabadora = new MediaRecorder(flujo);
+      grabadora.ondataavailable = (ev) => { if (ev.data.size) trozos.push(ev.data); };
+      grabadora.onstop = async () => {
+        flujo.getTracks().forEach((t) => t.stop());
+        const id = actual;
+        const seg = Math.max(1, Math.round((Date.now() - inicio) / 1000));
+        await window.MC_AUDIOS.guardar(`r-${id}`, new Blob(trozos, { type: grabadora.mimeType || 'audio/webm' }));
+        cambiar((e) => {
+          const m = e.mensajes.find((x) => x.id === id);
+          if (!m) return;
+          m.estado = 'respondio';
+          m.respuesta = { seg, cuando: new Date().toISOString(), texto: '' };
+        });
+        grabadora = null;
+        fase = 'enviada';
+        pintar();
+      };
+      grabadora.start();
+      fase = 'grabando';
+    } catch {
+      fase = 'fallo';
+    }
+    pintar();
+  }
+
+  const acciones = {
+    inicio: () => { callar(); if (grabadora) { grabadora.onstop = null; try { grabadora.stop(); } catch { /* nada */ } grabadora = null; } fase = 'inicio'; actual = null; pintar(); },
+    oir: (b) => oir(b.dataset.id || actual),
+    grabar,
+    terminar: () => { try { grabadora?.stop(); } catch { fase = 'fallo'; pintar(); } },
+  };
+
+  /* ——— Pintado ——— */
+  function retrato(f) {
+    const foto = f?.foto ? `style="background-image:url('${esc(f.foto)}')"` : '';
+    return `<span class="mc-retrato ${f?.tono ? `mc-retrato--${esc(f.tono)}` : ''} p__retrato" ${foto} role="img" aria-label="${esc(f?.nombre)}">${f?.foto ? '' : esc((f?.nombre || '?').charAt(0).toUpperCase())}</span>`;
+  }
+  const onda = (viva) => `<span class="mc-onda p__onda ${viva ? 'es-viva' : ''}" aria-hidden="true">${'<i></i>'.repeat(14)}</span>`;
+  const boton = (accion, icono, texto, segundo = false, id = '') =>
+    `<button class="mc-boton p__boton ${segundo ? 'p__boton--segundo' : ''}" data-accion="${accion}" ${id ? `data-id="${esc(id)}"` : ''}>${ico(icono)}${esc(texto)}</button>`;
+  const frase = (t) => `<p class="p__frase ${t.length > 80 ? 'p__frase--larga' : ''}">${esc(t)}</p>`;
+
+  function pantalla() {
+    const p = E.persona;
+    const nombre = p.apodo || p.nombre;
+
+    if (fase === 'inicio') {
+      const sig = pendientes()[0];
+      if (sig) {
+        const f = fam(sig.de);
+        return { centro: `${retrato(f)}<h1 class="p__quien">${esc(quien(f))}</h1>${frase('Te mandó un mensaje.')}`, botones: boton('oir', 'oir', 'Oír mensaje', false, sig.id) };
+      }
+      const ult = ultimoOido();
+      return {
+        sinInicio: true,
+        centro: `<h1 class="p__quien">Hola, ${esc(nombre)}</h1>${frase('Ahorita no hay mensajes nuevos.')}`,
+        botones: ult ? boton('oir', 'otra', `Oír el de ${fam(ult.de)?.nombre ?? 'tu familia'}`, true, ult.id) : '',
+      };
+    }
+
+    const m = mensaje();
+    const f = fam(m.de);
+    const cabeza = `${retrato(f)}<h1 class="p__quien">${esc(quien(f))}</h1>`;
+
+    if (fase === 'oyendo') {
+      return { centro: `${cabeza}${frase(m.contexto)}${dicho && m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${onda(true)}`, botones: '' };
+    }
+    if (fase === 'listo') {
+      return { centro: `${cabeza}${frase(m.contexto)}`, botones: boton('grabar', 'mic', `Responderle a ${f.nombre}`) + boton('oir', 'otra', 'Oír otra vez', true) };
+    }
+    if (fase === 'grabando') {
+      return { centro: `${cabeza}${frase(`Te escucho. Dile algo a ${f.nombre}.`)}${onda(true)}`, botones: boton('terminar', 'listo', 'Ya terminé') };
+    }
+    if (fase === 'enviada') {
+      const sig = pendientes()[0];
+      return {
+        centro: `${cabeza}${frase(`Tu respuesta ya va con ${f.nombre}.`)}`,
+        botones: sig ? boton('oir', 'oir', `Oír a ${fam(sig.de)?.nombre}`, false, sig.id) : boton('inicio', 'casa', 'Volver al inicio'),
+      };
+    }
+    // fallo: sin culpa y con salida
+    return { centro: `${cabeza}${frase('No pude escucharte. Vamos a intentarlo otra vez.')}`, botones: boton('grabar', 'mic', 'Intentar otra vez') + boton('oir', 'otra', 'Oír el mensaje', true) };
+  }
+
+  function pintar() {
+    const v = pantalla();
+    $('#p').innerHTML = `
+      <div class="p__arriba">${v.sinInicio ? '' : `<button class="p__inicio" data-accion="inicio">${ico('casa')}Inicio</button>`}</div>
+      <main class="p__centro" aria-live="polite">${v.centro}</main>
+      <div class="p__botones">${v.botones}</div>`;
+  }
+
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-accion]');
+    if (!b) return;
+    tic();
+    acciones[b.dataset.accion]?.(b);
+  });
+
+  // Cuando el portal manda un mensaje desde otra pestaña, aparece aquí
+  // sin interrumpir lo que la persona esté oyendo o diciendo.
+  window.addEventListener('storage', (ev) => {
+    if (ev.key !== CLAVE) return;
+    E = leer();
+    if (fase !== 'inicio') return;
+    pintar();
+    const sig = pendientes()[0];
+    if (sig && E.ajustes?.autoOir) oir(sig.id);
+  });
+
+  pintar();
+})();

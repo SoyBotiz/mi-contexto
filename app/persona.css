@@ -1,0 +1,59 @@
+/* Pantalla de la persona. Reglas de kit/GUIA_DEMENCIA.md:
+   fondo liso, una pantalla sin desplazarse, a lo mucho dos botones,
+   texto con icono en cada botón, nada se mueve solo salvo mientras suena. */
+
+html, body { height: 100%; }
+body.mc { background: var(--mc-coral-50); overflow-x: hidden; }
+
+.p {
+  min-height: 100dvh;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: var(--mc-4) var(--mc-5) var(--mc-6);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--mc-4);
+}
+
+.p__arriba { min-height: 60px; display: flex; align-items: center; }
+.p__inicio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mc-2);
+  min-height: 60px;
+  padding: 0 var(--mc-5) 0 var(--mc-4);
+  border: 0;
+  border-radius: var(--mc-r-pildora);
+  font: inherit;
+  font-size: 1.375rem;
+  font-weight: 800;
+  color: var(--mc-tinta);
+  background: var(--mc-papel);
+  box-shadow: var(--mc-sombra-1);
+  cursor: pointer;
+}
+.p__inicio:active { transform: scale(0.97); }
+
+.p__centro { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mc-5); text-align: center; }
+.p__quien { font-size: 2.25rem; font-weight: 900; line-height: 1.12; letter-spacing: -0.01em; }
+.p__frase { font-size: 1.625rem; line-height: 1.35; color: var(--mc-tinta); max-width: 22ch; }
+.p__frase--larga { text-align: left; max-width: 26ch; }
+.p__dicho { font-size: 1.5rem; line-height: 1.35; color: var(--mc-tinta-2); max-width: 24ch; }
+.p__onda { height: 52px; }
+.p__onda i { width: 6px; }
+
+.p__retrato { width: 176px; height: 176px; font-size: 4rem; box-shadow: 0 0 0 8px #fff, var(--mc-sombra-2); }
+
+.p__botones { display: grid; gap: 40px; }
+.p__boton { min-height: 88px; width: 100%; font-size: 1.625rem; gap: var(--mc-3); }
+.p__boton .mc-icono { width: 1.4em; height: 1.4em; }
+.p__boton--segundo { color: var(--mc-tinta); background: var(--mc-papel); box-shadow: inset 0 0 0 3px var(--mc-tinta); }
+.p__boton--segundo:hover { background: var(--mc-papel); }
+.p__boton:active { transform: scale(0.97); }
+
+@media (max-height: 720px) {
+  .p__retrato { width: 124px; height: 124px; font-size: 3rem; }
+  .p__centro { gap: var(--mc-4); }
+  .p__botones { gap: 28px; }
+  .p__quien { font-size: 2rem; }
+}
