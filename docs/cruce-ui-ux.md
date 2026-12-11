@@ -1,0 +1,56 @@
+# Cruce: guía de memoria deteriorada × nuestro diseño
+
+Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay hoy en `app/` (pantalla de la persona). Estado al 10 de diciembre de 2026.
+
+**Cumple** = está en el código y se midió en el navegador. **Parcial** = existe con un hueco conocido. **Falta** = no está.
+
+## Lo que sí pide la guía
+
+| Regla | Cómo lo hacemos | Dónde | Estado |
+|---|---|---|---|
+| Decir quién es: nombre y lazo, como afirmación | Título fijo «Rosa, tu hija» en todas las pantallas del mensaje | `app/persona.js` (`quien`) | Cumple |
+| Foto clara y sin recortar | El expediente acepta foto por persona; se recorta al centro a 320 px. Sin foto se muestra la inicial | `web/portal.js` (`achicarFoto`) | Parcial: la familia de ejemplo no trae fotos |
+| Dos opciones, cada una una acción | Nunca hay más de dos botones: «Responderle a Rosa» y «Oír otra vez» | `app/persona.js` (`pantalla`) | Cumple |
+| Texto e icono en cada botón | Todos los botones llevan icono y texto | `app/persona.js` (`boton`) | Cumple |
+| No distinguir sólo por color | Principal: relleno coral. Segundo: blanco con contorno oscuro. Cambian relleno, icono y texto | `app/persona.css` | Cumple |
+| Frases cortas, una idea por frase | El contexto se arma con plantilla: quién y lazo, más un dato. A lo mucho dos datos | `web/portal.js` (`armarContexto`) | Cumple; la familia puede editarlo a mano y alargarlo |
+| Contraste alto, fondo liso, letra sin remates y grande | Fondo liso coral 50; texto de 24 px o más; botones blanco sobre coral 600 (4.7 a 1, medido) | `kit/mc.css`, `app/persona.css` | Cumple |
+| Todo en una pantalla, sin desplazarse | Medido a 375 × 812: el contenido cabe sin desplazarse | `app/persona.css` | Cumple en ese tamaño; falta medir en tableta |
+| Respuesta inmediata a cada toque | Tono breve y botón que se hunde al tocar | `app/persona.js` (`tic`) | Cumple |
+| Camino simple para volver al inicio | Botón «Inicio» con icono y texto, siempre arriba a la izquierda | `app/persona.js` (`pintar`) | Cumple |
+| Esperar lo que haga falta | Ninguna pantalla caduca; la grabación no tiene límite | `app/persona.js` | Cumple |
+| Recordar con suavidad tras un rato sin actividad | — | — | Falta |
+| Lo dicho también va escrito | El contexto y el texto del mensaje se muestran mientras suenan | `app/persona.js` (fase `oyendo`) | Cumple |
+| Voz calmada, clara, con pausas | Voz del navegador a 0.92 de velocidad, provisional | `app/persona.js` (`decir`) | Parcial: falta elegir la voz definitiva |
+| Botones de unos 20 mm con 10 mm entre ellos | 88 px de alto y 40 px de separación | `app/persona.css` | Parcial: falta medir en milímetros en el aparato real |
+| Probar con personas que viven con demencia | — | — | Falta |
+
+## Lo que la guía pide evitar
+
+| Regla | Cómo lo evitamos | Estado |
+|---|---|---|
+| «¿Te acuerdas de…?» | Ningún texto pregunta por la memoria; todo son afirmaciones | Cumple |
+| Preguntas abiertas o muchas opciones | No hay preguntas abiertas; máximo dos botones | Cumple |
+| Azul en controles importantes | Los controles son coral, blanco y tinta oscura | Cumple |
+| Botones de puro icono, desplegables, navegación escondida | No hay ninguno en la pantalla de la persona | Cumple |
+| Deslizar, arrastrar, mantener presionado | Sólo toque simple | Cumple |
+| Texto sobre fotos o fondos cargados | El texto va sobre fondo liso; la foto va aparte, en círculo | Cumple |
+| Límites de tiempo | No hay | Cumple |
+| Cosas que se mueven solas | La onda de voz sólo se mueve mientras suena o se graba (medido: quieta en la pantalla de dos botones) | Cumple |
+| Mayúsculas corridas, cursivas, texto largo centrado | Sin mayúsculas ni cursivas; el contexto de más de 80 letras se alinea a la izquierda | Cumple |
+| Corregir o culpar | Si falla el micrófono: «No pude escucharte. Vamos a intentarlo otra vez.» «Oír otra vez» no tiene límite ni reproche | Cumple |
+| Tono infantil | Tono de adulto; sin ilustraciones | Cumple |
+
+## Decisiones tomadas por la guía
+
+1. **Reproducción automática apagada por omisión.** La persona toca «Oír mensaje». La familia puede encenderla en el expediente.
+2. **El contexto siempre va escrito**, además de dicho, porque los avisos con voz sintética se ignoran con frecuencia.
+3. **El coral se queda** como color de acción: ninguna fuente lo objeta y el color problemático es el azul. En la pantalla de la persona el fondo es claro y liso; el coral saturado no se usa como fondo grande bajo texto.
+
+## Pendiente
+
+- Aviso suave tras inactividad.
+- Voz definitiva (natural o conocida).
+- Medir tamaños en milímetros en la tableta o teléfono real.
+- Fotos reales en la familia de ejemplo, con permiso de quien aparezca.
+- Prueba con una persona que viva con demencia y su familia.
