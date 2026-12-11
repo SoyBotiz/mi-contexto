@@ -35,6 +35,7 @@ MUESTRA = Path(os.environ.get("MC_VOZ_MUESTRA", Path(__file__).parent / "voz"))
 IP = os.environ.get("MC_VOZ_IP", "127.0.0.1")
 PUERTO = int(os.environ.get("MC_VOZ_PUERTO", "8792"))
 TOPE_TEXTO = 400
+NIVEL = 0.17  # volumen (RMS) al que se lleva toda frase
 # Entonación de la voz principal cuando el pedido no la dice (0 = la del modelo).
 TEMPERATURA = float(os.environ.get("MC_VOZ_TEMPERATURA", "0") or 0)
 
@@ -83,7 +84,14 @@ def decir(texto: str, voz: str = "", temperatura: float | None = None) -> bytes:
                                                max_new_tokens=tope,
                                                # más alta = más entonación (y más riesgo de tropiezos)
                                                **({"temperature": temperatura} if temperatura else {}))
-    muestras = np.clip(np.asarray(wavs[0], dtype=np.float32), -1, 1)
+    muestras = np.asarray(wavs[0], dtype=np.float32)
+    # Mismo volumen en toda frase: el modelo a veces habla bajito y a veces fuerte.
+    # Se mide sólo donde hay voz y se lleva a un nivel fijo, sin pasar del tope.
+    con_voz = muestras[np.abs(muestras) > 0.02]
+    if con_voz.size > sr // 10:
+        ganancia = NIVEL / (float(np.sqrt(np.mean(con_voz ** 2))) + 1e-9)
+        muestras = muestras * min(ganancia, 0.97 / (float(np.max(np.abs(muestras))) + 1e-9), 8.0)
+    muestras = np.clip(muestras, -1, 1)
     salida = io.BytesIO()
     with wave.open(salida, "wb") as w:
         w.setnchannels(1)

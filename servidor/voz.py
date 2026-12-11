@@ -59,7 +59,7 @@ def remota(texto: str, espera: float = 30.0) -> bytes | None:
 
 
 def llave_de(frase: str) -> str:
-    return "v-" + hashlib.sha256(("v2 " + frase).encode()).hexdigest()[:20]
+    return "v-" + hashlib.sha256(("v3 " + frase).encode()).hexdigest()[:20]
 
 
 def frases(texto: str) -> list[str]:
