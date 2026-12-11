@@ -75,7 +75,7 @@
       grabando = para;
     } catch {
       grabando = null;
-      aviso('No se pudo usar el micrófono. Puedes escribirlo.');
+      aviso('No pude usar el micrófono. Puedes escribirlo.');
     }
     pintar();
   }
@@ -348,7 +348,7 @@
       <div class="dos">
         <section class="mc-tarjeta">
           <div class="vista__cabeza" style="margin-bottom:var(--mc-4)">
-            <h2 class="mc-encabezado">Anécdotas</h2>
+            <h2 class="mc-encabezado">Recuerdos</h2>
             <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nueva-anecdota">${ico('mas')}Agregar</button>
           </div>
           ${E.anecdotas.map((a) => `<article class="anecdota">
@@ -358,7 +358,7 @@
             </div>
             ${a.foto ? `<img class="anecdota__foto" src="${esc(a.foto)}" alt="Foto de ${esc(a.titulo)}">`
               : `<button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="foto-recuerdo" data-id="${esc(a.id)}">${ico('mas')}Foto</button>`}
-          </article>`).join('') || '<p class="mc-texto-2">Aún no hay anécdotas.</p>'}
+          </article>`).join('') || '<p class="mc-texto-2">Aún no hay recuerdos. Agrega uno o cuéntalo en la entrevista.</p>'}
         </section>
 
         <section class="mc-tarjeta mc-pila">
@@ -979,10 +979,10 @@
 
   function dialogoAnecdota() {
     abrir(`<form data-form="anecdota">
-      <h2 class="mc-subtitulo">Nueva anécdota</h2>
+      <h2 class="mc-subtitulo">Nuevo recuerdo</h2>
       <div class="mc-campo"><label for="a-titulo">Título</label><input id="a-titulo" name="titulo" required placeholder="El taller de barro"></div>
       <div class="mc-campo"><label for="a-epoca">Época</label><select id="a-epoca" name="epoca"><option>Infancia</option><option>Juventud</option><option>Vida adulta</option><option>Reciente</option></select></div>
-      <div class="mc-campo"><label for="a-texto">Cuéntala en dos o tres frases</label><textarea id="a-texto" name="texto" rows="4" required></textarea></div>
+      <div class="mc-campo"><label for="a-texto">Cuéntalo en dos o tres frases</label><textarea id="a-texto" name="texto" rows="4" required></textarea></div>
       ${pieDialogo('Guardar')}
     </form>`);
   }
@@ -991,7 +991,7 @@
     const m = E.mensajes.find((x) => x.id === id);
     abrir(`<form data-form="contexto" data-id="${esc(id)}">
       <h2 class="mc-subtitulo">Corregir contexto</h2>
-      <div class="mc-campo"><label for="c-ctx">Lo que ${esc(E.persona.nombre)} ve primero</label><textarea id="c-ctx" name="contexto" rows="3" required>${esc(m.contexto)}</textarea><span class="mc-campo__ayuda">Frases cortas. Primero quién, luego su lazo. Sólo datos ciertos.</span></div>
+      <div class="mc-campo"><label for="c-ctx">Lo que ${esc(E.persona.nombre)} ve primero</label><textarea id="c-ctx" name="contexto" rows="3" required>${esc(m.contexto)}</textarea><span class="mc-campo__ayuda">Frases cortas: primero quién le habla y qué es de ella o de él. Sólo lo que sea cierto.</span></div>
       ${pieDialogo('Guardar')}
     </form>`);
   }
@@ -1140,7 +1140,7 @@
         let activos = caja.checked;
         if (activos && Notification.permission !== 'granted') activos = (await Notification.requestPermission()) === 'granted';
         recibir(await api.json('PUT', 'avisos', { activos }));
-        if (caja.checked && !activos) aviso('El navegador no dio permiso para avisos.');
+        if (caja.checked && !activos) aviso('Los avisos no quedaron activados: el navegador no dio permiso.');
       } catch (e) { aviso(e.message); }
       pintar();
     },
@@ -1227,7 +1227,7 @@
     },
     anecdota: (datos) => {
       E.anecdotas.push({ id: `a${uid()}`, titulo: String(datos.get('titulo')).trim(), epoca: String(datos.get('epoca')), texto: String(datos.get('texto')).trim() });
-      cerrarYPintar('Anécdota guardada.');
+      cerrarYPintar('Recuerdo guardado.');
     },
     contexto: async (datos, form) => {
       try { recibir(await api.json('PATCH', `mensajes/${form.dataset.id}`, { contexto: String(datos.get('contexto')).trim() })); }
@@ -1392,7 +1392,7 @@
       if (!E) { location.replace('entrar.html'); return; }
       if (E.rol === 'persona') { location.replace('../app/'); return; }
     } catch {
-      $('#vista').innerHTML = '<div class="mc-tarjeta vacio">No hay conexión con el servidor. Recarga la página en un momento.</div>';
+      $('#vista').innerHTML = '<div class="mc-tarjeta vacio">No hay conexión. Vuelve a intentar en un momento.</div>';
       return;
     }
     pintar();
