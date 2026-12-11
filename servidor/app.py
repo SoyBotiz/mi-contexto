@@ -1,20 +1,26 @@
 """Servidor de Mi Contexto.
 
-Guarda una familia por documento, reparte una llave por persona (el enlace o
-QR es la llave: no hay cuentas ni contraseñas) y corre a los agentes cuando
-alguien manda un mensaje.
+Guarda una familia por documento y corre a los agentes cuando alguien manda
+un mensaje. La familia entra con correo y contraseña; se une con el código
+que comparte quien creó la familia, que es quien ve todo. La persona no tiene
+cuenta: su pantalla se abre con un enlace o QR, para no pedirle nunca una
+contraseña.
 
     uvicorn servidor.app:app --port 8377
 
 Variables: MC_DATOS (carpeta de la base), MC_BASE (dirección pública, para
 enlaces y QR), y las de modelo.py, escucha.py y voz.py.
 """
+import hashlib
+import hmac
 import io
 import json
 import os
+import re
 import secrets
 import sqlite3
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -33,6 +39,27 @@ TOPE_AUDIO = 12 * 1024 * 1024
 TOPE_EXPEDIENTE = 3 * 1024 * 1024
 TOPE_FAMILIAS = 300
 PARTES_EXPEDIENTE = ("persona", "familia", "anecdotas", "vetos", "notas", "ajustes", "dudas")
+
+
+# Sin letras ni números que se confundan al dictarlos (O y 0, I y 1, L).
+LETRAS_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+def cifrar(clave: str, sal: bytes) -> bytes:
+    return hashlib.scrypt(clave.encode(), salt=sal, n=2 ** 14, r=8, p=1, dklen=32)
+
+
+# Freno a quien prueba contraseñas o códigos: pocos intentos por dirección.
+_intentos: dict[str, list[float]] = {}
+
+
+def frenar(pedido: Request, tope: int = 12, ventana: int = 300):
+    quien = pedido.client.host if pedido.client else "?"
+    hoy = time.time()
+    recientes = [t for t in _intentos.get(quien, []) if hoy - t < ventana]
+    if len(recientes) >= tope:
+        raise HTTPException(429, "Demasiados intentos. Espera unos minutos y prueba otra vez.")
+    _intentos[quien] = recientes + [hoy]
 
 
 def ahora() -> str:
@@ -54,6 +81,8 @@ class Almacen:
                 CREATE TABLE IF NOT EXISTS familias (id TEXT PRIMARY KEY, doc TEXT NOT NULL, version INTEGER NOT NULL);
                 CREATE TABLE IF NOT EXISTS llaves (llave TEXT PRIMARY KEY, familia TEXT NOT NULL, rol TEXT NOT NULL, quien TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS audios (familia TEXT NOT NULL, id TEXT NOT NULL, mime TEXT NOT NULL, datos BLOB NOT NULL, PRIMARY KEY (familia, id));
+                CREATE TABLE IF NOT EXISTS cuentas (correo TEXT PRIMARY KEY, sal BLOB NOT NULL, clave BLOB NOT NULL, familia TEXT NOT NULL, quien TEXT NOT NULL, rol TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS codigos (codigo TEXT PRIMARY KEY, familia TEXT NOT NULL);
             """)
             self.c.commit()
 
@@ -106,6 +135,50 @@ class Almacen:
             self.c.execute("DELETE FROM llaves WHERE llave = ?", (llave,))
             self.c.commit()
 
+    # ——— Cuentas y código de familia ———
+
+    def cuenta(self, correo: str) -> dict | None:
+        with self.candado:
+            f = self.c.execute("SELECT sal, clave, familia, quien, rol FROM cuentas WHERE correo = ?", (correo,)).fetchone()
+        return {"sal": f[0], "clave": f[1], "familia": f[2], "quien": f[3], "rol": f[4]} if f else None
+
+    def crear_cuenta(self, correo: str, clave: str, fid: str, quien: str, rol: str):
+        sal = secrets.token_bytes(16)
+        with self.candado:
+            self.c.execute("INSERT INTO cuentas VALUES (?, ?, ?, ?, ?, ?)", (correo, sal, cifrar(clave, sal), fid, quien, rol))
+            self.c.commit()
+
+    def con_cuenta(self, fid: str) -> list[str]:
+        with self.candado:
+            return [f[0] for f in self.c.execute("SELECT quien FROM cuentas WHERE familia = ?", (fid,)).fetchall()]
+
+    def sacar(self, fid: str, quien: str | None = None):
+        """Borra la cuenta y cierra las sesiones de alguien (o de toda la
+        familia, menos la pantalla de la persona y quien la administra)."""
+        with self.candado:
+            if quien is None:
+                self.c.execute("DELETE FROM cuentas WHERE familia = ?", (fid,))
+                self.c.execute("DELETE FROM llaves WHERE familia = ? AND rol = 'familiar'", (fid,))
+            else:
+                self.c.execute("DELETE FROM cuentas WHERE familia = ? AND quien = ? AND rol = 'familiar'", (fid, quien))
+                self.c.execute("DELETE FROM llaves WHERE familia = ? AND quien = ? AND rol = 'familiar'", (fid, quien))
+            self.c.commit()
+
+    def codigo_de(self, fid: str) -> str:
+        with self.candado:
+            f = self.c.execute("SELECT codigo FROM codigos WHERE familia = ?", (fid,)).fetchone()
+            if f:
+                return f[0]
+            codigo = "".join(secrets.choice(LETRAS_CODIGO) for _ in range(6))
+            self.c.execute("INSERT INTO codigos VALUES (?, ?)", (codigo, fid))
+            self.c.commit()
+            return codigo
+
+    def familia_de_codigo(self, codigo: str) -> str | None:
+        with self.candado:
+            f = self.c.execute("SELECT familia FROM codigos WHERE codigo = ?", (codigo,)).fetchone()
+        return f[0] if f else None
+
     def guardar_audio(self, fid: str, aid: str, mime: str, datos: bytes):
         with self.candado:
             self.c.execute("INSERT OR REPLACE INTO audios VALUES (?, ?, ?, ?)", (fid, aid, mime, datos))
@@ -125,23 +198,19 @@ A = Almacen(DATOS / "micontexto.db")
 
 
 def asegurar_llaves(fid: str, doc: dict):
-    """Cada familiar que sí se menciona tiene su enlace; la persona, el suyo.
-    A quien se marca «no se menciona» o se borra, se le retira."""
-    actuales = A.llaves(fid)
-    con_enlace = {f["id"] for f in doc["familia"] if not f.get("vetado")}
-    for ll in actuales:
-        if ll["rol"] == "familiar" and ll["quien"] not in con_enlace:
-            A.quitar_llave(ll["llave"])
-    tienen = {ll["quien"] for ll in actuales if ll["rol"] in ("familiar", "admin")}
-    for quien in con_enlace - tienen:
-        A.dar_llave(fid, "familiar", quien)
-    if not any(ll["rol"] == "persona" for ll in actuales):
+    """La pantalla de la persona siempre tiene su enlace. A quien se borra del
+    expediente o se marca «no se menciona» se le cierra la cuenta."""
+    siguen = {f["id"] for f in doc["familia"] if not f.get("vetado")}
+    for quien in set(A.con_cuenta(fid)) - siguen:
+        A.sacar(fid, quien)
+    if not any(ll["rol"] == "persona" for ll in A.llaves(fid)):
         A.dar_llave(fid, "persona", "")
 
 
 def sembrar_demo():
     A.crear("demo", semilla.familia_ejemplo())
     A.borrar_audios("demo")
+    A.sacar("demo")
     if not any(ll["rol"] == "admin" for ll in A.llaves("demo")):
         A.dar_llave("demo", "admin", "rosa")
     asegurar_llaves("demo", A.leer("demo")[0])
@@ -180,7 +249,7 @@ def vista(fid: str, s: dict) -> dict:
     comun = {"version": version, "rol": s["rol"], "yo": s["quien"], "demo": doc.get("demo", False),
              "ajustes": doc.get("ajustes", {"autoOir": False})}
     if s["rol"] == "admin":
-        return {**doc, **comun, "mensajes": visibles(doc)}
+        return {**doc, **comun, "mensajes": visibles(doc), "conCuenta": A.con_cuenta(fid)}
     gente = [{k: f.get(k) for k in ("id", "nombre", "lazo", "tono", "foto")} | {"datos": [], "vetado": False}
              for f in doc["familia"] if not f.get("vetado")]
     persona = {k: doc["persona"].get(k, "") for k in ("nombre", "apodo")}
@@ -212,8 +281,27 @@ def direccion(pedido: Request) -> str:
     return f"{esquema}://{pedido.headers.get('host', 'localhost')}"
 
 
-def enlace(pedido: Request, ll: dict) -> str:
-    return f"{direccion(pedido)}/{'app' if ll['rol'] == 'persona' else 'web'}/#k={ll['llave']}"
+def invitacion(pedido: Request, fid: str) -> dict:
+    codigo = A.codigo_de(fid)
+    llave = next(ll["llave"] for ll in A.llaves(fid) if ll["rol"] == "persona")
+    return {"codigo": f"{codigo[:3]}-{codigo[3:]}", "url": f"{direccion(pedido)}/web/entrar.html#c={codigo}",
+            "pantalla": f"{direccion(pedido)}/app/#k={llave}"}
+
+
+def limpio(valor, largo: int) -> str:
+    return re.sub(r"\s+", " ", str(valor or "")).strip()[:largo]
+
+
+def datos_de_cuenta(datos: dict) -> tuple[str, str]:
+    correo = limpio(datos.get("correo"), 120).lower()
+    clave = str(datos.get("clave") or "")
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", correo):
+        raise HTTPException(422, "Revisa tu correo.")
+    if not 8 <= len(clave) <= 200:
+        raise HTTPException(422, "La contraseña lleva al menos 8 letras o números.")
+    if A.cuenta(correo):
+        raise HTTPException(409, "Ese correo ya tiene cuenta. Entra con tu contraseña.")
+    return correo, clave
 
 
 app = FastAPI(title="Mi Contexto", docs_url=None, redoc_url=None, openapi_url=None)
@@ -233,20 +321,87 @@ def demo():
     return {"llave": next(ll["llave"] for ll in A.llaves("demo") if ll["rol"] == "admin")}
 
 
-@app.post("/api/familias")
-def crear_familia(datos: dict = Body(...)):
-    persona = str(datos.get("persona", "")).strip()[:60]
-    nombre = str(datos.get("nombre", "")).strip()[:60]
-    lazo = str(datos.get("lazo", "")).strip().lower()[:40]
+@app.post("/api/entrar")
+def entrar(pedido: Request, datos: dict = Body(...)):
+    frenar(pedido)
+    cuenta = A.cuenta(limpio(datos.get("correo"), 120).lower())
+    clave = str(datos.get("clave") or "")[:200]
+    # Se calcula siempre, exista o no la cuenta, para tardar lo mismo.
+    probada = cifrar(clave, cuenta["sal"] if cuenta else b"0" * 16)
+    if not cuenta or not hmac.compare_digest(probada, cuenta["clave"]):
+        raise HTTPException(401, "El correo o la contraseña no coinciden.")
+    return {"llave": A.dar_llave(cuenta["familia"], cuenta["rol"], cuenta["quien"])}
+
+
+@app.post("/api/salir")
+def salir(s: dict = Depends(sesion)):
+    # La familia de ejemplo comparte una sola llave: no se le quita a los demás.
+    if s["familia"] != "demo" and s["rol"] != "persona":
+        A.quitar_llave(s["llave"])
+    return {"listo": True}
+
+
+@app.post("/api/registro/familia")
+def crear_familia(pedido: Request, datos: dict = Body(...)):
+    frenar(pedido)
+    persona, nombre, lazo = limpio(datos.get("persona"), 60), limpio(datos.get("nombre"), 60), limpio(datos.get("lazo"), 40).lower()
     if not (persona and nombre and lazo):
         raise HTTPException(422, "Faltan datos: su nombre, tu nombre y qué eres de ella o de él.")
+    correo, clave = datos_de_cuenta(datos)
     if A.cuantas() >= TOPE_FAMILIAS:
         raise HTTPException(429, "Por ahora no se pueden crear más familias.")
     fid = nuevo_id("f")
     A.crear(fid, semilla.familia_nueva(persona, nombre, lazo))
-    llave = A.dar_llave(fid, "admin", "yo")
+    A.crear_cuenta(correo, clave, fid, "yo", "admin")
     asegurar_llaves(fid, A.leer(fid)[0])
-    return {"llave": llave}
+    return {"llave": A.dar_llave(fid, "admin", "yo")}
+
+
+def familia_del_codigo(codigo: str) -> str:
+    fid = A.familia_de_codigo(re.sub(r"[^A-Z0-9]", "", str(codigo).upper()))
+    if not fid:
+        raise HTTPException(404, "No encontramos ese código. Pídeselo otra vez a tu familia.")
+    return fid
+
+
+@app.get("/api/registro/codigo/{codigo}")
+def ver_codigo(codigo: str, pedido: Request):
+    """Con el código se ve a quién le escribe esta familia y quién falta por
+    entrar, para que cada quien se elija en vez de duplicarse."""
+    frenar(pedido)
+    fid = familia_del_codigo(codigo)
+    doc, _ = A.leer(fid)
+    ya = set(A.con_cuenta(fid))
+    return {"persona": doc["persona"]["nombre"],
+            "libres": [{"id": f["id"], "nombre": f["nombre"], "lazo": f["lazo"]}
+                       for f in doc["familia"] if not f.get("vetado") and f["id"] not in ya]}
+
+
+@app.post("/api/registro/unirse")
+def unirse(pedido: Request, datos: dict = Body(...)):
+    frenar(pedido)
+    fid = familia_del_codigo(datos.get("codigo", ""))
+    correo, clave = datos_de_cuenta(datos)
+    quien = str(datos.get("quien") or "")
+    nombre, lazo = limpio(datos.get("nombre"), 60), limpio(datos.get("lazo"), 40).lower()
+
+    def aplicar(doc):
+        if quien:
+            f = next((x for x in doc["familia"] if x["id"] == quien and not x.get("vetado")), None)
+            if not f or quien in A.con_cuenta(fid):
+                raise HTTPException(409, "Esa persona ya entró con otra cuenta.")
+            return quien
+        if not (nombre and lazo):
+            raise HTTPException(422, "Faltan tu nombre y qué eres de la persona.")
+        if len(doc["familia"]) >= 60:
+            raise HTTPException(429, "Esta familia ya no admite más personas.")
+        nuevo = nuevo_id("f")
+        doc["familia"].append({"id": nuevo, "nombre": nombre, "lazo": lazo, "tono": "", "datos": [], "vetado": False})
+        return nuevo
+
+    yo = A.cambiar(fid, aplicar)
+    A.crear_cuenta(correo, clave, fid, yo, "familiar")
+    return {"llave": A.dar_llave(fid, "familiar", yo)}
 
 
 @app.get("/api/estado")
@@ -286,26 +441,19 @@ def restaurar(s: dict = Depends(solo("admin"))):
     return vista("demo", s)
 
 
-@app.get("/api/enlaces")
-def enlaces(pedido: Request, s: dict = Depends(solo("admin"))):
-    doc, _ = A.leer(s["familia"])
-    nombres = {f["id"]: f["nombre"] for f in doc["familia"]}
-    salida = []
-    for ll in A.llaves(s["familia"]):
-        if ll["rol"] == "persona":
-            salida.append({"rol": "persona", "quien": "", "nombre": doc["persona"]["nombre"], "url": enlace(pedido, ll), "llave": ll["llave"]})
-        elif ll["quien"] in nombres:
-            salida.append({"rol": ll["rol"], "quien": ll["quien"], "nombre": nombres[ll["quien"]], "url": enlace(pedido, ll), "llave": ll["llave"]})
-    return salida
+@app.get("/api/invitacion")
+def ver_invitacion(pedido: Request, s: dict = Depends(solo("admin"))):
+    return invitacion(pedido, s["familia"])
 
 
-@app.get("/api/qr/{llave}")
-def qr(llave: str, pedido: Request, s: dict = Depends(solo("admin"))):
-    ll = A.sesion(llave)
-    if not ll or ll["familia"] != s["familia"]:
-        raise HTTPException(404, "Ese enlace no es de esta familia.")
+@app.get("/api/qr/{que}")
+def qr(que: str, pedido: Request, s: dict = Depends(solo("admin"))):
+    inv = invitacion(pedido, s["familia"])
+    if que not in ("codigo", "pantalla"):
+        raise HTTPException(404, "Ese código no existe.")
     salida = io.BytesIO()
-    segno.make(enlace(pedido, ll), error="m").save(salida, kind="svg", scale=6, border=2, dark="#171c2b", xmldecl=False, svgns=True, nl=False)
+    segno.make(inv["url" if que == "codigo" else "pantalla"], error="m").save(
+        salida, kind="svg", scale=6, border=2, dark="#171c2b", xmldecl=False, svgns=True, nl=False)
     return Response(salida.getvalue(), media_type="image/svg+xml")
 
 
@@ -337,12 +485,11 @@ def correr_agentes(fid: str, mid: str, de: str, escrito: str, audio: bytes | Non
 
 
 @app.post("/api/mensajes")
-async def preparar_mensaje(de: str = Form(""), texto: str = Form(""), audio: UploadFile | None = File(None),
+async def preparar_mensaje(texto: str = Form(""), audio: UploadFile | None = File(None),
                            s: dict = Depends(solo("admin", "familiar"))):
     fid = s["familia"]
     doc, _ = A.leer(fid)
-    if s["rol"] == "familiar":
-        de = s["quien"]
+    de = s["quien"]  # el mensaje es de quien entró; nadie manda a nombre de otro
     if not any(f["id"] == de and not f.get("vetado") for f in doc["familia"]):
         raise HTTPException(422, "No encontramos quién manda el mensaje.")
     datos = await audio.read() if audio else b""

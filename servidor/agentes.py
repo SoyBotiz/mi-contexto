@@ -24,6 +24,7 @@ Reglas:
 - Elige a lo mucho una cosa: una persona que el mensaje menciona (para decirle quién es) o un dato de quien manda el mensaje.
 - Prefiere a la persona mencionada cuando el mensaje no se entiende sin saber quién es.
 - Si el mensaje menciona a alguien por apodo o por su lazo («mi hermano», «el niño»), identifícalo sólo si en el expediente hay una única opción razonable.
+- Si en el audio también habla o saluda otra persona del expediente (se nota porque se presenta, la presentan o cambia quién habla: «aquí está Leo, salúdala», «hola abue, soy Leo»), elígela como mencion_id y marca tambien_habla. Sólo si el texto lo deja claro: las voces no se distinguen por su sonido.
 - Si eliges un dato de quien manda el mensaje, que sea el que más tenga que ver con lo que dice.
 - Si nada ayuda, no elijas nada.
 - Usa sólo ids que aparezcan en el expediente. Nunca inventes.
@@ -42,6 +43,7 @@ Llama a la herramienta dictamen exactamente una vez. El motivo es una frase cort
 ELEGIR = modelo.herramienta(
     "elegir_contexto", "Registra qué dato del expediente se le dirá a la persona, además de quién manda el mensaje.",
     {"mencion_id": {"type": "string", "description": "id de la persona mencionada en el mensaje que conviene presentar, o cadena vacía"},
+     "tambien_habla": {"type": "boolean", "description": "verdadero si la persona de mencion_id también habla o saluda en el audio"},
      "dato_id": {"type": "string", "description": "id del dato de quien manda el mensaje, o cadena vacía"},
      "motivo": {"type": "string", "description": "por qué, en una frase corta"}},
     ["mencion_id", "dato_id", "motivo"])
@@ -66,13 +68,16 @@ def _expediente_para_contexto(doc: dict, de: str) -> dict:
     return {"persona": doc["persona"].get("nombre"), "manda_el_mensaje": de, "personas": personas}
 
 
-def _armar(doc: dict, de: str, mencion_id: str, dato_id: str) -> tuple[str, str]:
+def _armar(doc: dict, de: str, mencion_id: str, dato_id: str, habla: bool = False) -> tuple[str, str]:
     """Convierte la elección en la frase. La plantilla es fija: el modelo no redacta."""
     quien = next(f for f in doc["familia"] if f["id"] == de)
     frase = f"Este mensaje te lo manda {quien['nombre']}, tu {quien['lazo']}."
     permitidos = {f["id"]: f for f in doc["familia"] if not f.get("vetado")}
     if mencion_id and mencion_id != de and mencion_id in permitidos:
         m = permitidos[mencion_id]
+        if habla:
+            # Varias voces en un mismo audio: se le dice quién más le habla.
+            return f"{frase} También te habla {m['nombre']}, tu {m['lazo']}.", f"también habla {m['nombre']}, {m['lazo']}"
         return f"{frase} {m['nombre']} es tu {m['lazo']}.", f"{m['nombre']} es {m['lazo']}"
     coincide = re.fullmatch(rf"{re.escape(de)}\.(\d+)", dato_id or "")
     if coincide and int(coincide.group(1)) < len(quien.get("datos", [])):
@@ -127,7 +132,8 @@ def agente_contexto(doc: dict, de: str, texto: str, paso, correccion: str = "") 
                 herramientas=[ELEGIR], obligar="elegir_contexto")
             eleccion = modelo.llamada(respuesta, "elegir_contexto")
             if eleccion is not None:
-                frase, elegido = _armar(doc, de, eleccion.get("mencion_id", ""), eleccion.get("dato_id", ""))
+                frase, elegido = _armar(doc, de, eleccion.get("mencion_id", ""), eleccion.get("dato_id", ""),
+                                        bool(eleccion.get("tambien_habla")))
                 motivo = str(eleccion.get("motivo", "")).strip().rstrip(".")
                 paso("Contexto", "hecho", f"Eligió del expediente: {elegido}." + (f" {motivo}." if motivo else ""))
                 return frase
