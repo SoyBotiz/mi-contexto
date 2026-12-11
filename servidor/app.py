@@ -8,10 +8,16 @@ contraseña.
 
     uvicorn servidor.app:app --port 8377
 
-Variables: MC_DATOS (carpeta de la base), MC_BASE (dirección pública, para
-enlaces y QR), y las de modelo.py, escucha.py y voz.py.
+Seguridad, en corto:
+- lo personal se guarda sellado (cifrado.py); las llaves y correos, como huella;
+- toda consulta a la base lleva parámetros, nunca texto pegado;
+- todo lo que llega se revisa en saneo.py antes de guardarse;
+- cada ruta declara qué rol puede usarla y `vista()` decide qué ve cada quien.
+
+Variables: MC_DATOS (carpeta de la base), MC_LLAVE_DATOS (llave de cifrado),
+MC_BASE (dirección pública, para enlaces y QR), y las de modelo.py,
+escucha.py, voz.py y correo.py.
 """
-import hashlib
 import hmac
 import io
 import json
@@ -28,38 +34,23 @@ import segno
 from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
-from . import agentes, escucha, modelo, semilla, voz
+from . import agentes, cifrado, correo, escucha, modelo, saneo, semilla, voz
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = Path(os.environ.get("MC_DATOS", RAIZ / "datos"))
 DATOS.mkdir(parents=True, exist_ok=True)
+cifrado.preparar(DATOS)
 BASE = os.environ.get("MC_BASE", "").rstrip("/")
 TOPE_AUDIO = 12 * 1024 * 1024
 TOPE_EXPEDIENTE = 3 * 1024 * 1024
 TOPE_FAMILIAS = 300
-PARTES_EXPEDIENTE = ("persona", "familia", "anecdotas", "vetos", "notas", "ajustes", "dudas")
-
-
+DIAS_DE_SESION = 30
+MINUTOS_DE_REPUESTO = 30
+SIN_ENVIAR = ("preparando", "borrador", "detenido")
 # Sin letras ni números que se confundan al dictarlos (O y 0, I y 1, L).
 LETRAS_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
-
-
-def cifrar(clave: str, sal: bytes) -> bytes:
-    return hashlib.scrypt(clave.encode(), salt=sal, n=2 ** 14, r=8, p=1, dklen=32)
-
-
-# Freno a quien prueba contraseñas o códigos: pocos intentos por dirección.
-_intentos: dict[str, list[float]] = {}
-
-
-def frenar(pedido: Request, tope: int = 12, ventana: int = 300):
-    quien = pedido.client.host if pedido.client else "?"
-    hoy = time.time()
-    recientes = [t for t in _intentos.get(quien, []) if hoy - t < ventana]
-    if len(recientes) >= tope:
-        raise HTTPException(429, "Demasiados intentos. Espera unos minutos y prueba otra vez.")
-    _intentos[quien] = recientes + [hoy]
 
 
 def ahora() -> str:
@@ -70,131 +61,197 @@ def nuevo_id(prefijo: str) -> str:
     return prefijo + secrets.token_hex(4)
 
 
+# Freno a quien prueba contraseñas o códigos: pocos intentos por dirección.
+TOPE_INTENTOS = int(os.environ.get("MC_TOPE_INTENTOS", "12"))
+_intentos: dict[str, list[float]] = {}
+
+
+def frenar(pedido: Request, ventana: int = 300):
+    quien = pedido.client.host if pedido.client else "?"
+    hoy = time.time()
+    recientes = [t for t in _intentos.get(quien, []) if hoy - t < ventana]
+    if len(recientes) >= TOPE_INTENTOS:
+        raise HTTPException(429, "Demasiados intentos. Espera unos minutos y prueba otra vez.")
+    _intentos[quien] = recientes + [hoy]
+
+
 class Almacen:
-    """SQLite con un candado: un solo proceso, cambios de uno en uno."""
+    """SQLite con un candado: un solo proceso, cambios de uno en uno.
+    Todas las consultas usan parámetros (?), nunca texto pegado."""
 
     def __init__(self, ruta: Path):
         self.c = sqlite3.connect(ruta, check_same_thread=False)
         self.candado = threading.RLock()
         with self.candado:
             self.c.executescript("""
-                CREATE TABLE IF NOT EXISTS familias (id TEXT PRIMARY KEY, doc TEXT NOT NULL, version INTEGER NOT NULL);
-                CREATE TABLE IF NOT EXISTS llaves (llave TEXT PRIMARY KEY, familia TEXT NOT NULL, rol TEXT NOT NULL, quien TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS familias (id TEXT PRIMARY KEY, doc BLOB NOT NULL, version INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS sesiones (huella TEXT PRIMARY KEY, familia TEXT NOT NULL, rol TEXT NOT NULL, quien TEXT NOT NULL, creada REAL NOT NULL, secreto BLOB);
                 CREATE TABLE IF NOT EXISTS audios (familia TEXT NOT NULL, id TEXT NOT NULL, mime TEXT NOT NULL, datos BLOB NOT NULL, PRIMARY KEY (familia, id));
-                CREATE TABLE IF NOT EXISTS cuentas (correo TEXT PRIMARY KEY, sal BLOB NOT NULL, clave BLOB NOT NULL, familia TEXT NOT NULL, quien TEXT NOT NULL, rol TEXT NOT NULL);
-                CREATE TABLE IF NOT EXISTS codigos (codigo TEXT PRIMARY KEY, familia TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS cuentas (huella TEXT PRIMARY KEY, correo BLOB NOT NULL, sal BLOB NOT NULL, clave BLOB NOT NULL, familia TEXT NOT NULL, quien TEXT NOT NULL, rol TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS codigos (huella TEXT PRIMARY KEY, familia TEXT NOT NULL, secreto BLOB NOT NULL);
+                CREATE TABLE IF NOT EXISTS repuestos (huella TEXT PRIMARY KEY, cuenta TEXT NOT NULL, vence REAL NOT NULL);
             """)
             self.c.commit()
 
-    def leer(self, fid: str) -> tuple[dict, int]:
+    def _uno(self, consulta: str, datos: tuple = ()):
         with self.candado:
-            fila = self.c.execute("SELECT doc, version FROM familias WHERE id = ?", (fid,)).fetchone()
+            return self.c.execute(consulta, datos).fetchone()
+
+    def _hacer(self, consulta: str, datos: tuple = ()):
+        with self.candado:
+            self.c.execute(consulta, datos)
+            self.c.commit()
+
+    # ——— Familias ———
+
+    def leer(self, fid: str) -> tuple[dict, int]:
+        fila = self._uno("SELECT doc, version FROM familias WHERE id = ?", (fid,))
         if not fila:
             raise HTTPException(404, "Esa familia ya no existe.")
-        return json.loads(fila[0]), fila[1]
+        return json.loads(cifrado.abrir(fila[0])), fila[1]
+
+    def _guardar(self, fid: str, doc: dict, version: int):
+        sellado = cifrado.sellar(json.dumps(doc, ensure_ascii=False).encode())
+        self._hacer("INSERT INTO familias VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET doc = excluded.doc, version = excluded.version",
+                    (fid, sellado, version))
 
     def crear(self, fid: str, doc: dict):
         with self.candado:
-            self.c.execute("INSERT OR REPLACE INTO familias VALUES (?, ?, COALESCE((SELECT version FROM familias WHERE id = ?), 0) + 1)",
-                           (fid, json.dumps(doc, ensure_ascii=False), fid))
-            self.c.commit()
+            fila = self._uno("SELECT version FROM familias WHERE id = ?", (fid,))
+            self._guardar(fid, doc, (fila[0] if fila else 0) + 1)
 
     def cambiar(self, fid: str, hacer):
         """Lee, aplica `hacer(doc)` y guarda, todo bajo el candado."""
         with self.candado:
             doc, version = self.leer(fid)
             resultado = hacer(doc)
-            self.c.execute("UPDATE familias SET doc = ?, version = ? WHERE id = ?",
-                           (json.dumps(doc, ensure_ascii=False), version + 1, fid))
-            self.c.commit()
+            self._guardar(fid, doc, version + 1)
             return resultado
 
     def cuantas(self) -> int:
-        with self.candado:
-            return self.c.execute("SELECT COUNT(*) FROM familias").fetchone()[0]
+        return self._uno("SELECT COUNT(*) FROM familias")[0]
+
+    # ——— Sesiones ———
 
     def sesion(self, llave: str) -> dict | None:
-        with self.candado:
-            fila = self.c.execute("SELECT familia, rol, quien FROM llaves WHERE llave = ?", (llave,)).fetchone()
-        return {"familia": fila[0], "rol": fila[1], "quien": fila[2], "llave": llave} if fila else None
+        h = cifrado.huella(llave)
+        fila = self._uno("SELECT familia, rol, quien, creada, secreto FROM sesiones WHERE huella = ?", (h,))
+        if not fila:
+            return None
+        # Las sesiones de login caducan; la pantalla de la persona, no.
+        if fila[4] is None and time.time() - fila[3] > DIAS_DE_SESION * 86400:
+            self._hacer("DELETE FROM sesiones WHERE huella = ?", (h,))
+            return None
+        return {"familia": fila[0], "rol": fila[1], "quien": fila[2], "llave": llave}
 
-    def llaves(self, fid: str) -> list[dict]:
-        with self.candado:
-            filas = self.c.execute("SELECT llave, rol, quien FROM llaves WHERE familia = ?", (fid,)).fetchall()
-        return [{"llave": f[0], "rol": f[1], "quien": f[2]} for f in filas]
-
-    def dar_llave(self, fid: str, rol: str, quien: str) -> str:
-        llave = secrets.token_urlsafe(18)
-        with self.candado:
-            self.c.execute("INSERT INTO llaves VALUES (?, ?, ?, ?)", (llave, fid, rol, quien))
-            self.c.commit()
+    def dar_llave(self, fid: str, rol: str, quien: str, fija: bool = False) -> str:
+        llave = secrets.token_urlsafe(24)
+        secreto = cifrado.sellar(llave.encode()) if fija else None
+        self._hacer("INSERT INTO sesiones VALUES (?, ?, ?, ?, ?, ?)", (cifrado.huella(llave), fid, rol, quien, time.time(), secreto))
         return llave
 
+    def llave_fija(self, fid: str, rol: str, quien: str = "") -> str:
+        """Llave que hay que poder volver a mostrar: la de la pantalla de la
+        persona (va en su QR) y la de la familia de ejemplo."""
+        with self.candado:
+            fila = self._uno("SELECT secreto FROM sesiones WHERE familia = ? AND rol = ? AND secreto IS NOT NULL", (fid, rol))
+            return cifrado.abrir(fila[0]).decode() if fila else self.dar_llave(fid, rol, quien, fija=True)
+
     def quitar_llave(self, llave: str):
-        with self.candado:
-            self.c.execute("DELETE FROM llaves WHERE llave = ?", (llave,))
-            self.c.commit()
+        self._hacer("DELETE FROM sesiones WHERE huella = ?", (cifrado.huella(llave),))
 
-    # ——— Cuentas y código de familia ———
+    # ——— Audios ———
 
-    def cuenta(self, correo: str) -> dict | None:
-        with self.candado:
-            f = self.c.execute("SELECT sal, clave, familia, quien, rol FROM cuentas WHERE correo = ?", (correo,)).fetchone()
-        return {"sal": f[0], "clave": f[1], "familia": f[2], "quien": f[3], "rol": f[4]} if f else None
+    def guardar_audio(self, fid: str, aid: str, mime: str, datos: bytes):
+        self._hacer("INSERT OR REPLACE INTO audios VALUES (?, ?, ?, ?)", (fid, aid, mime, cifrado.sellar(datos)))
 
-    def crear_cuenta(self, correo: str, clave: str, fid: str, quien: str, rol: str):
+    def audio(self, fid: str, aid: str) -> tuple[str, bytes] | None:
+        fila = self._uno("SELECT mime, datos FROM audios WHERE familia = ? AND id = ?", (fid, aid))
+        return (fila[0], cifrado.abrir(fila[1])) if fila else None
+
+    def borrar_audios(self, fid: str):
+        self._hacer("DELETE FROM audios WHERE familia = ?", (fid,))
+
+    # ——— Cuentas ———
+
+    def cuenta(self, correo_: str) -> dict | None:
+        f = self._uno("SELECT huella, sal, clave, familia, quien, rol FROM cuentas WHERE huella = ?", (cifrado.huella(correo_),))
+        return {"huella": f[0], "sal": f[1], "clave": f[2], "familia": f[3], "quien": f[4], "rol": f[5]} if f else None
+
+    def crear_cuenta(self, correo_: str, clave: str, fid: str, quien: str, rol: str):
         sal = secrets.token_bytes(16)
-        with self.candado:
-            self.c.execute("INSERT INTO cuentas VALUES (?, ?, ?, ?, ?, ?)", (correo, sal, cifrar(clave, sal), fid, quien, rol))
-            self.c.commit()
+        self._hacer("INSERT INTO cuentas VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (cifrado.huella(correo_), cifrado.sellar(correo_.encode()), sal, cifrado.clave(clave, sal), fid, quien, rol))
 
     def con_cuenta(self, fid: str) -> list[str]:
         with self.candado:
             return [f[0] for f in self.c.execute("SELECT quien FROM cuentas WHERE familia = ?", (fid,)).fetchall()]
 
+    def cuenta_de(self, fid: str, quien: str) -> str | None:
+        f = self._uno("SELECT huella FROM cuentas WHERE familia = ? AND quien = ?", (fid, quien))
+        return f[0] if f else None
+
+    def correo_de(self, huella_cuenta: str) -> str | None:
+        f = self._uno("SELECT correo FROM cuentas WHERE huella = ?", (huella_cuenta,))
+        return cifrado.abrir(f[0]).decode() if f else None
+
+    def cambiar_clave(self, huella_cuenta: str, clave: str) -> dict | None:
+        """Pone la contraseña nueva y cierra todas las sesiones de esa cuenta."""
+        with self.candado:
+            f = self._uno("SELECT familia, quien, rol FROM cuentas WHERE huella = ?", (huella_cuenta,))
+            if not f:
+                return None
+            sal = secrets.token_bytes(16)
+            self.c.execute("UPDATE cuentas SET sal = ?, clave = ? WHERE huella = ?", (sal, cifrado.clave(clave, sal), huella_cuenta))
+            self.c.execute("DELETE FROM sesiones WHERE familia = ? AND quien = ? AND rol = ? AND secreto IS NULL", f)
+            self.c.execute("DELETE FROM repuestos WHERE cuenta = ?", (huella_cuenta,))
+            self.c.commit()
+            return {"familia": f[0], "quien": f[1], "rol": f[2]}
+
     def sacar(self, fid: str, quien: str | None = None):
-        """Borra la cuenta y cierra las sesiones de alguien (o de toda la
-        familia, menos la pantalla de la persona y quien la administra)."""
+        """Borra la cuenta y cierra las sesiones de un familiar (o de todos)."""
         with self.candado:
             if quien is None:
-                self.c.execute("DELETE FROM cuentas WHERE familia = ?", (fid,))
-                self.c.execute("DELETE FROM llaves WHERE familia = ? AND rol = 'familiar'", (fid,))
+                self.c.execute("DELETE FROM cuentas WHERE familia = ? AND rol = 'familiar'", (fid,))
+                self.c.execute("DELETE FROM sesiones WHERE familia = ? AND rol = 'familiar'", (fid,))
             else:
                 self.c.execute("DELETE FROM cuentas WHERE familia = ? AND quien = ? AND rol = 'familiar'", (fid, quien))
-                self.c.execute("DELETE FROM llaves WHERE familia = ? AND quien = ? AND rol = 'familiar'", (fid, quien))
+                self.c.execute("DELETE FROM sesiones WHERE familia = ? AND quien = ? AND rol = 'familiar'", (fid, quien))
             self.c.commit()
+
+    # ——— Código de familia y cambio de contraseña ———
 
     def codigo_de(self, fid: str) -> str:
         with self.candado:
-            f = self.c.execute("SELECT codigo FROM codigos WHERE familia = ?", (fid,)).fetchone()
+            f = self._uno("SELECT secreto FROM codigos WHERE familia = ?", (fid,))
             if f:
-                return f[0]
+                return cifrado.abrir(f[0]).decode()
             codigo = "".join(secrets.choice(LETRAS_CODIGO) for _ in range(6))
-            self.c.execute("INSERT INTO codigos VALUES (?, ?)", (codigo, fid))
-            self.c.commit()
+            self._hacer("INSERT INTO codigos VALUES (?, ?, ?)", (cifrado.huella(codigo), fid, cifrado.sellar(codigo.encode())))
             return codigo
 
     def familia_de_codigo(self, codigo: str) -> str | None:
-        with self.candado:
-            f = self.c.execute("SELECT familia FROM codigos WHERE codigo = ?", (codigo,)).fetchone()
+        f = self._uno("SELECT familia FROM codigos WHERE huella = ?", (cifrado.huella(codigo),))
         return f[0] if f else None
 
-    def guardar_audio(self, fid: str, aid: str, mime: str, datos: bytes):
+    def repuesto_nuevo(self, huella_cuenta: str) -> str:
+        ficha = secrets.token_urlsafe(24)
         with self.candado:
-            self.c.execute("INSERT OR REPLACE INTO audios VALUES (?, ?, ?, ?)", (fid, aid, mime, datos))
+            self.c.execute("DELETE FROM repuestos WHERE vence < ? OR cuenta = ?", (time.time(), huella_cuenta))
+            self.c.execute("INSERT INTO repuestos VALUES (?, ?, ?)", (cifrado.huella(ficha), huella_cuenta, time.time() + MINUTOS_DE_REPUESTO * 60))
             self.c.commit()
+        return ficha
 
-    def audio(self, fid: str, aid: str) -> tuple[str, bytes] | None:
+    def repuesto_usar(self, ficha: str) -> str | None:
+        """Sirve una sola vez y sólo dentro de su plazo."""
         with self.candado:
-            return self.c.execute("SELECT mime, datos FROM audios WHERE familia = ? AND id = ?", (fid, aid)).fetchone()
-
-    def borrar_audios(self, fid: str):
-        with self.candado:
-            self.c.execute("DELETE FROM audios WHERE familia = ?", (fid,))
-            self.c.commit()
+            h = cifrado.huella(ficha)
+            f = self._uno("SELECT cuenta, vence FROM repuestos WHERE huella = ?", (h,))
+            self._hacer("DELETE FROM repuestos WHERE huella = ?", (h,))
+            return f[0] if f and f[1] > time.time() else None
 
 
-A = Almacen(DATOS / "micontexto.db")
+A = Almacen(DATOS / "micontexto2.db")
 
 
 def asegurar_llaves(fid: str, doc: dict):
@@ -203,16 +260,14 @@ def asegurar_llaves(fid: str, doc: dict):
     siguen = {f["id"] for f in doc["familia"] if not f.get("vetado")}
     for quien in set(A.con_cuenta(fid)) - siguen:
         A.sacar(fid, quien)
-    if not any(ll["rol"] == "persona" for ll in A.llaves(fid)):
-        A.dar_llave(fid, "persona", "")
+    A.llave_fija(fid, "persona")
 
 
 def sembrar_demo():
     A.crear("demo", semilla.familia_ejemplo())
     A.borrar_audios("demo")
     A.sacar("demo")
-    if not any(ll["rol"] == "admin" for ll in A.llaves("demo")):
-        A.dar_llave("demo", "admin", "rosa")
+    A.llave_fija("demo", "admin", "rosa")
     asegurar_llaves("demo", A.leer("demo")[0])
 
 
@@ -225,37 +280,50 @@ except HTTPException:
 # ——— Sesión y vistas ———
 
 def sesion(x_llave: str = Header(default="")) -> dict:
-    s = A.sesion(x_llave) if x_llave else None
+    s = A.sesion(x_llave[:200]) if x_llave else None
     if not s:
-        raise HTTPException(401, "Este enlace ya no es válido. Pide uno nuevo a tu familia.")
+        raise HTTPException(401, "Tu sesión terminó. Vuelve a entrar.")
     return s
 
 
 def solo(*roles):
     def revisar(s: dict = Depends(sesion)) -> dict:
         if s["rol"] not in roles:
-            raise HTTPException(403, "Este enlace no puede hacer eso.")
+            raise HTTPException(403, "Tu cuenta no puede hacer eso.")
         return s
     return revisar
 
 
+def cuida(s: dict, doc: dict) -> bool:
+    """Quien creó la familia, o quien ella marcó como la persona que cuida."""
+    return s["rol"] == "admin" or (s["rol"] == "familiar" and any(
+        f["id"] == s["quien"] and f.get("cuida") and not f.get("vetado") for f in doc["familia"]))
+
+
+def quien_cuida(s: dict = Depends(solo("admin", "familiar"))) -> dict:
+    if not cuida(s, A.leer(s["familia"])[0]):
+        raise HTTPException(403, "Esta parte es de quien cuida a la persona.")
+    return s
+
+
 def visibles(doc: dict) -> list:
-    return [m for m in doc["mensajes"] if m["estado"] not in ("preparando", "borrador")]
+    return [m for m in doc["mensajes"] if m["estado"] not in SIN_ENVIAR]
 
 
 def vista(fid: str, s: dict) -> dict:
     """Cada rol recibe sólo lo que necesita."""
     doc, version = A.leer(fid)
     comun = {"version": version, "rol": s["rol"], "yo": s["quien"], "demo": doc.get("demo", False),
-             "ajustes": doc.get("ajustes", {"autoOir": False})}
+             "ajustes": doc.get("ajustes", {"autoOir": False}), "cuido": cuida(s, doc)}
+    cuidado = {"medicamentos": doc.get("medicamentos", []), "consultas": doc.get("consultas", [])[-20:]}
     if s["rol"] == "admin":
-        return {**doc, **comun, "mensajes": visibles(doc), "conCuenta": A.con_cuenta(fid)}
+        return {**doc, **comun, **cuidado, "mensajes": visibles(doc), "conCuenta": A.con_cuenta(fid)}
     gente = [{k: f.get(k) for k in ("id", "nombre", "lazo", "tono", "foto")} | {"datos": [], "vetado": False}
              for f in doc["familia"] if not f.get("vetado")]
     persona = {k: doc["persona"].get(k, "") for k in ("nombre", "apodo")}
     if s["rol"] == "familiar":
         mios = [m for m in visibles(doc) if m["de"] == s["quien"]]
-        return {**comun, "persona": persona, "familia": gente, "mensajes": mios,
+        return {**comun, **(cuidado if comun["cuido"] else {}), "persona": persona, "familia": gente, "mensajes": mios,
                 "dudas": [], "anecdotas": [], "vetos": [], "notas": []}
     return {**comun, "persona": persona, "familia": gente,
             "mensajes": [{k: m.get(k) for k in ("id", "de", "cuando", "estado", "veces", "texto", "contexto", "audio", "voz")}
@@ -272,6 +340,8 @@ def mensaje_de(doc: dict, mid: str) -> dict:
 def puede_ver(s: dict, m: dict):
     if s["rol"] == "familiar" and m["de"] != s["quien"]:
         raise HTTPException(403, "Ese mensaje no es tuyo.")
+    if s["rol"] == "persona" and m["estado"] in SIN_ENVIAR:
+        raise HTTPException(404, "Ese mensaje ya no existe.")
 
 
 def direccion(pedido: Request) -> str:
@@ -283,51 +353,60 @@ def direccion(pedido: Request) -> str:
 
 def invitacion(pedido: Request, fid: str) -> dict:
     codigo = A.codigo_de(fid)
-    llave = next(ll["llave"] for ll in A.llaves(fid) if ll["rol"] == "persona")
     return {"codigo": f"{codigo[:3]}-{codigo[3:]}", "url": f"{direccion(pedido)}/web/entrar.html#c={codigo}",
-            "pantalla": f"{direccion(pedido)}/app/#k={llave}"}
+            "pantalla": f"{direccion(pedido)}/app/#k={A.llave_fija(fid, 'persona')}"}
 
 
-def limpio(valor, largo: int) -> str:
-    return re.sub(r"\s+", " ", str(valor or "")).strip()[:largo]
+def datos_de_clave(datos: dict) -> str:
+    clave = str(datos.get("clave") or "")
+    if not 8 <= len(clave) <= 200:
+        raise HTTPException(422, "La contraseña lleva al menos 8 letras o números.")
+    return clave
 
 
 def datos_de_cuenta(datos: dict) -> tuple[str, str]:
-    correo = limpio(datos.get("correo"), 120).lower()
-    clave = str(datos.get("clave") or "")
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", correo):
+    correo_ = saneo.texto(datos.get("correo"), 120).lower()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", correo_):
         raise HTTPException(422, "Revisa tu correo.")
-    if not 8 <= len(clave) <= 200:
-        raise HTTPException(422, "La contraseña lleva al menos 8 letras o números.")
-    if A.cuenta(correo):
+    clave = datos_de_clave(datos)
+    if A.cuenta(correo_):
         raise HTTPException(409, "Ese correo ya tiene cuenta. Entra con tu contraseña.")
-    return correo, clave
+    return correo_, clave
 
 
 app = FastAPI(title="Mi Contexto", docs_url=None, redoc_url=None, openapi_url=None)
 threading.Thread(target=voz.calentar, daemon=True).start()
 
 
+@app.middleware("http")
+async def cabeceras(pedido: Request, seguir):
+    r = await seguir(pedido)
+    r.headers.setdefault("X-Content-Type-Options", "nosniff")
+    if pedido.url.path.startswith("/api/"):
+        r.headers.setdefault("Cache-Control", "no-store")
+    return r
+
+
 # ——— Entrada ———
 
 @app.get("/api/salud")
 def salud():
-    return {"modelo": modelo.disponible(), "escucha": escucha.disponible(), "voz": voz.disponible()}
+    return {"modelo": modelo.disponible(), "escucha": escucha.disponible(), "voz": voz.disponible(), "correo": correo.disponible()}
 
 
 @app.get("/api/demo")
 def demo():
     """La llave de la familia de ejemplo es pública a propósito: es la demostración."""
-    return {"llave": next(ll["llave"] for ll in A.llaves("demo") if ll["rol"] == "admin")}
+    return {"llave": A.llave_fija("demo", "admin", "rosa")}
 
 
 @app.post("/api/entrar")
 def entrar(pedido: Request, datos: dict = Body(...)):
     frenar(pedido)
-    cuenta = A.cuenta(limpio(datos.get("correo"), 120).lower())
+    cuenta = A.cuenta(saneo.texto(datos.get("correo"), 120).lower())
     clave = str(datos.get("clave") or "")[:200]
     # Se calcula siempre, exista o no la cuenta, para tardar lo mismo.
-    probada = cifrar(clave, cuenta["sal"] if cuenta else b"0" * 16)
+    probada = cifrado.clave(clave, cuenta["sal"] if cuenta else b"0" * 16)
     if not cuenta or not hmac.compare_digest(probada, cuenta["clave"]):
         raise HTTPException(401, "El correo o la contraseña no coinciden.")
     return {"llave": A.dar_llave(cuenta["familia"], cuenta["rol"], cuenta["quien"])}
@@ -335,7 +414,7 @@ def entrar(pedido: Request, datos: dict = Body(...)):
 
 @app.post("/api/salir")
 def salir(s: dict = Depends(sesion)):
-    # La familia de ejemplo comparte una sola llave: no se le quita a los demás.
+    # La familia de ejemplo y la pantalla de la persona comparten llave: no se les quita.
     if s["familia"] != "demo" and s["rol"] != "persona":
         A.quitar_llave(s["llave"])
     return {"listo": True}
@@ -344,21 +423,21 @@ def salir(s: dict = Depends(sesion)):
 @app.post("/api/registro/familia")
 def crear_familia(pedido: Request, datos: dict = Body(...)):
     frenar(pedido)
-    persona, nombre, lazo = limpio(datos.get("persona"), 60), limpio(datos.get("nombre"), 60), limpio(datos.get("lazo"), 40).lower()
+    persona, nombre, lazo = saneo.texto(datos.get("persona"), 60), saneo.texto(datos.get("nombre"), 60), saneo.texto(datos.get("lazo"), 40).lower()
     if not (persona and nombre and lazo):
         raise HTTPException(422, "Faltan datos: su nombre, tu nombre y qué eres de ella o de él.")
-    correo, clave = datos_de_cuenta(datos)
+    correo_, clave = datos_de_cuenta(datos)
     if A.cuantas() >= TOPE_FAMILIAS:
         raise HTTPException(429, "Por ahora no se pueden crear más familias.")
     fid = nuevo_id("f")
     A.crear(fid, semilla.familia_nueva(persona, nombre, lazo))
-    A.crear_cuenta(correo, clave, fid, "yo", "admin")
+    A.crear_cuenta(correo_, clave, fid, "yo", "admin")
     asegurar_llaves(fid, A.leer(fid)[0])
     return {"llave": A.dar_llave(fid, "admin", "yo")}
 
 
-def familia_del_codigo(codigo: str) -> str:
-    fid = A.familia_de_codigo(re.sub(r"[^A-Z0-9]", "", str(codigo).upper()))
+def familia_del_codigo(codigo) -> str:
+    fid = A.familia_de_codigo(re.sub(r"[^A-Z0-9]", "", str(codigo).upper())[:12])
     if not fid:
         raise HTTPException(404, "No encontramos ese código. Pídeselo otra vez a tu familia.")
     return fid
@@ -381,9 +460,9 @@ def ver_codigo(codigo: str, pedido: Request):
 def unirse(pedido: Request, datos: dict = Body(...)):
     frenar(pedido)
     fid = familia_del_codigo(datos.get("codigo", ""))
-    correo, clave = datos_de_cuenta(datos)
-    quien = str(datos.get("quien") or "")
-    nombre, lazo = limpio(datos.get("nombre"), 60), limpio(datos.get("lazo"), 40).lower()
+    correo_, clave = datos_de_cuenta(datos)
+    quien = str(datos.get("quien") or "")[:24]
+    nombre, lazo = saneo.texto(datos.get("nombre"), 60), saneo.texto(datos.get("lazo"), 40).lower()
 
     def aplicar(doc):
         if quien:
@@ -396,12 +475,51 @@ def unirse(pedido: Request, datos: dict = Body(...)):
         if len(doc["familia"]) >= 60:
             raise HTTPException(429, "Esta familia ya no admite más personas.")
         nuevo = nuevo_id("f")
-        doc["familia"].append({"id": nuevo, "nombre": nombre, "lazo": lazo, "tono": "", "datos": [], "vetado": False})
+        doc["familia"].append({"id": nuevo, "nombre": nombre, "lazo": lazo, "tono": "", "datos": [], "vetado": False, "cuida": False})
         return nuevo
 
     yo = A.cambiar(fid, aplicar)
-    A.crear_cuenta(correo, clave, fid, yo, "familiar")
+    A.crear_cuenta(correo_, clave, fid, yo, "familiar")
     return {"llave": A.dar_llave(fid, "familiar", yo)}
+
+
+# ——— Contraseña olvidada ———
+
+def enlace_de_repuesto(pedido: Request, huella_cuenta: str) -> str:
+    return f"{direccion(pedido)}/web/entrar.html#r={A.repuesto_nuevo(huella_cuenta)}"
+
+
+@app.post("/api/clave/olvide")
+def olvide(pedido: Request, datos: dict = Body(...)):
+    """Contesta lo mismo exista o no la cuenta, para no revelar quién tiene una."""
+    frenar(pedido)
+    cuenta = A.cuenta(saneo.texto(datos.get("correo"), 120).lower())
+    if cuenta and correo.disponible():
+        destino = A.correo_de(cuenta["huella"])
+        threading.Thread(target=correo.mandar_enlace, args=(destino, enlace_de_repuesto(pedido, cuenta["huella"])), daemon=True).start()
+    return {"listo": True, "correo": correo.disponible()}
+
+
+@app.post("/api/clave/enlace")
+def enlace_para_familiar(pedido: Request, datos: dict = Body(...), s: dict = Depends(solo("admin"))):
+    """Quien creó la familia le da a un familiar un enlace para cambiar su contraseña."""
+    if s["familia"] == "demo":
+        raise HTTPException(403, "En la familia de ejemplo no hay cuentas que recuperar.")
+    huella_cuenta = A.cuenta_de(s["familia"], str(datos.get("quien") or "")[:24])
+    if not huella_cuenta:
+        raise HTTPException(404, "Esa persona todavía no tiene cuenta.")
+    return {"url": enlace_de_repuesto(pedido, huella_cuenta), "minutos": MINUTOS_DE_REPUESTO}
+
+
+@app.post("/api/clave/nueva")
+def clave_nueva(pedido: Request, datos: dict = Body(...)):
+    frenar(pedido)
+    clave = datos_de_clave(datos)
+    huella_cuenta = A.repuesto_usar(str(datos.get("ficha") or "")[:80])
+    cuenta = A.cambiar_clave(huella_cuenta, clave) if huella_cuenta else None
+    if not cuenta:
+        raise HTTPException(410, "Ese enlace ya no sirve. Pide uno nuevo.")
+    return {"llave": A.dar_llave(cuenta["familia"], cuenta["rol"], cuenta["quien"])}
 
 
 @app.get("/api/estado")
@@ -411,25 +529,27 @@ def estado(v: int = 0, s: dict = Depends(sesion)):
     return vista(s["familia"], s)
 
 
-# ——— Expediente ———
+# ——— Expediente (sólo quien creó la familia) ———
 
 @app.put("/api/expediente")
 async def guardar_expediente(pedido: Request, s: dict = Depends(solo("admin"))):
     crudo = await pedido.body()
     if len(crudo) > TOPE_EXPEDIENTE:
         raise HTTPException(413, "El expediente pesa demasiado. Prueba con fotos más chicas.")
-    nuevo = json.loads(crudo)
-    if not isinstance(nuevo.get("familia"), list) or not isinstance(nuevo.get("persona"), dict):
+    try:
+        nuevo = json.loads(crudo)
+    except ValueError:
         raise HTTPException(422, "El expediente llegó incompleto.")
 
     def aplicar(doc):
-        for parte in PARTES_EXPEDIENTE:
-            if parte in nuevo:
-                doc[parte] = nuevo[parte]
+        limpio = saneo.expediente(nuevo, doc)
+        yo = next((f for f in limpio["familia"] if f["id"] == s["quien"]), None)
+        if not yo or yo["vetado"]:
+            raise HTTPException(422, "No puedes quitarte a ti del expediente.")
+        doc.update(limpio)
         return doc
 
-    doc = A.cambiar(s["familia"], aplicar)
-    asegurar_llaves(s["familia"], doc)
+    asegurar_llaves(s["familia"], A.cambiar(s["familia"], aplicar))
     return vista(s["familia"], s)
 
 
@@ -448,9 +568,9 @@ def ver_invitacion(pedido: Request, s: dict = Depends(solo("admin"))):
 
 @app.get("/api/qr/{que}")
 def qr(que: str, pedido: Request, s: dict = Depends(solo("admin"))):
-    inv = invitacion(pedido, s["familia"])
     if que not in ("codigo", "pantalla"):
         raise HTTPException(404, "Ese código no existe.")
+    inv = invitacion(pedido, s["familia"])
     salida = io.BytesIO()
     segno.make(inv["url" if que == "codigo" else "pantalla"], error="m").save(
         salida, kind="svg", scale=6, border=2, dark="#171c2b", xmldecl=False, svgns=True, nl=False)
@@ -462,26 +582,28 @@ def qr(que: str, pedido: Request, s: dict = Depends(solo("admin"))):
 def correr_agentes(fid: str, mid: str, de: str, escrito: str, audio: bytes | None):
     def paso(agente, tipo, hecho):
         def anotar(doc):
-            m = mensaje_de(doc, mid)
-            m["pasos"].append({"agente": agente, "tipo": tipo, "hecho": hecho})
+            mensaje_de(doc, mid)["pasos"].append({"agente": agente, "tipo": tipo, "hecho": hecho})
         A.cambiar(fid, anotar)
 
     try:
         r = agentes.preparar(lambda: A.leer(fid)[0], paso, de, escrito, audio)
+    except HTTPException:
+        return  # lo descartaron mientras se preparaba
     except Exception:
-        from . import contexto as regla
-        doc = A.leer(fid)[0]
-        r = {"texto": escrito, "contexto": regla.armar(doc, de, escrito, bool(audio))["contexto"],
-             "alerta": False, "motivo_alerta": "", "voz": None}
-        paso("Contexto", "aviso", "Algo falló al preparar el mensaje. Se usó la regla fija del expediente.")
+        # Si los agentes fallan, el mensaje no sale sin revisar: se detiene.
+        r = {"texto": escrito, "contexto": "", "alerta": True, "voz": None, "detenido": True,
+             "motivo_alerta": "No pudimos revisar tu mensaje. Intenta otra vez en un momento."}
     if r["voz"]:
         A.guardar_audio(fid, f"c-{mid}", "audio/wav", r["voz"])
 
     def cerrar(doc):
-        m = mensaje_de(doc, mid)
-        m.update(texto=r["texto"], contexto=r["contexto"], alerta=r["alerta"],
-                 motivo_alerta=r["motivo_alerta"], voz=bool(r["voz"]), estado="borrador")
-    A.cambiar(fid, cerrar)
+        mensaje_de(doc, mid).update(
+            texto=r["texto"], contexto=r["contexto"], alerta=r["alerta"], motivo_alerta=r["motivo_alerta"],
+            voz=bool(r["voz"]), estado="detenido" if r["detenido"] else "borrador")
+    try:
+        A.cambiar(fid, cerrar)
+    except HTTPException:
+        pass
 
 
 @app.post("/api/mensajes")
@@ -492,15 +614,15 @@ async def preparar_mensaje(texto: str = Form(""), audio: UploadFile | None = Fil
     de = s["quien"]  # el mensaje es de quien entró; nadie manda a nombre de otro
     if not any(f["id"] == de and not f.get("vetado") for f in doc["familia"]):
         raise HTTPException(422, "No encontramos quién manda el mensaje.")
-    datos = await audio.read() if audio else b""
+    datos = await audio.read(TOPE_AUDIO + 1) if audio else b""
     if len(datos) > TOPE_AUDIO:
         raise HTTPException(413, "El audio pesa demasiado. Manda uno más corto.")
-    texto = texto.strip()[:2000]
+    texto = saneo.texto(texto, 2000)
     if not datos and not texto:
-        raise HTTPException(422, "Sube una nota de voz o escribe el mensaje.")
+        raise HTTPException(422, "Graba tu mensaje o escríbelo.")
     mid = nuevo_id("m")
     if datos:
-        A.guardar_audio(fid, mid, audio.content_type or "audio/webm", datos)
+        A.guardar_audio(fid, mid, saneo.tipo_de_audio(audio.content_type), datos)
     nuevo = {"id": mid, "de": de, "tipo": "voz", "seg": 0, "cuando": ahora(), "estado": "preparando", "veces": 0,
              "texto": texto, "contexto": "", "pasos": [], "audio": bool(datos), "voz": False, "alerta": False}
     A.cambiar(fid, lambda d: d["mensajes"].append(nuevo))
@@ -518,16 +640,22 @@ def ver_mensaje(mid: str, s: dict = Depends(solo("admin", "familiar"))):
 @app.post("/api/mensajes/{mid}/enviar")
 def enviar_mensaje(mid: str, datos: dict = Body(...), s: dict = Depends(solo("admin", "familiar"))):
     fid = s["familia"]
-    frase = str(datos.get("contexto", "")).strip()[:400]
-    texto = str(datos.get("texto", "")).strip()[:2000]
+    frase = saneo.texto(datos.get("contexto"), 400)
+    texto = saneo.texto(datos.get("texto"), 2000)
     if not frase:
         raise HTTPException(422, "El contexto no puede ir vacío.")
 
     def aplicar(doc):
         m = mensaje_de(doc, mid)
         puede_ver(s, m)
+        if m["estado"] == "detenido":
+            raise HTTPException(409, m.get("motivo_alerta") or "Este mensaje no se puede enviar.")
         if m["estado"] != "borrador":
             raise HTTPException(409, "Ese mensaje ya se envió o se sigue preparando.")
+        # Lo que la familia corrige a mano también pasa por la regla fija.
+        motivo = agentes.revision_fija(doc, f"{frase} {texto or m['texto']}")
+        if motivo:
+            raise HTTPException(409, motivo)
         cambio = frase != m["contexto"]
         if cambio:
             m["pasos"].append({"agente": "Familia", "tipo": "hecho", "hecho": "Corrigió el contexto a mano antes de enviar."})
@@ -552,7 +680,10 @@ def regrabar(fid: str, mid: str, frase: str):
         m = mensaje_de(doc, mid)
         if m["contexto"] == frase:
             m["voz"] = True
-    A.cambiar(fid, marcar)
+    try:
+        A.cambiar(fid, marcar)
+    except HTTPException:
+        pass
 
 
 @app.delete("/api/mensajes/{mid}")
@@ -560,7 +691,7 @@ def descartar_mensaje(mid: str, s: dict = Depends(solo("admin", "familiar"))):
     def aplicar(doc):
         m = mensaje_de(doc, mid)
         puede_ver(s, m)
-        if m["estado"] not in ("borrador", "preparando"):
+        if m["estado"] not in SIN_ENVIAR:
             raise HTTPException(409, "Un mensaje enviado no se descarta desde aquí.")
         doc["mensajes"].remove(m)
     A.cambiar(s["familia"], aplicar)
@@ -570,11 +701,14 @@ def descartar_mensaje(mid: str, s: dict = Depends(solo("admin", "familiar"))):
 @app.patch("/api/mensajes/{mid}")
 def corregir_contexto(mid: str, datos: dict = Body(...), s: dict = Depends(solo("admin"))):
     fid = s["familia"]
-    frase = str(datos.get("contexto", "")).strip()[:400]
+    frase = saneo.texto(datos.get("contexto"), 400)
     if not frase:
         raise HTTPException(422, "El contexto no puede ir vacío.")
 
     def aplicar(doc):
+        motivo = agentes.revision_fija(doc, frase)
+        if motivo:
+            raise HTTPException(409, motivo)
         m = mensaje_de(doc, mid)
         m["contexto"] = frase
         m["voz"] = False
@@ -588,6 +722,7 @@ def corregir_contexto(mid: str, datos: dict = Body(...), s: dict = Depends(solo(
 def marcar_oido(mid: str, s: dict = Depends(solo("persona"))):
     def aplicar(doc):
         m = mensaje_de(doc, mid)
+        puede_ver(s, m)
         m["veces"] = m.get("veces", 0) + 1
         if m["estado"] == "pendiente":
             m["estado"] = "escuchado"
@@ -597,12 +732,12 @@ def marcar_oido(mid: str, s: dict = Depends(solo("persona"))):
 
 @app.post("/api/mensajes/{mid}/respuesta")
 async def responder(mid: str, seg: int = Form(1), audio: UploadFile = File(...), s: dict = Depends(solo("persona"))):
-    datos = await audio.read()
+    datos = await audio.read(TOPE_AUDIO + 1)
     if not datos or len(datos) > TOPE_AUDIO:
         raise HTTPException(413, "No se pudo guardar la respuesta.")
     fid = s["familia"]
-    mensaje_de(A.leer(fid)[0], mid)
-    A.guardar_audio(fid, f"r-{mid}", audio.content_type or "audio/webm", datos)
+    puede_ver(s, mensaje_de(A.leer(fid)[0], mid))
+    A.guardar_audio(fid, f"r-{mid}", saneo.tipo_de_audio(audio.content_type), datos)
 
     def aplicar(doc):
         m = mensaje_de(doc, mid)
@@ -615,13 +750,51 @@ async def responder(mid: str, seg: int = Form(1), audio: UploadFile = File(...),
 @app.get("/api/audios/{aid}")
 def audio(aid: str, s: dict = Depends(sesion)):
     fid = s["familia"]
-    if s["rol"] == "familiar":
-        mid = aid[2:] if aid[:2] in ("r-", "c-") else aid
-        puede_ver(s, mensaje_de(A.leer(fid)[0], mid))
+    mid = aid[2:] if aid[:2] in ("r-", "c-") else aid
+    puede_ver(s, mensaje_de(A.leer(fid)[0], mid))
     fila = A.audio(fid, aid)
     if not fila:
         raise HTTPException(404, "Ese audio no está guardado.")
-    return Response(fila[1], media_type=fila[0], headers={"Cache-Control": "private, max-age=3600"})
+    # Aunque alguien suba otra cosa disfrazada de audio, el navegador no la ejecuta.
+    return Response(fila[1], media_type=fila[0], headers={
+        "Cache-Control": "private, max-age=3600", "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Content-Disposition": 'inline; filename="audio"'})
+
+
+# ——— Cuidado: medicamentos y preguntas de quien cuida ———
+
+@app.put("/api/cuidado/medicamentos")
+def guardar_medicamentos(datos: dict = Body(...), s: dict = Depends(quien_cuida)):
+    limpio = saneo.medicamentos(datos.get("medicamentos"))
+    A.cambiar(s["familia"], lambda d: d.update(medicamentos=limpio))
+    return vista(s["familia"], s)
+
+
+@app.post("/api/cuidado/pregunta")
+async def preguntar(texto: str = Form(""), audio: UploadFile | None = File(None), s: dict = Depends(quien_cuida)):
+    """«Carmen me está preguntando por su gato»: Memoria contesta sólo con lo
+    que hay en el expediente, o dice que no está."""
+    fid = s["familia"]
+    datos = await audio.read(TOPE_AUDIO + 1) if audio else b""
+    if len(datos) > TOPE_AUDIO:
+        raise HTTPException(413, "El audio pesa demasiado.")
+    pregunta = saneo.texto(texto, 400)
+    if datos and not pregunta:
+        oido = await run_in_threadpool(lambda: escucha.remota(datos) or escucha.local(datos))
+        pregunta = saneo.texto((oido or {}).get("texto"), 400)
+        if not pregunta:
+            raise HTTPException(422, "No se entendió la pregunta. Dila otra vez o escríbela.")
+    if not pregunta:
+        raise HTTPException(422, "Di o escribe la pregunta.")
+    doc, _ = A.leer(fid)
+    r = await run_in_threadpool(agentes.agente_memoria, doc, pregunta)
+    consulta = {"id": nuevo_id("q"), "de": s["quien"], "cuando": ahora(), "pregunta": pregunta, **r}
+
+    def anotar(d):
+        d.setdefault("consultas", []).append(consulta)
+        del d["consultas"][:-60]
+    A.cambiar(fid, anotar)
+    return {"consulta": consulta, "estado": vista(fid, s)}
 
 
 # ——— Archivos del sitio (en producción los sirve Caddy) ———
