@@ -251,3 +251,14 @@ form.charla__respuesta { width: 90%; }
 .charla__mas summary::before, .charla__mas summary::-webkit-details-marker { content: none !important; display: none; }
 .charla__centro > .charla__editor { max-width: 520px; padding: var(--mc-4); border-radius: var(--mc-r-medio); background: color-mix(in srgb, var(--mc-papel) 10%, transparent); }
 .portal__vista > .charla { max-width: none; margin: 0; }
+
+/* Cuidados: el día, los nombres a un toque y la respuesta en grande */
+.cuido__pregunta { align-items: stretch; text-align: left; }
+.cuido__dia { display: flex; align-items: center; gap: var(--mc-2); margin: 0; padding: var(--mc-3) var(--mc-4); border-radius: var(--mc-r-medio); background: var(--mc-coral-50); color: var(--mc-tinta); }
+.cuido__dia svg { flex: none; color: var(--mc-coral-600); }
+.cuido__temas { display: flex; flex-wrap: wrap; gap: var(--mc-2); }
+.cuido__tema { min-height: 48px; padding: 0 var(--mc-4); border: 1.5px solid var(--mc-linea); border-radius: var(--mc-r-pildora); background: var(--mc-papel); font: inherit; font-weight: 800; color: var(--mc-tinta); cursor: pointer; }
+.cuido__tema:hover, .cuido__tema:focus-visible { border-color: var(--mc-coral-600); background: var(--mc-coral-50); }
+.cuido__forma { width: 100%; }
+.cuido__estado { margin: 0; font-size: var(--mc-t-medio); font-weight: 800; text-align: center; }
+.cuido__pregunta > .mc-boton--grande { align-self: center; }

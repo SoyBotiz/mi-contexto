@@ -732,38 +732,44 @@
       ${grande && q.estado === 'no_sabe' && admin() ? '<a class="mc-boton mc-boton--chico mc-boton--suave" href="#/expediente">Agregarlo al expediente</a>' : ''}
     </article>`;
   };
+  // Pensada para quien está a su lado con las manos ocupadas: arriba cómo va
+  // el día, luego los nombres a un toque (sin tener que formular la pregunta),
+  // la respuesta en grande y, al final, los medicamentos.
   vistas.cuidado = () => {
     const p = esc(E.persona.nombre);
     const consultas = [...(E.consultas || [])].reverse();
     const meds = E.medicamentos || [];
-    if (!orbeVivo) { orbeVivo = true; requestAnimationFrame(animarOrbe); }
     const oyendo = grabando === 'pregunta';
-    const accion = buscando
-      ? `<p class="charla__estado" role="status">Buscando en el expediente…</p>`
+    const hoy = new Date().toDateString();
+    const delDia = E.mensajes.filter((m) => new Date(m.cuando).toDateString() === hoy && ESTADOS[m.estado]);
+    const oidos = delDia.filter((m) => m.estado !== 'pendiente').length;
+    const fecha = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+    const temas = [...E.familia.filter((f) => !f.vetado && f.id !== E.yo).map((f) => [f.nombre, `¿Quién es ${f.nombre}?`]),
+      ...(E.anecdotas || []).slice(0, 4).map((a) => [a.titulo, a.titulo])];
+    const zona = buscando
+      ? '<p class="cuido__estado" role="status">Buscando en lo que escribió la familia…</p>'
       : oyendo
-        ? `<p class="charla__estado" role="status">Te escucho. Cuando te calles, busco.</p>
+        ? `<p class="cuido__estado" role="status">Te escucho</p>
            <button class="mc-boton mc-boton--grande" data-accion="pregunta-lista">${ico('listo')}Ya terminé</button>`
-        : `<button class="mc-boton mc-boton--grande" data-accion="pregunta-grabar">${ico('mic')}Preguntar</button>
-           <details class="charla__escribir">
-             <summary class="mc-chico">Prefiero escribirla</summary>
-             <form class="en-linea" data-form="pregunta" style="margin-top:var(--mc-3)">
-               <div class="mc-campo"><label for="pregunta" class="mc-oculto">Tu pregunta</label><input id="pregunta" name="texto" required placeholder="${p} me pregunta por su gato"></div>
-               <button class="mc-boton mc-boton--suave" aria-label="Preguntar">${ico('listo')}</button>
-             </form>
-           </details>`;
+        : `<div class="cuido__temas">${temas.map(([t, q]) => `<button class="cuido__tema" data-accion="pregunta-rapida" data-texto="${esc(q)}">${esc(t)}</button>`).join('')}</div>
+           <form class="en-linea cuido__forma" data-form="pregunta">
+             <div class="mc-campo"><label for="pregunta" class="mc-oculto">Lo que pregunta ${p}</label><input id="pregunta" name="texto" required placeholder="O escribe lo que pregunta"></div>
+             <button class="mc-boton mc-boton--suave" aria-label="Buscar">${ico('listo')}</button>
+           </form>
+           <button class="mc-boton mc-boton--grande" data-accion="pregunta-grabar">${ico('mic')}Decirlo en voz alta</button>`;
     return `
-      <header class="vista__cabeza"><h1 class="mc-titulo">Cuidados</h1></header>
+      <header class="vista__cabeza"><div><h1 class="mc-titulo">Hoy con ${p}</h1><p class="mc-texto-2">${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</p></div></header>
 
       <div class="cuido">
         <div class="mc-pila">
-          <section class="mc-tarjeta mc-tarjeta--alta cuido__pregunta">
-            <h2 class="mc-subtitulo">¿Qué te está preguntando ${p}?</h2>
-            <p class="mc-texto-2">Dilo en voz alta. Te contesto sólo con lo que la familia escribió.</p>
-            <div class="cuido__anillo"><canvas class="orbe" id="orbe" data-fondo="claro" data-estado="${buscando ? 'anotando' : ''}" aria-hidden="true"></canvas><span aria-hidden="true">${ico(buscando ? 'libro' : 'mic')}</span></div>
-            ${accion}
+          <p class="cuido__dia">${ico('sobre')}<span>${delDia.length ? `Hoy le llegaron <b>${delDia.length}</b> ${delDia.length === 1 ? 'mensaje' : 'mensajes'} y escuchó <b>${oidos}</b>.` : 'Hoy todavía no le llegan mensajes.'}</span></p>
+          <section class="mc-tarjeta mc-tarjeta--alta mc-pila cuido__pregunta">
+            <div><h2 class="mc-encabezado">Si ${p} pregunta por alguien o por algo</h2>
+            <p class="mc-texto-2">Toca un nombre. La respuesta sale sólo de lo que escribió la familia.</p></div>
+            ${zona}
           </section>
           ${consultas[0] ? consulta(consultas[0], true) : ''}
-          ${consultas.length > 1 ? `<details><summary class="mc-chico" style="font-weight:800;cursor:pointer">Preguntas anteriores (${consultas.length - 1})</summary><div class="mc-pila" style="margin-top:var(--mc-3)">${consultas.slice(1, 8).map((q) => consulta(q)).join('')}</div></details>` : ''}
+          ${consultas.length > 1 ? `<details><summary class="mc-chico" style="font-weight:800">Preguntas anteriores (${consultas.length - 1})</summary><div class="mc-pila" style="margin-top:var(--mc-3)">${consultas.slice(1, 8).map((q) => consulta(q)).join('')}</div></details>` : ''}
         </div>
 
         <section class="mc-tarjeta mc-pila">
@@ -1041,6 +1047,7 @@
         else { soltarMicrofono(); pintar(); }
       });
     },
+    'pregunta-rapida': (b) => { const datos = new FormData(); datos.append('texto', b.dataset.texto); preguntar(datos); },
     'pregunta-lista': async () => {
       if (grabando !== 'pregunta') return;
       const { blob } = await terminarGrabacion();
