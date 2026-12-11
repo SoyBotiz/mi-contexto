@@ -358,12 +358,13 @@
             </div>
             ${a.foto ? `<img class="anecdota__foto" src="${esc(a.foto)}" alt="Foto de ${esc(a.titulo)}">`
               : `<button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="foto-recuerdo" data-id="${esc(a.id)}">${ico('mas')}Foto</button>`}
+            <button class="icono-boton" data-accion="editar-anecdota" data-id="${esc(a.id)}" aria-label="Editar: ${esc(a.titulo)}">${ico('lapiz')}</button>
           </article>`).join('') || '<p class="mc-texto-2">Aún no hay recuerdos. Agrega uno o cuéntalo en la entrevista.</p>'}
         </section>
 
         <section class="mc-tarjeta mc-pila">
           <h2 class="mc-encabezado">No se menciona</h2>
-          <div class="mc-pila mc-pila--junta">${E.vetos.map((v, i) => `<div class="veto-fila">${ico('escudo')}<span>${esc(v)}</span><button class="icono-boton" data-accion="quitar-veto" data-i="${i}" aria-label="Quitar: ${esc(v)}">${ico('quitar')}</button></div>`).join('')}</div>
+          <div class="mc-pila mc-pila--junta">${E.vetos.map((v, i) => `<div class="veto-fila">${ico('escudo')}<span>${esc(v)}</span><button class="icono-boton" data-accion="editar-veto" data-i="${i}" aria-label="Editar: ${esc(v)}">${ico('lapiz')}</button><button class="icono-boton" data-accion="quitar-veto" data-i="${i}" aria-label="Quitar: ${esc(v)}">${ico('quitar')}</button></div>`).join('')}</div>
           <form class="en-linea" data-form="veto">
             <div class="mc-campo"><label for="veto" class="mc-oculto">Agregar un tema</label><input id="veto" name="veto" required placeholder="Agregar un tema"></div>
             <button class="mc-boton mc-boton--suave" aria-label="Agregar tema">${ico('mas')}</button>
@@ -1002,12 +1003,26 @@
     </form>`);
   }
 
-  function dialogoAnecdota() {
-    abrir(`<form data-form="anecdota">
-      <h2 class="mc-subtitulo">Nuevo recuerdo</h2>
-      <div class="mc-campo"><label for="a-titulo">Título</label><input id="a-titulo" name="titulo" required placeholder="El taller de barro"></div>
-      <div class="mc-campo"><label for="a-epoca">Época</label><select id="a-epoca" name="epoca"><option>Infancia</option><option>Juventud</option><option>Vida adulta</option><option>Reciente</option></select></div>
-      <div class="mc-campo"><label for="a-texto">Cuéntalo en dos o tres frases</label><textarea id="a-texto" name="texto" rows="4" required></textarea></div>
+  function dialogoAnecdota(id) {
+    const a = id ? E.anecdotas.find((x) => x.id === id) : null;
+    const epocas = ['Infancia', 'Juventud', 'Vida adulta', 'Reciente'];
+    // Una época que anotó la entrevista con otras palabras no se pierde al editar.
+    if (a?.epoca && !epocas.includes(a.epoca)) epocas.push(a.epoca);
+    abrir(`<form data-form="anecdota" data-id="${esc(id || '')}">
+      <h2 class="mc-subtitulo">${a ? 'Editar recuerdo' : 'Nuevo recuerdo'}</h2>
+      <div class="mc-campo"><label for="a-titulo">Título</label><input id="a-titulo" name="titulo" required maxlength="80" placeholder="El taller de barro" value="${esc(a?.titulo || '')}"></div>
+      <div class="mc-campo"><label for="a-epoca">Época</label><select id="a-epoca" name="epoca">${epocas.map((e) => `<option${e === a?.epoca ? ' selected' : ''}>${esc(e)}</option>`).join('')}</select></div>
+      <div class="mc-campo"><label for="a-texto">Cuéntalo en dos o tres frases</label><textarea id="a-texto" name="texto" rows="4" required maxlength="600">${esc(a?.texto || '')}</textarea></div>
+      ${a?.foto ? `<div class="mc-fila"><img class="anecdota__foto" src="${esc(a.foto)}" alt="Foto de ${esc(a.titulo)}"><label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="sin_foto" style="width:22px;height:22px;flex:none;accent-color:var(--mc-coral-600)"><span>Quitar esta foto</span></label></div>` : ''}
+      ${a ? `<div><button type="button" class="mc-boton mc-boton--chico mc-boton--linea" data-accion="quitar-anecdota" data-id="${esc(a.id)}">${ico('quitar')}Quitar este recuerdo</button></div>` : ''}
+      ${pieDialogo('Guardar')}
+    </form>`);
+  }
+
+  function dialogoVeto(i) {
+    abrir(`<form data-form="veto-editado" data-i="${i}">
+      <h2 class="mc-subtitulo">Editar tema</h2>
+      <div class="mc-campo"><label for="v-tema">Tema que no se menciona</label><input id="v-tema" name="veto" required maxlength="120" value="${esc(E.vetos[i] || '')}"><span class="mc-campo__ayuda">Ningún contexto hablará de esto, y un mensaje que lo toque se detiene.</span></div>
       ${pieDialogo('Guardar')}
     </form>`);
   }
@@ -1028,6 +1043,14 @@
     'editar-familiar': (b) => dialogoFamiliar(b.dataset.id),
     'editar-persona': () => dialogoPersona(),
     'nueva-anecdota': () => dialogoAnecdota(),
+    'editar-anecdota': (b) => dialogoAnecdota(b.dataset.id),
+    'quitar-anecdota': (b) => {
+      const a = E.anecdotas.find((x) => x.id === b.dataset.id);
+      if (!a) return;
+      E.anecdotas = E.anecdotas.filter((x) => x.id !== a.id);
+      cerrarYPintar(`«${a.titulo}» ya no está en el expediente.`);
+    },
+    'editar-veto': (b) => dialogoVeto(Number(b.dataset.i)),
     'editar-contexto': (b) => dialogoContexto(b.dataset.id),
     'quitar-veto': (b) => { E.vetos.splice(Number(b.dataset.i), 1); guardar(); pintar(); },
     'duda-si': (b) => {
@@ -1261,9 +1284,19 @@
       for (const k of ['autoOir', 'letraGrande', 'vozLenta', 'fotos', 'silencioNoche']) E.ajustes[k] = datos.get(k) === 'on';
       cerrarYPintar('Datos guardados.');
     },
-    anecdota: (datos) => {
-      E.anecdotas.push({ id: `a${uid()}`, titulo: String(datos.get('titulo')).trim(), epoca: String(datos.get('epoca')), texto: String(datos.get('texto')).trim() });
+    anecdota: (datos, form) => {
+      const valores = { titulo: String(datos.get('titulo')).trim(), epoca: String(datos.get('epoca')), texto: String(datos.get('texto')).trim() };
+      const a = form.dataset.id ? E.anecdotas.find((x) => x.id === form.dataset.id) : null;
+      if (a) {
+        Object.assign(a, valores);
+        if (datos.get('sin_foto') === 'on') delete a.foto;
+      } else E.anecdotas.push({ id: `a${uid()}`, ...valores });
       cerrarYPintar('Recuerdo guardado.');
+    },
+    'veto-editado': (datos, form) => {
+      const tema = String(datos.get('veto')).trim();
+      if (tema) E.vetos[Number(form.dataset.i)] = tema;
+      cerrarYPintar('Tema guardado.');
     },
     contexto: async (datos, form) => {
       try { recibir(await api.json('PATCH', `mensajes/${form.dataset.id}`, { contexto: String(datos.get('contexto')).trim() })); }
