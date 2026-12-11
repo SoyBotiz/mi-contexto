@@ -103,10 +103,18 @@ def decir(texto: str, voz: str = "", temperatura: float | None = None) -> bytes:
         w.writeframes((muestras * 32767).astype(np.int16).tobytes())
     if not voz and 0.6 <= RITMO < 0.99:
         try:  # si falla, se entrega a ritmo normal
-            lento = subprocess.run(["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0", "-af", f"atempo={RITMO}", "-f", "wav", "pipe:1"],
+            # Sale en crudo y se le pone el encabezado aquí: por tubería ffmpeg
+            # no sabe el tamaño y deja un WAV que no se puede unir con otros.
+            lento = subprocess.run(["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0", "-af", f"atempo={RITMO}",
+                                    "-f", "s16le", "-ac", "1", "-ar", str(sr), "pipe:1"],
                                    input=salida.getvalue(), capture_output=True, timeout=30)
             if lento.returncode == 0 and len(lento.stdout) > 1000:
-                return lento.stdout
+                salida = io.BytesIO()
+                with wave.open(salida, "wb") as w:
+                    w.setnchannels(1)
+                    w.setsampwidth(2)
+                    w.setframerate(sr)
+                    w.writeframes(lento.stdout)
         except Exception:
             pass
     return salida.getvalue()
