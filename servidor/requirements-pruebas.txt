@@ -1,0 +1,2 @@
+# Sólo para correr las pruebas.
+httpx>=0.27
