@@ -585,11 +585,26 @@ class Entrevista(unittest.TestCase):
         _, r = self.contesta("Le gustaba ir al kiosco los domingos.")
         self.assertEqual(r["estado"]["anecdotas"][-1]["texto"], "Le gustaba ir al kiosco los domingos.")
         self.assertIn("Otro recuerdo", r["pregunta"]["texto"])  # trajo algo: se vuelve a preguntar, ya con lo nuevo
-        for _ in range(2):
-            r = c.post("/api/entrevista/saltar", headers=H(self.admin), json={"pregunta": r["pregunta"]["id"]}).json()
+        for _ in range(6):
+            if r["pregunta"]:
+                r = c.post("/api/entrevista/saltar", headers=H(self.admin), json={"pregunta": r["pregunta"]["id"]}).json()
         self.assertIsNone(r["pregunta"])
         r = c.post("/api/entrevista/retomar", headers=H(self.admin)).json()
-        self.assertIn("¿Alguien más", r["pregunta"]["texto"])
+        self.assertTrue(r["pregunta"]["id"].startswith("banco."))  # otras cinco del banco
+        self.assertEqual(r["faltan"], 5)
+
+    def test_con_familia_y_sin_recuerdos_se_empieza_por_los_recuerdos(self):
+        q = c.get("/api/entrevista", headers=H(self.admin)).json()["pregunta"]
+        self.assertEqual(q["id"], "apodo")  # familia recién creada: lo básico
+        guardar(self.admin, lambda e: e["familia"].append({"id": "f9", "nombre": "Rosa", "lazo": "hija", "datos": ["vive en Francia"]}))
+        r = c.get("/api/entrevista", headers=H(self.admin)).json()
+        self.assertEqual(r["pregunta"]["id"], "recuerdo")
+        _, r = self.contesta("Le encantaba ir a Chapala.")
+        self.assertEqual(r["pregunta"]["id"], "apodo")  # ya hay un recuerdo: vuelve el orden de siempre
+        ids = [x["id"] for x in servidor.entrevista.pendientes(servidor.A.leer(estado_fid(self.admin))[0])]
+        self.assertEqual(sum(1 for x in ids if x.startswith("banco.")), 5)
+        _, r = self.contesta("Le gustan los boleros de Los Panchos.", "banco.musica")
+        self.assertEqual(r["estado"]["anecdotas"][-1]["titulo"], "La música que le gusta")
 
     def test_el_corrector_solo_cambia_la_ortografia(self):
         corregida = servidor.entrevista.corregida
