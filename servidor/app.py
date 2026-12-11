@@ -381,7 +381,7 @@ def vista(fid: str, s: dict) -> dict:
     cuidado = {"medicamentos": doc.get("medicamentos", []), "consultas": doc.get("consultas", [])[-20:]}
     if s["rol"] == "admin":
         return {**doc, **cuidado, **comun, "mensajes": visibles(doc), "conCuenta": A.con_cuenta(fid),
-                "entrevista": {"faltan": len(entrevista.pendientes(doc)), "hechas": hechas_de(doc)}}
+                "entrevista": {"faltan": sum(1 for x in entrevista.pendientes(doc) if not x.get("extra")), "hechas": hechas_de(doc)}}
     gente = [{k: f.get(k) for k in ("id", "nombre", "lazo", "tono", "foto")} | {"datos": [], "vetado": False}
              for f in doc["familia"] if not f.get("vetado")]
     persona = {k: doc["persona"].get(k, "") for k in ("nombre", "apodo")}
@@ -906,7 +906,9 @@ def estado_de_entrevista(fid: str) -> dict:
     historial = [{"pregunta": h["pregunta"], "respuesta": h.get("respuesta", ""), "saltada": h.get("saltada", False),
                   "anotado": [x["texto"] for x in h.get("anotado", [])], "pasos": h.get("pasos", [])}
                  for h in e.get("historial", [])]
-    return {"pregunta": q, "faltan": len(entrevista.pendientes(doc)), "hechas": hechas_de(doc), "historial": historial}
+    cola = entrevista.pendientes(doc)
+    # «faltan» cuenta lo básico; lo de repaso no se acaba, se retoma cuando se quiera.
+    return {"pregunta": q, "faltan": sum(1 for x in cola if not x.get("extra")), "hechas": hechas_de(doc), "historial": historial}
 
 
 @app.get("/api/entrevista")
@@ -992,6 +994,15 @@ def saltar_pregunta(datos: dict = Body(...), s: dict = Depends(solo("admin"))):
             e.setdefault("historial", []).append({"pregunta": {"id": q["id"], "texto": q["texto"]}, "respuesta": "",
                                                   "saltada": True, "anotado": [], "pasos": [], "cuando": ahora()})
     A.cambiar(fid, aplicar)
+    return estado_de_entrevista(fid)
+
+
+@app.post("/api/entrevista/retomar")
+def retomar_entrevista(s: dict = Depends(solo("admin"))):
+    """Otra vuelta: los temas que ya descansaban se vuelven a preguntar,
+    partiendo de lo que hoy hay en el expediente."""
+    fid = s["familia"]
+    A.cambiar(fid, lambda d: d.setdefault("entrevista", {}).update(vuelta=int(d.get("entrevista", {}).get("vuelta", 0)) + 1))
     return estado_de_entrevista(fid)
 
 

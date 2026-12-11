@@ -112,6 +112,39 @@ def pendientes(doc: dict) -> list[dict]:
         qid = f"dato.{f['id']}"
         if not f.get("vetado") and not f.get("datos") and qid not in hechas:
             lista.append({"id": qid, "texto": f"Cuéntame algo de {f['nombre']}: dónde vive o a qué se dedica."})
+    return lista + de_repaso(doc)
+
+
+def _en_lista(nombres: list[str]) -> str:
+    nombres = nombres[:4]
+    return nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + " y " + nombres[-1]
+
+
+def de_repaso(doc: dict) -> list[dict]:
+    """Preguntas para retomar la entrevista cuando sea: parten de lo que ya
+    hay y piden lo que sigue. Cada tema se vuelve a preguntar mientras la
+    respuesta traiga algo; cuando ya no, descansa hasta que la familia
+    retome (otra vuelta)."""
+    e = doc.get("entrevista", {})
+    vuelta = int(e.get("vuelta", 0))
+    p = doc["persona"]["nombre"]
+    gente = [f["nombre"] for f in doc["familia"] if not f.get("vetado")]
+    recuerdos = [a["titulo"] for a in doc.get("anecdotas", []) if a.get("titulo")]
+    vetos = [f["nombre"] for f in doc["familia"] if f.get("vetado")] + list(doc.get("vetos", []))
+    textos = {
+        "cerca": f"Ya tengo a {_en_lista(gente)}. ¿Alguien más le va a escribir a {p}?" if gente
+                 else f"¿Quién más le va a escribir a {p}?",
+        "recuerdo": f"Ya tengo «{recuerdos[-1]}»{' y otros recuerdos' if len(recuerdos) > 1 else ''}. Cuéntame otro recuerdo que {p} disfrute."
+                    if recuerdos else f"Cuéntame otro recuerdo que {p} disfrute.",
+        "evitar": f"Por ahora no se le menciona: {_en_lista(vetos)}. ¿Algo más que sea mejor no mencionarle?" if vetos
+                  else f"¿Ha salido algún tema que sea mejor no mencionarle a {p}?",
+    }
+    lista = []
+    for tema, texto in textos.items():
+        previas = [h for h in e.get("historial", []) if h["pregunta"]["id"].startswith(f"mas.{tema}.{vuelta}.")]
+        if previas and not previas[-1].get("anotado"):
+            continue  # la última no trajo nada: ese tema descansa
+        lista.append({"id": f"mas.{tema}.{vuelta}.{len(previas)}", "texto": texto, "extra": True})
     return lista
 
 
@@ -193,13 +226,16 @@ def propuestas_de(doc: dict, qid: str, respuesta: str, extraido: dict) -> list[d
 def sin_modelo(doc: dict, qid: str, respuesta: str) -> list[dict]:
     """Regla fija: guarda la respuesta tal cual, donde la pregunta lo permite."""
     que = next((anota for q, anota, _ in PREGUNTAS if q == qid), "")
+    if qid.startswith("mas."):
+        que = {"recuerdo": "recuerdo", "evitar": "tema"}.get(qid.split(".")[1], "")
     corta = " ".join(respuesta.split())[:60].strip(" .")
     p = "p" + secrets.token_hex(3)
     if que in ("apodo", "vive", "nacio") and corta:
         rotulo = {"apodo": "Le dicen", "vive": "Vive en", "nacio": "Nació en"}[que]
         return [{"id": p, "tipo": "persona", "texto": f"{rotulo} {corta}", "campo": que, "valor": corta}]
     if que == "recuerdo":
-        return [{"id": p, "tipo": "recuerdo", "texto": f"Recuerdo: {TITULOS[qid]}", "titulo": TITULOS[qid], "cuerpo": respuesta[:600]}]
+        titulo = TITULOS.get(qid, "Otro recuerdo")
+        return [{"id": p, "tipo": "recuerdo", "texto": f"Recuerdo: {titulo}", "titulo": titulo, "cuerpo": respuesta[:600]}]
     if que == "tema" and corta and contexto.llano(corta) not in ("no", "nada", "ninguno", "ninguna"):
         return [{"id": p, "tipo": "veto_tema", "texto": f"No mencionar: {corta}", "tema": corta[:1].upper() + corta[1:]}]
     if qid.startswith("dato."):
