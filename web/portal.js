@@ -463,6 +463,23 @@
     if (ctxAudio.state === 'suspended') ctxAudio.resume().catch(() => {});
     return ctxAudio;
   }
+  // Timbre corto: sube cuando empieza a escuchar, baja cuando deja de escuchar.
+  // Se hace con dos notas, sin archivos; así se sabe sin mirar la pantalla.
+  function timbre(sube) {
+    const ctx = audioCtx();
+    if (!ctx) return;
+    (sube ? [587, 880] : [880, 587]).forEach((nota, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.11;
+      o.type = 'sine';
+      o.frequency.value = nota;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.12, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.18);
+    });
+  }
   function animarOrbe() {
     const o = $('#orbe');
     if (!o) { orbeVivo = false; return; }
@@ -548,12 +565,17 @@
     espectro = dibujo;
     const muestra = new Float32Array(an.fftSize);
     const inicio = Date.now();
-    let piso = 0.01, hablo = false, ultima = 0;
-    const parar = () => { clearInterval(reloj); fuente.disconnect(); if (espectro === dibujo) espectro = null; };
+    let piso = 0.01, hablo = false, ultima = 0, sono = false;
+    timbre(true);
+    const parar = () => {
+      clearInterval(reloj); fuente.disconnect(); if (espectro === dibujo) espectro = null;
+      if (!sono) { sono = true; timbre(false); }
+    };
     const reloj = setInterval(() => {
       an.getFloatTimeDomainData(muestra);
       const fuerza = Math.sqrt(muestra.reduce((t, x) => t + x * x, 0) / muestra.length);
       const ya = Date.now();
+      if (ya - inicio < 500) return; // el timbre de inicio no cuenta como voz
       if (!hablo) piso = Math.min(0.05, piso * 0.9 + fuerza * 0.1); // el ruido del cuarto
       if (fuerza > Math.max(0.02, piso * 3)) { hablo = true; ultima = ya; }
       else if (hablo && ya - ultima > 1800) { parar(); listo(true); }
