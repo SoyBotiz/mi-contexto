@@ -36,7 +36,7 @@ def familia_ejemplo() -> dict:
         "ajustes": {"autoOir": False},
         "familia": [
             {"id": "rosa", "nombre": "Rosa", "lazo": "hija", "tono": "", "datos": ["vive en Francia", "es maestra"], "vetado": False},
-            {"id": "ana", "nombre": "Ana", "lazo": "hija", "tono": "sol", "datos": ["vive en Guadalajara", "trabaja en un hospital"], "vetado": False},
+            {"id": "ana", "nombre": "Ana", "lazo": "hija", "tono": "sol", "datos": ["vive en Guadalajara", "trabaja en un hospital"], "vetado": False, "cuida": True},
             {"id": "leo", "nombre": "Leo", "lazo": "nieto", "tono": "hoja", "datos": ["juega futbol"], "vetado": False, "falta": True},
             {"id": "lupita", "nombre": "Lupita", "lazo": "vecina", "tono": "lila", "datos": ["vive en la casa de al lado"], "vetado": False},
             {"id": "pedro", "nombre": "Pedro", "lazo": "hermano", "tono": "mar", "datos": ["vivía en Tonalá"], "vetado": True},
@@ -45,8 +45,15 @@ def familia_ejemplo() -> dict:
         "anecdotas": [
             {"id": "a1", "titulo": "El taller de barro", "epoca": "Infancia", "texto": "Su papá tenía un taller de barro en Tonalá. Ella pintaba los jarritos los sábados."},
             {"id": "a2", "titulo": "La rondalla", "epoca": "Juventud", "texto": "Cantaba en la rondalla de la parroquia. Su canción favorita es «Sabor a mí»."},
+            {"id": "a3", "titulo": "El gato Clementino", "epoca": "Infancia", "texto": "Carmen tuvo un gato llamado Clementino cuando tenía 10 años. Dormía en el taller, entre los jarritos."},
         ],
         "vetos": ["El fallecimiento de Pedro", "La venta de la casa de Tonalá"],
+        # Ejemplos inventados para la demostración; no son indicación médica.
+        "medicamentos": [
+            {"id": "x1", "nombre": "Pastilla de la presión", "dosis": "1 tableta", "cuando": "Después del desayuno", "nota": ""},
+            {"id": "x2", "nombre": "Gotas para los ojos", "dosis": "1 gota en cada ojo", "cuando": "Antes de dormir", "nota": "Están en el buró."},
+        ],
+        "consultas": [],
         "notas": [{"id": "n1", "cuando": _hace(2, 19, 0), "texto": "Durmió bien. Por la tarde estuvo inquieta una hora."}],
         "mensajes": [
             _mensaje("m1", "rosa", 14, _hace(0, 9, 40), "respondio", 2, "Hola, mami, ¿cómo estás? ¿Ya viste qué bonito está el día hoy? ¿Ya desayunaste?", "Rosa", "hija", "vive en Francia",
@@ -71,5 +78,5 @@ def familia_nueva(persona: str, tu_nombre: str, tu_lazo: str) -> dict:
         "persona": {"nombre": persona, "apodo": "", "nacio": "", "anio": "", "vive": ""},
         "ajustes": {"autoOir": False},
         "familia": [{"id": "yo", "nombre": tu_nombre, "lazo": tu_lazo, "tono": "", "datos": [], "vetado": False}],
-        "dudas": [], "anecdotas": [], "vetos": [], "notas": [], "mensajes": [],
+        "dudas": [], "anecdotas": [], "vetos": [], "notas": [], "mensajes": [], "medicamentos": [], "consultas": [],
     }
