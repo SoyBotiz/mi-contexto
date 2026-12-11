@@ -18,6 +18,7 @@ Variables: MC_DATOS (carpeta de la base), MC_LLAVE_DATOS (llave de cifrado),
 MC_BASE (dirección pública, para enlaces y QR), y las de modelo.py,
 escucha.py, voz.py y correo.py.
 """
+import hashlib
 import hmac
 import io
 import json
@@ -380,7 +381,7 @@ def vista(fid: str, s: dict) -> dict:
     cuidado = {"medicamentos": doc.get("medicamentos", []), "consultas": doc.get("consultas", [])[-20:]}
     if s["rol"] == "admin":
         return {**doc, **cuidado, **comun, "mensajes": visibles(doc), "conCuenta": A.con_cuenta(fid),
-                "entrevista": {"faltan": len(entrevista.pendientes(doc)), "hechas": len(doc.get("entrevista", {}).get("hechas", []))}}
+                "entrevista": {"faltan": len(entrevista.pendientes(doc)), "hechas": hechas_de(doc)}}
     gente = [{k: f.get(k) for k in ("id", "nombre", "lazo", "tono", "foto")} | {"datos": [], "vetado": False}
              for f in doc["familia"] if not f.get("vetado")]
     persona = {k: doc["persona"].get(k, "") for k in ("nombre", "apodo")}
@@ -857,12 +858,55 @@ def audio(aid: str, s: dict = Depends(solo(*GENTE))):
 
 # ——— Entrevista: los agentes arman el expediente con lo que la familia contesta ———
 
+def voz_de_pregunta(texto: str) -> str:
+    """Id del audio de una pregunta. Sale del texto, así una pregunta que
+    cambia (otro nombre) no reusa una grabación vieja."""
+    return "q-" + hashlib.sha256(texto.encode()).hexdigest()[:20]
+
+
+def hechas_de(doc: dict) -> int:
+    e = doc.get("entrevista", {})
+    return len(set(e.get("hechas", [])) | {h["pregunta"]["id"] for h in e.get("historial", [])})
+
+
+GRABANDO: set[str] = set()
+
+
+def grabar_preguntas(fid: str):
+    """Deja dichas en voz las preguntas que faltan, antes de que toquen, para
+    que la conversación no espere a la voz. Una familia a la vez."""
+    if not voz.disponible() or fid in GRABANDO:
+        return
+    GRABANDO.add(fid)
+
+    def tarea():
+        try:
+            for _ in range(12):
+                doc, _v = A.leer(fid)
+                falta = next((q for q in entrevista.pendientes(doc) if not A.audio(fid, voz_de_pregunta(q["texto"]))), None)
+                if not falta:
+                    return
+                grabado = voz.decir(falta["texto"])
+                if not grabado:
+                    return
+                A.guardar_audio(fid, voz_de_pregunta(falta["texto"]), "audio/wav", grabado)
+        finally:
+            GRABANDO.discard(fid)
+    threading.Thread(target=tarea, daemon=True).start()
+
+
 def estado_de_entrevista(fid: str) -> dict:
     doc, _ = A.leer(fid)
     e = doc.get("entrevista", {})
-    cola = entrevista.pendientes(doc)
-    return {"pregunta": entrevista.siguiente(doc), "faltan": len(cola), "hechas": len(e.get("hechas", [])),
-            "pendiente": e.get("pendiente")}
+    q = entrevista.siguiente(doc)
+    if q:
+        q = {**q, "voz": voz_de_pregunta(q["texto"])}
+    grabar_preguntas(fid)
+    # De lo anotado sale sólo el texto; lo demás es para poder deshacerlo.
+    historial = [{"pregunta": h["pregunta"], "respuesta": h.get("respuesta", ""), "saltada": h.get("saltada", False),
+                  "anotado": [x["texto"] for x in h.get("anotado", [])], "pasos": h.get("pasos", [])}
+                 for h in e.get("historial", [])]
+    return {"pregunta": q, "faltan": len(entrevista.pendientes(doc)), "hechas": hechas_de(doc), "historial": historial}
 
 
 @app.get("/api/entrevista")
@@ -870,12 +914,24 @@ def ver_entrevista(s: dict = Depends(solo("admin"))):
     return estado_de_entrevista(s["familia"])
 
 
+@app.get("/api/entrevista/voz/{aid}")
+def voz_de_la_pregunta(aid: str, s: dict = Depends(solo("admin"))):
+    fila = A.audio(s["familia"], aid) if re.fullmatch(r"q-[0-9a-f]{20}", aid) else None
+    if not fila:
+        raise HTTPException(404, "Esa pregunta aún no está grabada.")
+    return Response(fila[1], media_type=fila[0], headers={
+        "Cache-Control": "private, max-age=3600", "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+
 @app.post("/api/entrevista/respuesta")
 async def responder_entrevista(pregunta: str = Form(...), texto: str = Form(""), audio: UploadFile | None = File(None),
                                s: dict = Depends(solo("admin"))):
+    """Contesta una pregunta o corrige una ya contestada. Lo que el Archivista
+    separa entra de una vez al expediente y queda en el historial, de donde
+    se puede corregir: corregir deshace lo que esa respuesta había puesto."""
     fid = s["familia"]
     doc, _ = A.leer(fid)
-    q = next((x for x in entrevista.pendientes(doc) if x["id"] == pregunta[:40]), None)
+    q = entrevista.plantilla_de(doc, pregunta[:40])
     if not q:
         raise HTTPException(409, "Esa pregunta ya quedó atrás.")
     datos = await audio.read(TOPE_AUDIO + 1) if audio else b""
@@ -891,30 +947,34 @@ async def responder_entrevista(pregunta: str = Form(...), texto: str = Form(""),
         pasos.append("Escucha transcribió tu respuesta.")
     if not dicho:
         raise HTTPException(422, "Di o escribe tu respuesta.")
+
+    def anterior(d):
+        return next((h for h in d.get("entrevista", {}).get("historial", []) if h["pregunta"]["id"] == q["id"]), None)
+
+    # El Archivista trabaja sobre el expediente sin lo que la respuesta vieja puso.
+    previa = anterior(doc)
+    if previa:
+        entrevista.deshacer(doc, previa.get("anotado", []))
+        doc["entrevista"]["historial"] = [h for h in doc["entrevista"]["historial"] if h is not previa]
     r = await run_in_threadpool(entrevista.archivista, doc, q, dicho)
-    pendiente = {"pregunta": q, "respuesta": dicho, "propuestas": r["propuestas"], "siguiente": r["siguiente"],
-                 "pasos": pasos + [r["paso"]]}
-    A.cambiar(fid, lambda d: d.setdefault("entrevista", {}).update(pendiente=pendiente))
-    return estado_de_entrevista(fid)
 
-
-@app.post("/api/entrevista/guardar")
-def guardar_entrevista(datos: dict = Body(...), s: dict = Depends(solo("admin"))):
-    """La familia acepta (o no) lo que el Archivista propuso, y sigue."""
-    fid = s["familia"]
-    aceptadas = set(saneo.lista(datos.get("aceptadas", []), 40))
-
-    def aplicar(doc):
-        e = doc.setdefault("entrevista", {})
-        pendiente = e.pop("pendiente", None)
-        if not pendiente:
-            raise HTTPException(409, "No hay nada por guardar.")
-        antes = agentes.hechos_del_expediente(doc)
-        entrevista.aplicar(doc, [p for p in pendiente["propuestas"] if p["id"] in aceptadas], s["quien"])
-        marcar_origenes(doc, antes, s["quien"])
-        e.setdefault("hechas", []).append(pendiente["pregunta"]["id"])
-        e["siguiente"] = pendiente.get("siguiente", "")
-        return doc
+    def aplicar(d):
+        e = d.setdefault("entrevista", {})
+        vieja = anterior(d)
+        if vieja:
+            entrevista.deshacer(d, vieja.get("anotado", []))
+        antes = agentes.hechos_del_expediente(d)
+        anotado = entrevista.aplicar(d, r["propuestas"], s["quien"])
+        marcar_origenes(d, antes, s["quien"])
+        nueva = {"pregunta": {"id": q["id"], "texto": q["texto"]}, "respuesta": r["respuesta"], "anotado": anotado,
+                 "pasos": pasos + r["pasos"], "cuando": ahora()}
+        if vieja:
+            e["historial"][e["historial"].index(vieja)] = nueva
+        else:
+            e.setdefault("historial", []).append(nueva)
+            e["siguiente"] = r["siguiente"]
+        e.pop("pendiente", None)
+        return d
 
     asegurar_llaves(fid, A.cambiar(fid, aplicar))
     return {**estado_de_entrevista(fid), "estado": vista(fid, s)}
@@ -926,10 +986,11 @@ def saltar_pregunta(datos: dict = Body(...), s: dict = Depends(solo("admin"))):
 
     def aplicar(doc):
         e = doc.setdefault("entrevista", {})
-        e.pop("pendiente", None)
         qid = str(datos.get("pregunta") or "")[:40]
-        if any(q["id"] == qid for q in entrevista.pendientes(doc)):
-            e.setdefault("hechas", []).append(qid)
+        q = next((x for x in entrevista.pendientes(doc) if x["id"] == qid), None)
+        if q:
+            e.setdefault("historial", []).append({"pregunta": {"id": q["id"], "texto": q["texto"]}, "respuesta": "",
+                                                  "saltada": True, "anotado": [], "pasos": [], "cuando": ahora()})
     A.cambiar(fid, aplicar)
     return estado_de_entrevista(fid)
 

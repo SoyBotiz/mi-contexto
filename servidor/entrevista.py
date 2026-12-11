@@ -5,10 +5,12 @@ preguntas por voz y los agentes arman el expediente.
   plantillas fijas; el modelo sólo elige cuál sigue, por su id.
 - Archivista: separa de la respuesta los datos que caben en el expediente.
 
+Es una conversación: se pregunta en voz alta, se escucha, se anota y se sigue.
 Como esos datos luego se le dicen a la persona, hay dos candados: cada dato
-propuesto tiene que estar hecho con palabras de la propia respuesta (regla
-fija, sin modelo), y nada entra al expediente hasta que la familia lo acepta.
-Sin modelo, la respuesta se guarda tal cual donde la pregunta lo permite.
+tiene que estar hecho con palabras de la propia respuesta (regla fija, sin
+modelo), y todo lo anotado queda a la vista con su botón de corregir, que
+deshace exactamente lo que esa respuesta puso. Sin modelo, la respuesta se
+guarda tal cual donde la pregunta lo permite.
 """
 import re
 import secrets
@@ -38,6 +40,7 @@ Reglas:
 - recuerdos: un título corto con palabras de la respuesta.
 - no_mencionar_personas y no_mencionar_temas: sólo si la familia pide no mencionarlos.
 - cuida: el nombre de quien cuida a la persona, si se dice.
+- respuesta_corregida: la misma respuesta, palabra por palabra, corrigiendo sólo nombres propios y lugares que la transcripción escribió mal (por ejemplo «cuernabaca» es «Cuernavaca»). No cambies, quites ni agregues palabras.
 - siguiente_id: de la lista de preguntas pendientes, la que más conviene ahora; cadena vacía si ya no hace falta ninguna.
 Si la respuesta no dice nada útil, deja todo vacío. Llama a la herramienta archivar exactamente una vez."""
 
@@ -49,8 +52,8 @@ ARCHIVAR = modelo.herramienta(
          "nombre": {"type": "string"}, "lazo": {"type": "string"}, "datos": _lista}, "required": ["nombre", "lazo"]}},
      "recuerdos": {"type": "array", "items": {"type": "object", "properties": {"titulo": {"type": "string"}}, "required": ["titulo"]}},
      "no_mencionar_personas": _lista, "no_mencionar_temas": _lista,
-     "cuida": {"type": "string"}, "siguiente_id": {"type": "string"}},
-    ["familiares", "recuerdos", "siguiente_id"])
+     "cuida": {"type": "string"}, "respuesta_corregida": {"type": "string"}, "siguiente_id": {"type": "string"}},
+    ["familiares", "recuerdos", "respuesta_corregida", "siguiente_id"])
 
 
 def _raices(texto: str) -> set[str]:
@@ -64,13 +67,41 @@ def _dicho(valor, respuesta: str, largo: int = 80) -> str:
     return v if v and _raices(v) and _raices(v) <= _raices(respuesta) else ""
 
 
+def _distancia(a: str, b: str) -> int:
+    fila = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        previa, fila[0] = fila[0], i
+        for j, cb in enumerate(b, 1):
+            previa, fila[j] = fila[j], min(fila[j] + 1, fila[j - 1] + 1, previa + (ca != cb))
+    return fila[-1]
+
+
+def corregida(original: str, propuesta) -> tuple[str, list[tuple[str, str]]]:
+    """Acepta la corrección del modelo sólo si es de ortografía: las mismas
+    palabras, en el mismo orden, y cada una casi igual a la que se oyó.
+    Devuelve el texto y los cambios de letras que se hicieron."""
+    a, b = original.split(), " ".join(str(propuesta or "").split()).split()
+    if len(a) != len(b):
+        return original, []
+    cambios = []
+    for x, y in zip(a, b):
+        lx, ly = contexto.llano(x).strip(".,;:¿?¡!«»\"'"), contexto.llano(y).strip(".,;:¿?¡!«»\"'")
+        if lx == ly:
+            continue  # sólo mayúsculas, acentos o puntuación
+        if len(lx) < 5 or _distancia(lx, ly) > 2:
+            return original, []
+        cambios.append((x.strip(".,;:"), y.strip(".,;:")))
+    return " ".join(b), cambios
+
+
 def _familiar(doc: dict, nombre: str) -> dict | None:
     return next((f for f in doc["familia"] if contexto.llano(f["nombre"]) == contexto.llano(nombre)), None)
 
 
 def pendientes(doc: dict) -> list[dict]:
     """Lo que el Entrevistador todavía puede preguntar, en orden."""
-    hechas = set(doc.get("entrevista", {}).get("hechas", []))
+    e = doc.get("entrevista", {})
+    hechas = set(e.get("hechas", [])) | {h["pregunta"]["id"] for h in e.get("historial", [])}
     p = doc["persona"]
     sobra = {"apodo": p.get("apodo"), "vive": p.get("vive"), "nacio": p.get("nacio"),
              "cuida": any(f.get("cuida") for f in doc["familia"])}
@@ -179,8 +210,10 @@ def sin_modelo(doc: dict, qid: str, respuesta: str) -> list[dict]:
 
 
 def archivista(doc: dict, pregunta: dict, respuesta: str) -> dict:
-    """Devuelve {"propuestas", "siguiente", "paso"}; `paso` cuenta qué se hizo."""
+    """Devuelve {"respuesta", "propuestas", "siguiente", "pasos"}. La respuesta
+    puede volver con la ortografía de algún nombre corregida."""
     cola = [q for q in pendientes(doc) if q["id"] != pregunta["id"]]
+    pasos = []
     if modelo.disponible():
         try:
             ya = {"persona": doc["persona"], "familia": [{"nombre": f["nombre"], "lazo": f["lazo"]} for f in doc["familia"]]}
@@ -190,46 +223,105 @@ def archivista(doc: dict, pregunta: dict, respuesta: str) -> dict:
                              herramientas=[ARCHIVAR], obligar="archivar")
             extraido = modelo.llamada(r, "archivar")
             if extraido is not None:
+                respuesta, cambios = corregida(respuesta, extraido.get("respuesta_corregida"))
+                if cambios:
+                    pasos.append("Escucha corrigió " + ", ".join(f"«{x}» por «{y}»" for x, y in cambios[:3]) + ".")
                 props = propuestas_de(doc, pregunta["id"], respuesta, extraido)
                 sig = str(extraido.get("siguiente_id", ""))
-                return {"propuestas": props, "siguiente": sig if any(q["id"] == sig for q in cola) else "",
-                        "paso": f"Archivista separó {len(props)} {'dato' if len(props) == 1 else 'datos'} de tu respuesta."
-                                if props else "Archivista no encontró datos para el expediente en esa respuesta."}
+                pasos.append(f"Archivista anotó {len(props)} {'dato' if len(props) == 1 else 'datos'}."
+                             if props else "Archivista no encontró datos para el expediente en esa respuesta.")
+                return {"respuesta": respuesta, "propuestas": props, "pasos": pasos,
+                        "siguiente": sig if any(q["id"] == sig for q in cola) else ""}
         except Exception:
             pass
         props = sin_modelo(doc, pregunta["id"], respuesta)
-        return {"propuestas": props, "siguiente": "", "paso": "El modelo no respondió. Archivista guardó tu respuesta tal cual."}
+        return {"respuesta": respuesta, "propuestas": props, "siguiente": "",
+                "pasos": ["El modelo no respondió. Archivista guardó tu respuesta tal cual."]}
     props = sin_modelo(doc, pregunta["id"], respuesta)
-    return {"propuestas": props, "siguiente": "",
-            "paso": "Archivista guardó tu respuesta tal cual; sin modelo no separa nombres ni datos."
-                    if props else "Sin modelo, Archivista no puede separar esta respuesta. Agrégalo a mano en Expediente."}
+    return {"respuesta": respuesta, "propuestas": props, "siguiente": "",
+            "pasos": ["Archivista guardó tu respuesta tal cual; sin modelo no separa nombres ni datos." if props
+                      else "Sin modelo, Archivista no puede separar esta respuesta. Agrégalo a mano en Expediente."]}
 
 
-def aplicar(doc: dict, propuestas: list[dict], yo: str) -> None:
-    """Pasa al expediente las propuestas que la familia aceptó."""
+def aplicar(doc: dict, propuestas: list[dict], yo: str) -> list[dict]:
+    """Pasa las propuestas al expediente y devuelve lo anotado, con lo
+    necesario para deshacerlo si la familia corrige esa respuesta."""
+    hecho = []
+
+    def anota(p, **datos):
+        hecho.append({"tipo": p["tipo"], "texto": p["texto"], **datos})
+
     for p in propuestas:
         tipo = p["tipo"]
         if tipo == "persona":
+            anota(p, campo=p["campo"], antes=doc["persona"].get(p["campo"], ""))
             doc["persona"][p["campo"]] = p["valor"]
         elif tipo == "familiar" and not _familiar(doc, p["nombre"]) and len(doc["familia"]) < 60:
-            doc["familia"].append({"id": "f" + secrets.token_hex(4), "nombre": p["nombre"], "lazo": p["lazo"], "tono": "",
-                                   "datos": p["datos"][:6], "vetado": False, "cuida": False})
+            nuevo = {"id": "f" + secrets.token_hex(4), "nombre": p["nombre"], "lazo": p["lazo"], "tono": "",
+                     "datos": p["datos"][:6], "vetado": False, "cuida": False}
+            doc["familia"].append(nuevo)
+            anota(p, id=nuevo["id"])
         elif tipo == "dato":
             f = next((x for x in doc["familia"] if x["id"] == p["familiar"]), None)
-            if f:
-                f["datos"] = (f.get("datos", []) + [d for d in p["datos"] if d not in f.get("datos", [])])[:6]
+            nuevos = [d for d in p["datos"] if f and d not in f.get("datos", [])]
+            if nuevos:
+                f["datos"] = (f.get("datos", []) + nuevos)[:6]
+                anota(p, familiar=f["id"], datos=nuevos)
         elif tipo == "recuerdo":
-            doc.setdefault("anecdotas", []).append({"id": "a" + secrets.token_hex(4), "titulo": p["titulo"], "epoca": "", "texto": p["cuerpo"]})
+            nuevo = {"id": "a" + secrets.token_hex(4), "titulo": p["titulo"], "epoca": "", "texto": p["cuerpo"]}
+            doc.setdefault("anecdotas", []).append(nuevo)
+            anota(p, id=nuevo["id"])
         elif tipo == "veto_tema" and p["tema"] not in doc.setdefault("vetos", []):
             doc["vetos"].append(p["tema"])
+            anota(p, tema=p["tema"])
         elif tipo == "veto_persona":
             f = _familiar(doc, p["nombre"])
-            if f and f["id"] != yo:
+            if f and f["id"] != yo and not f.get("vetado"):
                 f["vetado"] = True
+                anota(p, id=f["id"], creado=False)
             elif not f:
-                doc["familia"].append({"id": "f" + secrets.token_hex(4), "nombre": p["nombre"], "lazo": p.get("lazo") or "persona cercana", "tono": "",
-                                       "datos": [], "vetado": True, "cuida": False})
+                nuevo = {"id": "f" + secrets.token_hex(4), "nombre": p["nombre"], "lazo": p.get("lazo") or "persona cercana", "tono": "",
+                         "datos": [], "vetado": True, "cuida": False}
+                doc["familia"].append(nuevo)
+                anota(p, id=nuevo["id"], creado=True)
         elif tipo == "cuida":
             f = next((x for x in doc["familia"] if x["id"] == p["familiar"]), None)
-            if f:
+            if f and not f.get("cuida"):
                 f["cuida"] = True
+                anota(p, familiar=f["id"])
+    return hecho
+
+
+def deshacer(doc: dict, anotado: list[dict]) -> None:
+    """Quita exactamente lo que una respuesta puso. A una persona que ya
+    mandó mensajes no se le borra: se quedan sus datos."""
+    con_mensajes = {m["de"] for m in doc.get("mensajes", [])}
+    for h in reversed(anotado):
+        tipo = h["tipo"]
+        if tipo == "persona":
+            doc["persona"][h["campo"]] = h["antes"]
+        elif tipo == "familiar" or (tipo == "veto_persona" and h.get("creado")):
+            if h["id"] not in con_mensajes:
+                doc["familia"] = [f for f in doc["familia"] if f["id"] != h["id"]]
+        elif tipo == "veto_persona":
+            for f in doc["familia"]:
+                if f["id"] == h["id"]:
+                    f["vetado"] = False
+        elif tipo == "dato":
+            for f in doc["familia"]:
+                if f["id"] == h["familiar"]:
+                    f["datos"] = [d for d in f.get("datos", []) if d not in h["datos"]]
+        elif tipo == "recuerdo":
+            doc["anecdotas"] = [a for a in doc.get("anecdotas", []) if a["id"] != h["id"]]
+        elif tipo == "veto_tema":
+            doc["vetos"] = [v for v in doc.get("vetos", []) if v != h["tema"]]
+        elif tipo == "cuida":
+            for f in doc["familia"]:
+                if f["id"] == h["familiar"]:
+                    f["cuida"] = False
+
+
+def plantilla_de(doc: dict, qid: str) -> dict | None:
+    """La pregunta con ese id, esté pendiente o ya contestada (para corregirla)."""
+    hecha = next((h["pregunta"] for h in doc.get("entrevista", {}).get("historial", []) if h["pregunta"]["id"] == qid), None)
+    return hecha or next((q for q in pendientes(doc) if q["id"] == qid), None)
