@@ -10,7 +10,7 @@ Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay
 |---|---|---|---|
 | Decir quién es: nombre y lazo, como afirmación | Título fijo «Rosa, tu hija» en todas las pantallas del mensaje | `app/persona.js` (`quien`) | Cumple |
 | Foto clara y sin recortar | El expediente acepta foto por persona; se recorta al centro a 320 px. Sin foto se muestra la inicial | `web/portal.js` (`achicarFoto`) | Parcial: la familia de ejemplo no trae fotos |
-| Dos opciones, cada una una acción | Nunca hay más de dos botones: «Responderle a Rosa» y «Oír otra vez» | `app/persona.js` (`pantalla`) | Cumple |
+| Dos opciones, cada una una acción | Nunca hay más de dos botones: «Responderle» y «Oír otra vez» | `app/persona.js` (`pantalla`) | Cumple |
 | Texto e icono en cada botón | Todos los botones llevan icono y texto | `app/persona.js` (`boton`) | Cumple |
 | No distinguir sólo por color | Principal: relleno coral. Segundo: blanco con contorno oscuro. Cambian relleno, icono y texto | `app/persona.css` | Cumple |
 | Frases cortas, una idea por frase | El contexto se arma con plantilla: quién y lazo, más un dato. A lo mucho dos datos | `web/portal.js` (`armarContexto`) | Cumple; la familia puede editarlo a mano y alargarlo |
@@ -20,7 +20,7 @@ Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay
 | Camino simple para volver al inicio | Botón «Inicio» con icono y texto, siempre arriba a la izquierda | `app/persona.js` (`pintar`) | Cumple |
 | Esperar lo que haga falta | Ninguna pantalla caduca; la grabación no tiene límite | `app/persona.js` | Cumple |
 | Recordar con suavidad tras un rato sin actividad | — | — | Falta |
-| Lo dicho también va escrito | El contexto y el texto del mensaje se muestran mientras suenan | `app/persona.js` (fase `oyendo`) | Cumple |
+| Lo dicho también va escrito | En pantalla van el título («Rosa, tu hija») y el dato («Rosa vive en Francia.»); no se repite la frase completa para no saturar. El texto del mensaje se muestra mientras suena | `app/persona.js` (fase `oyendo`) | Cumple |
 | Voz calmada, clara, con pausas | Voz del navegador a 0.92 de velocidad, provisional | `app/persona.js` (`decir`) | Parcial: falta elegir la voz definitiva |
 | Botones de unos 20 mm con 10 mm entre ellos | 88 px de alto y 40 px de separación | `app/persona.css` | Parcial: falta medir en milímetros en el aparato real |
 | Probar con personas que viven con demencia | — | — | Falta |

@@ -44,6 +44,12 @@
   const pendientes = () => E.mensajes.filter((m) => m.estado === 'pendiente').sort((a, b) => a.cuando.localeCompare(b.cuando));
   const ultimoOido = () => E.mensajes.filter((m) => m.estado !== 'pendiente').sort((a, b) => b.cuando.localeCompare(a.cuando))[0];
   const quien = (f) => `${f.nombre}, tu ${f.lazo}`;
+  // En voz se dice el contexto completo. En pantalla el título ya dice quién
+  // manda el mensaje, así que sólo se escribe lo que sigue: el dato.
+  const enPantalla = (m) => {
+    const resto = m.contexto.replace(/^Este mensaje te lo manda [^.]*\.\s*/, '');
+    return resto === m.contexto ? m.contexto : resto;
+  };
 
   /* ——— Sonido ——— */
   let ctxAudio;
@@ -170,6 +176,7 @@
   const onda = (viva) => `<span class="mc-onda p__onda ${viva ? 'es-viva' : ''}" aria-hidden="true">${'<i></i>'.repeat(14)}</span>`;
   const boton = (accion, icono, texto, segundo = false, id = '') =>
     `<button class="mc-boton p__boton ${segundo ? 'p__boton--segundo' : ''}" data-accion="${accion}" ${id ? `data-id="${esc(id)}"` : ''}>${ico(icono)}${esc(texto)}</button>`;
+  const dato = (m) => (enPantalla(m) ? frase(enPantalla(m)) : '');
   const frase = (t) => `<p class="p__frase ${t.length > 80 ? 'p__frase--larga' : ''}">${esc(t)}</p>`;
 
   function pantalla() {
@@ -195,10 +202,10 @@
     const cabeza = `${retrato(f)}<h1 class="p__quien">${esc(quien(f))}</h1>`;
 
     if (fase === 'oyendo') {
-      return { centro: `${cabeza}${frase(m.contexto)}${dicho && m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${onda(true)}`, botones: '' };
+      return { centro: `${cabeza}${dato(m)}${dicho && m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${onda(true)}`, botones: '' };
     }
     if (fase === 'listo') {
-      return { centro: `${cabeza}${frase(m.contexto)}`, botones: boton('grabar', 'mic', `Responderle a ${f.nombre}`) + boton('oir', 'otra', 'Oír otra vez', true) };
+      return { centro: `${cabeza}${dato(m)}`, botones: boton('grabar', 'mic', 'Responderle') + boton('oir', 'otra', 'Oír otra vez', true) };
     }
     if (fase === 'grabando') {
       return { centro: `${cabeza}${frase(`Te escucho. Dile algo a ${f.nombre}.`)}${onda(true)}`, botones: boton('terminar', 'listo', 'Ya terminé') };
