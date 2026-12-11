@@ -4,8 +4,8 @@ Dos paneles de comunidad. Son dos porque Deska no deja que un panel con acciones
 
 | Carpeta | Qué hace | Permisos |
 |---|---|---|
-| `mi-contexto/` | Escribir un mensaje y ver a los cuatro agentes prepararlo, oír la voz generada, enviarlo; ver si la persona lo escuchó; preguntar al expediente | `notify`, `open-url`, red sólo a `micontexto.frontera42.com` |
-| `mi-contexto-memoria/` | El expediente como MCP para tus agentes: `leer_expediente`, `buscar_hecho` (lectura) y `proponer_mensaje` (escritura) | `agent`, `clipboard-write`, sin red |
+| `mi-contexto/` | **Cómo va su día y su semana, y escribirle sin salir del trabajo.** Tablero en hechos contados (recibidos, escuchados, respondidos, quién no le ha escrito, de qué pregunta), un recuerdo del expediente para contarle hoy, y el mensaje preparado por los cuatro agentes | `notify`, `open-url`, red sólo a `micontexto.frontera42.com` |
+| `mi-contexto-memoria/` | **Datos de la familia para tus agentes, con permiso.** MCP con `leer_expediente`, `buscar_hecho`, `resumen_de_la_semana` (lectura) y `proponer_mensaje` (escritura) | `agent`, `clipboard-write`, sin red |
 
 ## Probarlos
 
@@ -19,6 +19,7 @@ Dos paneles de comunidad. Son dos porque Deska no deja que un panel con acciones
 - Nada se carga de fuera del paquete: sin fuentes ni librerías remotas; los colores son los del tema de Deska más el coral de la marca.
 - `proponer_mensaje` rechaza con `invalid` lo que toque un tema o persona marcada «no se menciona». La regla es fija y peca de cuidadosa (dos tercios de las palabras de peso del tema). Nada se envía solo: el borrador queda a la vista para que la familia lo revise.
 - `buscar_hecho` contesta sólo con hechos del expediente; si no hay, dice que no está.
+- El tablero y `resumen_de_la_semana` cuentan hechos, sin texto de mensajes, sin puntajes y sin nadie de lo vetado. No son una evaluación de la persona.
 
 ## Qué se probó y qué no
 
@@ -28,5 +29,7 @@ Probado el 10 de diciembre dentro de **Deska 2.10.0 en Linux**, con las dos carp
 |---|---|
 | `mi-contexto` | Deska acepta su `panel.json`; entra con la familia de ejemplo; prepara un mensaje con los cuatro agentes y lo envía; un mensaje que toca un tema vetado no se envía y dice por qué; Cuidados contesta con el expediente; la voz se descarga y se toca; el título del panel cambia a «3 sin escuchar» |
 | `mi-contexto-memoria` | Deska acepta su `panel.json` con MCP; desde «Probar una acción»: `leer_expediente` (11 hechos, 3 vetos), `buscar_hecho` (encuentra el gato; marca vetada la venta de la casa), `proponer_mensaje` (acepta uno, rechaza con `invalid` el que toca lo vetado) |
+
+También dentro de Deska, el 11 de diciembre: el tablero con la semana de la familia de ejemplo y `resumen_de_la_semana` desde «Probar una acción».
 
 No probado: un agente real (Dex u otro) llamando al MCP en una tarea, el aviso de «escuchó o respondió», entrar con código de vínculo desde Deska, y la revisión de Deska para publicar (no se ha enviado).

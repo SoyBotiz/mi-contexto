@@ -82,7 +82,7 @@ El frente no tiene compilación ni dependencias.
 - Foto del recuerdo junto al mensaje; se sube desde el teléfono con un QR.
 - Cuidados: medicamentos y preguntas por voz que se contestan sólo con el expediente.
 - Expediente como memoria abierta para otras IA, con servidor MCP.
-- Base de datos cifrada y 65 pruebas automáticas.
+- Base de datos cifrada y 67 pruebas automáticas.
 - Dos paneles de Deska (`deska/`): mensajes con sus agentes, y el expediente como MCP para tus agentes.
 - Ajustes: instalar como aplicación, avisos en el aparato y acerca de.
 

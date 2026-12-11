@@ -52,6 +52,7 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 44 | Voz más viva y más limpia | Narración del video con entonación 1.05; la voz de la app usa otro extracto de la misma grabación y entonación 0.9 (`MC_VOZ_TEMPERATURA`) | — |
 | 45 | Paneles de Deska | `deska/mi-contexto` (mensajes, agentes, Cuidados) y `deska/mi-contexto-memoria` (MCP con tres acciones). El servidor acepta origen opaco y vincula el panel con un código de un solo uso | 64 pruebas |
 | 46 | Ajustes, logo e instalación | Pantalla de Ajustes (instalar, avisos en el aparato, pantalla de la persona, acerca de), logo propio, manifiesto para instalar; Cuidados y el inicio sin mensajes pulidos | 65 pruebas |
+| 47 | Paneles de Deska con propósito | El panel de mensajes pasa a ser tablero del día y la semana en hechos contados, con un recuerdo del expediente para escribirle hoy; el MCP suma `resumen_de_la_semana`. Probados dentro de Deska 2.10.0 | 67 pruebas |
 
 ## Tropiezos y cómo se resolvieron
 
