@@ -225,10 +225,10 @@ body.mc {
 .mc-retrato--chico { width: 36px; height: 36px; font-size: var(--mc-t-mini); }
 .mc-retrato--grande { width: 88px; height: 88px; font-size: 1.75rem; }
 .mc-retrato--enorme { width: 168px; height: 168px; font-size: 3.5rem; box-shadow: 0 0 0 8px #fff, var(--mc-sombra-2); }
-.mc-retrato--mar { color: #17507a; background: #dcecf8; }
-.mc-retrato--hoja { color: #1f6a48; background: #def2e6; }
-.mc-retrato--sol { color: #7a5200; background: #fcefc9; }
-.mc-retrato--lila { color: #4a3d9c; background: #e9e6fb; }
+.mc-retrato--mar { color: #17507a; background-color: #dcecf8; }
+.mc-retrato--hoja { color: #1f6a48; background-color: #def2e6; }
+.mc-retrato--sol { color: #7a5200; background-color: #fcefc9; }
+.mc-retrato--lila { color: #4a3d9c; background-color: #e9e6fb; }
 .mc-retrato--anillo { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--mc-coral-500); }
 
 /* Renglón de persona del expediente */
