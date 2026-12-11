@@ -930,7 +930,7 @@ def audio(aid: str, s: dict = Depends(solo(*GENTE))):
 def voz_de_pregunta(texto: str) -> str:
     """Id del audio de una pregunta. Sale del texto, así una pregunta que
     cambia (otro nombre) no reusa una grabación vieja."""
-    return "q-" + hashlib.sha256(("v2 " + texto).encode()).hexdigest()[:20]  # v2: sólo la voz elegida
+    return "q-" + hashlib.sha256(("v3 " + texto).encode()).hexdigest()[:20]  # v3: voz nueva del 11 de diciembre
 
 
 def hechas_de(doc: dict) -> int:
