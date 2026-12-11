@@ -15,6 +15,7 @@ Mi Contexto: mensajes de la familia para una persona con memoria deteriorada (de
 | `kit/` | Estilos y reglas de lenguaje | `mc.css`, `LENGUAJE.md`, `index.html` (guía viva) |
 | `servidor/` | API, llaves por persona y agentes | `app.py`, `agentes.py`, `contexto.py`, `semilla.py` (familia de ejemplo) |
 | `comun/` | Compartido por `web/` y `app/` | `api.js` (conexión con el servidor) |
+| `pruebas/` | Pruebas del servidor | `test_servidor.py` |
 | `docs/` | Investigación y decisiones | `memoria-deteriorada.md`, `cruce-ui-ux.md` |
 
 ## Cómo correrlo y revisarlo
@@ -27,7 +28,7 @@ Mi Contexto: mensajes de la familia para una persona con memoria deteriorada (de
 node --check web/portal.js && node --check web/entrar.js && node --check app/persona.js && node --check comun/api.js && .venv/bin/python -m py_compile servidor/*.py
 ```
 
-No hay pruebas automáticas todavía. Todo cambio visible se revisa en el navegador: sin errores de consola, sin desborde horizontal a 375 px y a 1280 px.
+Las pruebas del servidor corren con `.venv/bin/python -m unittest discover -s pruebas -t .` (sin modelo, sin voz). Todo cambio visible se revisa en el navegador: sin errores de consola, sin desborde horizontal a 375 px y a 1280 px.
 
 ## Reglas técnicas
 
@@ -35,7 +36,7 @@ No hay pruebas automáticas todavía. Todo cambio visible se revisa en el navega
 - **Nada se carga de internet.** Fuentes e iconos viven en el repo. El portal debe poder correr como panel de Deska, que no permite red sin declarar, ni localStorage, cookies, cámara o micrófono.
 - **Estilos:** usar clases `mc-` de `kit/mc.css` y sus variables `--mc-*`. No escribir colores sueltos. Un componente nuevo que sirva en más de una pantalla va al kit y a su guía viva.
 - **Texto del usuario:** todo lo que se inserta en HTML pasa por `esc()`.
-- **Estado:** vive en el servidor, un documento por familia. Todo cambio pasa por `Almacen.cambiar`, que lee y escribe bajo un candado. El frente no guarda nada más que su llave.
+- **Estado:** vive en el servidor, un documento por familia, sellado con `cifrado.py`. Todo lo que llega pasa por `saneo.py`; las consultas a la base llevan parámetros. Todo cambio pasa por `Almacen.cambiar`, que lee y escribe bajo un candado. El frente no guarda nada más que su llave.
 - **Acceso:** la familia entra con cuenta (correo y contraseña cifrada con scrypt) y recibe una llave de sesión con rol `admin` o `familiar`; se registra con el código de la familia. La persona no tiene cuenta: su llave (`persona`) viaja en su enlace o QR. Un mensaje siempre es de quien entró. Cada ruta nueva declara quién puede usarla con `solo(...)`, y `vista()` decide qué ve cada rol. La persona nunca recibe el expediente.
 - **Agentes:** el modelo elige por id y la plantilla escribe la frase; nunca dejar que el modelo redacte lo que la persona oye. Lo vetado se revisa además con regla fija. Todo agente tiene salida sin modelo y la dice en su paso.
 - **Si cambia la forma del estado**, actualizar `servidor/semilla.py` y dar valor por omisión al leer.
