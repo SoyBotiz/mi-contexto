@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Contexto — kit visual</title>
+<link rel="stylesheet" href="mc.css">
+<style>
+  /* Sólo para esta guía; el producto usa mc.css */
+  .guia { max-width: 1080px; margin: 0 auto; padding: 0 var(--mc-5) var(--mc-8); }
+  .guia section { padding-top: var(--mc-8); }
+  .guia section > header { margin-bottom: var(--mc-5); max-width: 60ch; }
+  .guia section > header p { margin-top: var(--mc-2); }
+  .portada { padding: var(--mc-7) var(--mc-5) var(--mc-8); border-radius: 0 0 48px 48px; }
+  .portada__dentro { max-width: 1080px; margin: 0 auto; display: grid; gap: var(--mc-7); grid-template-columns: 1.2fr 0.8fr; align-items: center; }
+  .portada__dentro > div > * + * { margin-top: var(--mc-5); }
+  .portada p.lema { font-size: var(--mc-t-medio); font-weight: 600; max-width: 34ch; }
+  .muestra { border-radius: var(--mc-r-medio); overflow: hidden; background: var(--mc-papel); box-shadow: var(--mc-sombra-1); }
+  .muestra__color { height: 84px; }
+  .muestra__dato { padding: var(--mc-3) var(--mc-4); }
+  .muestra__dato b { display: block; line-height: 1.2; }
+  .colores { display: grid; gap: var(--mc-3); grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+  .escala > * + * { margin-top: var(--mc-4); }
+  .escala > div { display: grid; grid-template-columns: 110px 1fr; gap: var(--mc-4); align-items: baseline; }
+  .vitrina { display: flex; flex-wrap: wrap; gap: var(--mc-4); align-items: center; }
+  .pantallas { display: grid; gap: var(--mc-7); grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); justify-items: center; align-items: start; padding: var(--mc-7) var(--mc-5); border-radius: var(--mc-r-grande); background: var(--mc-coral-300); }
+  .pantallas figure { margin: 0; display: grid; gap: var(--mc-5); justify-items: center; width: 100%; }
+  .pantallas figcaption { font-weight: 800; color: var(--mc-coral-700); background: #fff; padding: 4px 16px; border-radius: 999px; }
+  .cuerpo-tel { padding: var(--mc-4); display: grid; gap: var(--mc-3); }
+  .si-no { display: grid; gap: var(--mc-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .si-no li + li { margin-top: var(--mc-2); }
+  .si-no ul { margin: var(--mc-3) 0 0; padding-left: 1.2em; }
+  @media (max-width: 760px) { .portada__dentro { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="mc">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sello" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8.5 10.5h7"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-oir" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></symbol>
+  <symbol id="i-listo" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+  <symbol id="i-libro" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6M9 13h6"/></symbol>
+  <symbol id="i-otra" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M19 10a7.5 7.5 0 0 0-13.5-2M5 14a7.5 7.5 0 0 0 13.5 2"/></symbol>
+  <symbol id="i-bitacora" viewBox="0 0 24 24"><path d="M5 19V10M12 19V5M19 19v-6M3 21h18"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16zM14 7l3 3"/></symbol>
+</svg>
+
+<header class="mc-heroe portada">
+  <div class="portada__dentro">
+    <div>
+      <span class="mc-marca"><span class="mc-marca__sello"><svg class="mc-icono"><use href="#i-sello"/></svg></span>Mi Contexto</span>
+      <h1 class="mc-portada">Cada mensaje llega con su contexto.</h1>
+      <p class="lema">Kit visual y de lenguaje. Un solo archivo de estilos, sin compilación, para el panel de la familia y la pantalla de la persona.</p>
+      <div class="mc-fila mc-fila--envuelve">
+        <a class="mc-boton mc-boton--claro mc-boton--grande" href="#componentes">Ver componentes</a>
+        <a class="mc-boton mc-boton--grande" href="#pantallas" style="background:rgba(16,25,53,.28);box-shadow:none">Ver pantallas</a>
+      </div>
+    </div>
+    <div class="mc-tarjeta mc-tarjeta--alta" style="color:var(--mc-tinta)">
+      <div class="mc-mensaje">
+        <div class="mc-fila">
+          <span class="mc-retrato mc-retrato--anillo">R</span>
+          <div class="mc-crece"><div class="mc-persona__nombre">Rosa</div><div class="mc-persona__lazo">Nota de voz · 0:14</div></div>
+          <span class="mc-chip mc-chip--ok">Escuchado</span>
+        </div>
+        <div class="mc-contexto">
+          <div class="mc-contexto__rotulo">Lo que verá primero</div>
+          <p>Este mensaje te lo manda Rosa, tu hija. Rosa vive en Francia.</p>
+        </div>
+        <div class="mc-fila">
+          <button class="mc-redondo" aria-label="Oír"><svg class="mc-icono"><use href="#i-oir"/></svg></button>
+          <span class="mc-onda es-viva" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="guia">
+
+<section id="principios">
+  <header><p class="mc-rotulo">01 · Principios</p><h2 class="mc-titulo">Tres reglas que mandan sobre todo lo demás</h2></header>
+  <div class="mc-rejilla">
+    <div class="mc-tarjeta"><h3 class="mc-encabezado">Una cosa a la vez</h3><p class="mc-texto-2">Cada pantalla tiene una sola acción principal, en coral. Lo demás es blanco y gris.</p></div>
+    <div class="mc-tarjeta"><h3 class="mc-encabezado">Cálido, no clínico</h3><p class="mc-texto-2">Esquinas redondas, letra redonda y sombras suaves. Nada que parezca hospital ni alarma.</p></div>
+    <div class="mc-tarjeta"><h3 class="mc-encabezado">Dos escalas</h3><p class="mc-texto-2">La familia administra en tamaño normal. La persona ve todo grande, sin menús y sin prisa.</p></div>
+  </div>
+</section>
+
+<section id="color">
+  <header><p class="mc-rotulo">02 · Color</p><h2 class="mc-titulo">Coral, blanco y tinta</h2><p class="mc-texto-2">El coral es la marca y la acción. Todo lo que lleva texto blanco usa coral 600 o más oscuro; el coral 500 queda para acentos sin texto encima.</p></header>
+  <div class="colores">
+    <div class="muestra"><div class="muestra__color" style="background:var(--mc-coral-500)"></div><div class="muestra__dato"><b>Coral 500</b><span class="mc-mini mc-texto-2">#F2484B · acentos</span></div></div>
+    <div class="muestra"><div class="muestra__color" style="background:var(--mc-coral-600)"></div><div class="muestra__dato"><b>Coral 600</b><span class="mc-mini mc-texto-2">#D6363B · con texto</span></div></div>
+    <div class="muestra"><div class="muestra__color" style="background:var(--mc-coral-700)"></div><div class="muestra__dato"><b>Coral 700</b><span class="mc-mini mc-texto-2">#B3262C · texto</span></div></div>
+    <div class="muestra"><div class="muestra__color" style="background:var(--mc-coral-300)"></div><div class="muestra__dato"><b>Coral 300</b><span class="mc-mini mc-texto-2">#F8A5A3 · escenas</span></div></div>
+    <div class="muestra"><div class="muestra__color" style="background:var(--mc-coral-100)"></div><div class="muestra__dato"><b>Coral 100</b><span class="mc-mini mc-texto-2">#FDE4E2 · suave</span></div></div>
+    <div class="muestra"><div class="muestra__color" style="background:var(--mc-noche)"></div><div class="muestra__dato"><b>Noche</b><span class="mc-mini mc-texto-2">#101935 · avisos</span></div></div>
+    <div class="muestra"><div class="muestra__color" style="background:var(--mc-tinta)"></div><div class="muestra__dato"><b>Tinta</b><span class="mc-mini mc-texto-2">#171C2B · texto</span></div></div>
+    <div class="muestra"><div class="muestra__color" style="background:var(--mc-fondo);box-shadow:inset 0 -1.5px var(--mc-linea)"></div><div class="muestra__dato"><b>Fondo</b><span class="mc-mini mc-texto-2">#F6F6F8</span></div></div>
+  </div>
+  <div class="vitrina" style="margin-top:var(--mc-5)">
+    <span class="mc-rotulo">Estados</span>
+    <span class="mc-chip mc-chip--ok">Escuchado</span>
+    <span class="mc-chip mc-chip--pide">Sin escuchar</span>
+    <span class="mc-chip mc-chip--espera">Falta un dato</span>
+    <span class="mc-chip mc-chip--veto">No se menciona</span>
+    <span class="mc-chip">Respondió</span>
+    <span class="mc-chip mc-chip--neutro">Borrador</span>
+  </div>
+</section>
+
+<section id="letra">
+  <header><p class="mc-rotulo">03 · Letra</p><h2 class="mc-titulo">Nunito, redonda y clara</h2><p class="mc-texto-2">Una sola familia, incluida en el repositorio con licencia abierta. Peso 800 a 900 para títulos y 400 a 600 para leer.</p></header>
+  <div class="mc-tarjeta escala">
+    <div><span class="mc-rotulo">Portada</span><span class="mc-portada" style="font-size:3rem">Hola, mamá</span></div>
+    <div><span class="mc-rotulo">Título</span><span class="mc-titulo">La familia de Carmen</span></div>
+    <div><span class="mc-rotulo">Subtítulo</span><span class="mc-subtitulo">Mensajes de esta semana</span></div>
+    <div><span class="mc-rotulo">Encabezado</span><span class="mc-encabezado">Quién es quién</span></div>
+    <div><span class="mc-rotulo">Texto</span><span>Rosa mandó una nota de voz a las 9:40. Carmen la escuchó dos veces y respondió.</span></div>
+    <div><span class="mc-rotulo">Chico</span><span class="mc-chico mc-texto-2">Hace 2 horas · Nota de voz de 14 segundos</span></div>
+  </div>
+</section>
+
+<section id="componentes">
+  <header><p class="mc-rotulo">04 · Componentes</p><h2 class="mc-titulo">Piezas básicas</h2></header>
+  <div class="mc-pila">
+    <div class="mc-tarjeta mc-pila">
+      <span class="mc-rotulo">Botones</span>
+      <div class="vitrina">
+        <button class="mc-boton">Enviar mensaje</button>
+        <button class="mc-boton mc-boton--suave">Agregar familiar</button>
+        <button class="mc-boton mc-boton--linea">Cancelar</button>
+        <button class="mc-boton mc-boton--chico mc-boton--suave"><svg class="mc-icono"><use href="#i-lapiz"/></svg>Corregir</button>
+        <button class="mc-boton" disabled>Sin audio</button>
+        <button class="mc-redondo" aria-label="Grabar"><svg class="mc-icono"><use href="#i-mic"/></svg></button>
+        <button class="mc-redondo mc-redondo--claro" aria-label="Oír otra vez"><svg class="mc-icono"><use href="#i-otra"/></svg></button>
+      </div>
+      <button class="mc-boton mc-boton--grande" style="align-self:flex-start"><svg class="mc-icono"><use href="#i-mic"/></svg>Empezar la entrevista</button>
+    </div>
+
+    <div class="mc-rejilla">
+      <div class="mc-tarjeta mc-pila">
+        <span class="mc-rotulo">Retratos y personas</span>
+        <div class="vitrina">
+          <span class="mc-retrato mc-retrato--chico">R</span>
+          <span class="mc-retrato mc-retrato--mar">P</span>
+          <span class="mc-retrato mc-retrato--hoja">L</span>
+          <span class="mc-retrato mc-retrato--sol">A</span>
+          <span class="mc-retrato mc-retrato--lila mc-retrato--grande">C</span>
+        </div>
+        <div class="mc-persona">
+          <span class="mc-retrato mc-retrato--mar">P</span>
+          <div class="mc-crece"><div class="mc-persona__nombre">Pedro</div><div class="mc-persona__lazo">Hermano de Carmen · Tonalá</div></div>
+          <span class="mc-chip mc-chip--veto">No se menciona</span>
+        </div>
+        <div class="mc-persona">
+          <span class="mc-retrato mc-retrato--hoja">L</span>
+          <div class="mc-crece"><div class="mc-persona__nombre">Leo</div><div class="mc-persona__lazo">Nieto · hijo de Rosa</div></div>
+          <span class="mc-chip mc-chip--espera">Falta un dato</span>
+        </div>
+      </div>
+
+      <div class="mc-tarjeta mc-pila">
+        <span class="mc-rotulo">Pasos</span>
+        <ol class="mc-pasos" aria-label="Paso 2 de 3"><li class="es-hecho">1</li><li aria-current="step">2</li><li>3</li></ol>
+        <p class="mc-texto-2">Cuéntame de su familia</p>
+        <span class="mc-rotulo">Campo</span>
+        <div class="mc-campo">
+          <label for="apodo">¿Cómo le dicen en casa?</label>
+          <input id="apodo" placeholder="Por ejemplo: Carmelita">
+          <span class="mc-campo__ayuda">Así le hablaremos en cada mensaje.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="mc-rejilla">
+      <label class="mc-soltar">
+        <input type="file" multiple>
+        <svg class="mc-icono"><use href="#i-subir"/></svg>
+        <b style="color:var(--mc-tinta)">Suelta aquí fotos, audios y documentos</b>
+        <span class="mc-chico">Nosotros los ordenamos. Tú sólo confirmas.</span>
+      </label>
+      <div class="mc-pila">
+        <div class="mc-aviso"><svg class="mc-icono"><use href="#i-listo"/></svg><span>Tu mensaje ya está con Carmen.</span></div>
+        <div class="mc-aviso mc-aviso--ok"><svg class="mc-icono"><use href="#i-escudo"/></svg><span><b>Nada inventado.</b> Sólo datos que tú aprobaste.</span></div>
+        <div class="mc-tarjeta mc-tarjeta--coral mc-fila mc-fila--entre">
+          <div><div class="mc-dato__numero">9 de 11</div><div class="mc-dato__que mc-texto-2">mensajes escuchados esta semana</div></div>
+          <svg class="mc-icono" style="width:44px;height:44px"><use href="#i-bitacora"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="producto">
+  <header><p class="mc-rotulo">05 · Piezas del producto</p><h2 class="mc-titulo">El mensaje y quién lo preparó</h2><p class="mc-texto-2">El trabajo de los agentes siempre está a la vista: quién hizo qué y qué se quitó.</p></header>
+  <div class="mc-rejilla">
+    <div class="mc-tarjeta mc-mensaje">
+      <div class="mc-fila">
+        <span class="mc-retrato">R</span>
+        <div class="mc-crece"><div class="mc-persona__nombre">Rosa</div><div class="mc-persona__lazo">Hoy, 9:40 · 0:14</div></div>
+        <span class="mc-chip">Respondió</span>
+      </div>
+      <p>«Hola, mami, ¿cómo estás? ¿Ya viste qué bonito está el día hoy? ¿Ya desayunaste?»</p>
+      <div class="mc-contexto">
+        <div class="mc-contexto__rotulo">Lo que verá primero</div>
+        <p>Este mensaje te lo manda Rosa, tu hija. Rosa vive en Francia.</p>
+      </div>
+      <div class="mc-fila mc-fila--envuelve">
+        <button class="mc-boton mc-boton--chico mc-boton--suave"><svg class="mc-icono"><use href="#i-oir"/></svg>Oír su respuesta</button>
+        <button class="mc-boton mc-boton--chico mc-boton--linea"><svg class="mc-icono"><use href="#i-lapiz"/></svg>Corregir contexto</button>
+      </div>
+    </div>
+
+    <div class="mc-tarjeta">
+      <p class="mc-rotulo" style="margin-bottom:var(--mc-4)">Así se preparó</p>
+      <ol class="mc-agentes">
+        <li class="mc-agente es-hecho"><span class="mc-agente__punto"><svg class="mc-icono"><use href="#i-listo"/></svg></span><div><div class="mc-agente__nombre">Escucha</div><div class="mc-agente__hecho">Transcribió 14 segundos. Una palabra dudosa; la volvió a oír.</div></div></li>
+        <li class="mc-agente es-hecho"><span class="mc-agente__punto"><svg class="mc-icono"><use href="#i-listo"/></svg></span><div><div class="mc-agente__nombre">Contexto</div><div class="mc-agente__hecho">Eligió 2 datos del expediente: hija, vive en Francia.</div></div></li>
+        <li class="mc-agente es-veto"><span class="mc-agente__punto"><svg class="mc-icono"><use href="#i-escudo"/></svg></span><div><div class="mc-agente__nombre">Cuidado</div><div class="mc-agente__hecho">Quitó la mención a Pedro: la familia pidió no nombrarlo.</div></div></li>
+        <li class="mc-agente es-activo"><span class="mc-agente__punto"><svg class="mc-icono"><use href="#i-mic"/></svg></span><div><div class="mc-agente__nombre">Voz</div><div class="mc-agente__hecho">Grabando el contexto…</div></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="pantallas">
+  <header><p class="mc-rotulo">06 · Pantallas</p><h2 class="mc-titulo">Dos escalas, un mismo lenguaje</h2></header>
+  <div class="pantallas">
+    <figure>
+      <div class="mc-telefono">
+        <div class="mc-heroe" style="padding:var(--mc-5) var(--mc-4) var(--mc-6)">
+          <div class="mc-fila mc-fila--entre"><span class="mc-rotulo">Familia de Carmen</span><span class="mc-retrato mc-retrato--chico">R</span></div>
+          <h3 class="mc-subtitulo" style="margin-top:var(--mc-3)">Hoy escuchó<br>tus 2 mensajes</h3>
+        </div>
+        <div class="cuerpo-tel">
+          <div class="mc-persona"><span class="mc-retrato">R</span><div class="mc-crece"><div class="mc-persona__nombre">Rosa</div><div class="mc-persona__lazo">9:40 · nota de voz</div></div><span class="mc-chip">Respondió</span></div>
+          <div class="mc-persona"><span class="mc-retrato mc-retrato--hoja">L</span><div class="mc-crece"><div class="mc-persona__nombre">Leo</div><div class="mc-persona__lazo">8:15 · video</div></div><span class="mc-chip mc-chip--ok">Escuchado</span></div>
+          <div class="mc-persona"><span class="mc-retrato mc-retrato--sol">A</span><div class="mc-crece"><div class="mc-persona__nombre">Ana</div><div class="mc-persona__lazo">Ayer · nota de voz</div></div><span class="mc-chip mc-chip--pide">Sin escuchar</span></div>
+        </div>
+        <nav class="mc-nav" aria-label="Secciones" style="margin-top:var(--mc-5)">
+          <a href="#pantallas" aria-current="page" aria-label="Inicio"><svg class="mc-icono"><use href="#i-casa"/></svg></a>
+          <a href="#pantallas" aria-label="Expediente"><svg class="mc-icono"><use href="#i-libro"/></svg></a>
+          <button class="mc-redondo" aria-label="Grabar mensaje"><svg class="mc-icono"><use href="#i-mic"/></svg></button>
+          <a href="#pantallas" aria-label="Bitácora"><svg class="mc-icono"><use href="#i-bitacora"/></svg></a>
+          <a href="#pantallas" aria-label="Familia"><svg class="mc-icono"><use href="#i-persona"/></svg></a>
+        </nav>
+      </div>
+      <figcaption>Familia</figcaption>
+    </figure>
+
+    <figure>
+      <div class="mc-telefono">
+        <div class="mc-persona-vista">
+          <span class="mc-retrato mc-retrato--enorme">R</span>
+          <p class="mc-persona-vista__quien">Rosa, tu hija</p>
+          <p class="mc-persona-vista__dato">Este mensaje te lo manda Rosa, tu hija. Rosa vive en Francia.</p>
+          <span class="mc-onda es-viva" style="height:44px" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <button class="mc-boton"><svg class="mc-icono"><use href="#i-mic"/></svg>Responderle a Rosa</button>
+          <button class="mc-boton"><svg class="mc-icono"><use href="#i-otra"/></svg>Oír otra vez</button>
+        </div>
+      </div>
+      <figcaption>Persona</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="voz">
+  <header><p class="mc-rotulo">07 · Voz</p><h2 class="mc-titulo">Cómo hablamos</h2><p class="mc-texto-2">Las reglas completas están en <a href="LENGUAJE.md" style="color:var(--mc-coral-700);font-weight:800">LENGUAJE.md</a>.</p></header>
+  <div class="si-no">
+    <div class="mc-tarjeta"><span class="mc-chip mc-chip--ok">Sí</span>
+      <ul><li>«Este mensaje te lo manda Rosa, tu hija.»</li><li>«Tu mensaje ya está con Carmen.»</li><li>«Falta un dato: ¿Leo es hijo de Rosa?»</li></ul>
+    </div>
+    <div class="mc-tarjeta"><span class="mc-chip mc-chip--pide">No</span>
+      <ul><li>«¿Te acuerdas de Rosa?»</li><li>«Mensaje entregado al paciente.»</li><li>«Error: entidad no resuelta.»</li></ul>
+    </div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
