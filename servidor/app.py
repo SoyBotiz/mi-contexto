@@ -36,7 +36,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import agentes, cifrado, correo, escucha, memoria, modelo, saneo, semilla, voz
+from . import agentes, cifrado, correo, entrevista, escucha, memoria, modelo, saneo, semilla, voz
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = Path(os.environ.get("MC_DATOS", RAIZ / "datos"))
@@ -337,6 +337,16 @@ def nombre_de(doc: dict, quien: str) -> str:
     return next((f["nombre"] for f in doc["familia"] if f["id"] == quien), "familia")
 
 
+def marcar_origenes(doc: dict, antes: dict, quien: str):
+    """Cada hecho nuevo o cambiado queda con quién lo escribió y cuándo."""
+    ahora_hay = agentes.hechos_del_expediente(doc)
+    marcas = {k: v for k, v in doc.get("origenes", {}).items() if k in ahora_hay}
+    for hid, h in ahora_hay.items():
+        if antes.get(hid, {}).get("texto") != h["texto"]:
+            marcas[hid] = {"quien": nombre_de(doc, quien), "cuando": ahora()}
+    doc["origenes"] = marcas
+
+
 def cuida(s: dict, doc: dict) -> bool:
     """Quien creó la familia, o quien ella marcó como la persona que cuida."""
     return s["rol"] == "admin" or (s["rol"] == "familiar" and any(
@@ -367,7 +377,8 @@ def vista(fid: str, s: dict) -> dict:
              "ajustes": doc.get("ajustes", {"autoOir": False}), "cuido": cuida(s, doc)}
     cuidado = {"medicamentos": doc.get("medicamentos", []), "consultas": doc.get("consultas", [])[-20:]}
     if s["rol"] == "admin":
-        return {**doc, **comun, **cuidado, "mensajes": visibles(doc), "conCuenta": A.con_cuenta(fid)}
+        return {**doc, **comun, **cuidado, "mensajes": visibles(doc), "conCuenta": A.con_cuenta(fid),
+                "entrevista": {"faltan": len(entrevista.pendientes(doc)), "hechas": len(doc.get("entrevista", {}).get("hechas", []))}}
     gente = [{k: f.get(k) for k in ("id", "nombre", "lazo", "tono", "foto")} | {"datos": [], "vetado": False}
              for f in doc["familia"] if not f.get("vetado")]
     persona = {k: doc["persona"].get(k, "") for k in ("nombre", "apodo")}
@@ -598,13 +609,7 @@ async def guardar_expediente(pedido: Request, s: dict = Depends(solo("admin"))):
             raise HTTPException(422, "No puedes quitarte a ti del expediente.")
         antes = agentes.hechos_del_expediente(doc)
         doc.update(limpio)
-        # Cada hecho nuevo o cambiado queda con quién lo escribió y cuándo.
-        ahora_hay = agentes.hechos_del_expediente(doc)
-        marcas = {k: v for k, v in doc.get("origenes", {}).items() if k in ahora_hay}
-        for hid, h in ahora_hay.items():
-            if antes.get(hid, {}).get("texto") != h["texto"]:
-                marcas[hid] = {"quien": nombre_de(doc, s["quien"]), "cuando": ahora()}
-        doc["origenes"] = marcas
+        marcar_origenes(doc, antes, s["quien"])
         return doc
 
     asegurar_llaves(s["familia"], A.cambiar(s["familia"], aplicar))
@@ -846,6 +851,85 @@ def audio(aid: str, s: dict = Depends(solo(*GENTE))):
     return Response(fila[1], media_type=fila[0], headers={
         "Cache-Control": "private, max-age=3600", "Content-Security-Policy": "default-src 'none'; sandbox",
         "Content-Disposition": 'inline; filename="audio"'})
+
+
+# ——— Entrevista: los agentes arman el expediente con lo que la familia contesta ———
+
+def estado_de_entrevista(fid: str) -> dict:
+    doc, _ = A.leer(fid)
+    e = doc.get("entrevista", {})
+    cola = entrevista.pendientes(doc)
+    return {"pregunta": entrevista.siguiente(doc), "faltan": len(cola), "hechas": len(e.get("hechas", [])),
+            "pendiente": e.get("pendiente")}
+
+
+@app.get("/api/entrevista")
+def ver_entrevista(s: dict = Depends(solo("admin"))):
+    return estado_de_entrevista(s["familia"])
+
+
+@app.post("/api/entrevista/respuesta")
+async def responder_entrevista(pregunta: str = Form(...), texto: str = Form(""), audio: UploadFile | None = File(None),
+                               s: dict = Depends(solo("admin"))):
+    fid = s["familia"]
+    doc, _ = A.leer(fid)
+    q = next((x for x in entrevista.pendientes(doc) if x["id"] == pregunta[:40]), None)
+    if not q:
+        raise HTTPException(409, "Esa pregunta ya quedó atrás.")
+    datos = await audio.read(TOPE_AUDIO + 1) if audio else b""
+    if len(datos) > TOPE_AUDIO:
+        raise HTTPException(413, "El audio pesa demasiado.")
+    dicho = saneo.texto(texto, 1200)
+    pasos = []
+    if datos and not dicho:
+        oido = await run_in_threadpool(lambda: escucha.remota(datos) or escucha.local(datos))
+        dicho = saneo.texto((oido or {}).get("texto"), 1200)
+        if not dicho:
+            raise HTTPException(422, "No se entendió la respuesta. Dila otra vez o escríbela.")
+        pasos.append("Escucha transcribió tu respuesta.")
+    if not dicho:
+        raise HTTPException(422, "Di o escribe tu respuesta.")
+    r = await run_in_threadpool(entrevista.archivista, doc, q, dicho)
+    pendiente = {"pregunta": q, "respuesta": dicho, "propuestas": r["propuestas"], "siguiente": r["siguiente"],
+                 "pasos": pasos + [r["paso"]]}
+    A.cambiar(fid, lambda d: d.setdefault("entrevista", {}).update(pendiente=pendiente))
+    return estado_de_entrevista(fid)
+
+
+@app.post("/api/entrevista/guardar")
+def guardar_entrevista(datos: dict = Body(...), s: dict = Depends(solo("admin"))):
+    """La familia acepta (o no) lo que el Archivista propuso, y sigue."""
+    fid = s["familia"]
+    aceptadas = set(saneo.lista(datos.get("aceptadas", []), 40))
+
+    def aplicar(doc):
+        e = doc.setdefault("entrevista", {})
+        pendiente = e.pop("pendiente", None)
+        if not pendiente:
+            raise HTTPException(409, "No hay nada por guardar.")
+        antes = agentes.hechos_del_expediente(doc)
+        entrevista.aplicar(doc, [p for p in pendiente["propuestas"] if p["id"] in aceptadas], s["quien"])
+        marcar_origenes(doc, antes, s["quien"])
+        e.setdefault("hechas", []).append(pendiente["pregunta"]["id"])
+        e["siguiente"] = pendiente.get("siguiente", "")
+        return doc
+
+    asegurar_llaves(fid, A.cambiar(fid, aplicar))
+    return {**estado_de_entrevista(fid), "estado": vista(fid, s)}
+
+
+@app.post("/api/entrevista/saltar")
+def saltar_pregunta(datos: dict = Body(...), s: dict = Depends(solo("admin"))):
+    fid = s["familia"]
+
+    def aplicar(doc):
+        e = doc.setdefault("entrevista", {})
+        e.pop("pendiente", None)
+        qid = str(datos.get("pregunta") or "")[:40]
+        if any(q["id"] == qid for q in entrevista.pendientes(doc)):
+            e.setdefault("hechas", []).append(qid)
+    A.cambiar(fid, aplicar)
+    return estado_de_entrevista(fid)
 
 
 # ——— Fotos de recuerdos: se suben desde el teléfono con un QR ———

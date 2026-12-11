@@ -513,6 +513,76 @@ class FotosDeRecuerdos(unittest.TestCase):
         self.assertEqual(c.post("/api/fotos/ficha", headers=H(self.admin), json={"recuerdo": "no-existe"}).status_code, 404)
 
 
+class Entrevista(unittest.TestCase):
+    def setUp(self):
+        self.admin, _ = familia_nueva("Carmen")
+
+    def contesta(self, texto):
+        q = c.get("/api/entrevista", headers=H(self.admin)).json()["pregunta"]
+        r = c.post("/api/entrevista/respuesta", headers=H(self.admin), data={"pregunta": q["id"], "texto": texto})
+        self.assertEqual(r.status_code, 200, r.text)
+        return q, r.json()["pendiente"]
+
+    def test_sin_modelo_guarda_la_respuesta_tal_cual(self):
+        q, p = self.contesta("Carmelita")
+        self.assertEqual(q["texto"], "¿Cómo le dicen de cariño a Carmen?")
+        self.assertEqual([(x["tipo"], x["texto"]) for x in p["propuestas"]], [("persona", "Le dicen Carmelita")])
+        self.assertIn("sin modelo", p["pasos"][-1])
+        self.assertEqual(estado(self.admin)["persona"]["apodo"], "")  # nada entra sin aceptarlo
+        r = c.post("/api/entrevista/guardar", headers=H(self.admin), json={"aceptadas": [p["propuestas"][0]["id"]]}).json()
+        self.assertEqual(r["estado"]["persona"]["apodo"], "Carmelita")
+        self.assertEqual(r["pregunta"]["id"], "vive")
+        self.assertEqual(r["hechas"], 1)
+
+    def test_lo_que_no_se_acepta_no_entra_y_se_puede_saltar(self):
+        _, p = self.contesta("Carmelita")
+        c.post("/api/entrevista/guardar", headers=H(self.admin), json={"aceptadas": []})
+        self.assertEqual(estado(self.admin)["persona"]["apodo"], "")
+        r = c.post("/api/entrevista/saltar", headers=H(self.admin), json={"pregunta": "vive"}).json()
+        self.assertEqual(r["pregunta"]["id"], "nacio")
+        self.assertEqual(c.post("/api/entrevista/respuesta", headers=H(self.admin), data={"pregunta": "vive", "texto": "x"}).status_code, 409)
+
+    def test_el_archivista_tira_lo_que_la_familia_no_dijo(self):
+        doc = servidor.A.leer(estado_fid(self.admin))[0]
+        respuesta = "Le van a escribir Rosa, que es su hija y vive en Francia, y Leo, su nieto. De Pedro mejor no hablarle."
+        inventado = {
+            "persona": {"vive": "Zapopan", "anio": "1944"},
+            "familiares": [{"nombre": "Rosa", "lazo": "hija", "datos": ["vive en Francia", "es doctora"]},
+                           {"nombre": "Leo", "lazo": "nieto", "datos": []},
+                           {"nombre": "Ana", "lazo": "hija", "datos": []},
+                           {"nombre": "Carmen", "lazo": "ella", "datos": []}],
+            "recuerdos": [{"titulo": "El viaje a París"}],
+            "no_mencionar_personas": ["Pedro"], "no_mencionar_temas": ["la herencia"], "cuida": "Rosa",
+        }
+        props = servidor.entrevista.propuestas_de(doc, "cerca", respuesta, inventado)
+        self.assertEqual([(p["tipo"], p["texto"]) for p in props], [
+            ("familiar", "Rosa, hija de Carmen: vive en Francia"),
+            ("familiar", "Leo, nieto de Carmen"),
+            ("veto_persona", "No mencionar a Pedro")])
+        servidor.A.cambiar(estado_fid(self.admin), lambda d: servidor.entrevista.aplicar(d, props, "yo"))
+        e = estado(self.admin)
+        self.assertEqual([(f["nombre"], f["lazo"], f["datos"], f["vetado"]) for f in e["familia"][1:]],
+                         [("Rosa", "hija", ["vive en Francia"], False), ("Leo", "nieto", [], False), ("Pedro", "persona cercana", [], True)])
+        # con familiares sin datos, el Entrevistador pregunta por cada uno
+        ids = [q["id"] for q in servidor.entrevista.pendientes(servidor.A.leer(estado_fid(self.admin))[0])]
+        self.assertIn(f"dato.{e['familia'][2]['id']}", ids)
+        self.assertNotIn(f"dato.{e['familia'][3]['id']}", ids)  # de Pedro no se pregunta
+
+    def test_solo_quien_creo_la_familia(self):
+        beto, _ = unirse(self.admin)
+        self.assertEqual(c.get("/api/entrevista", headers=H(beto)).status_code, 403)
+        self.assertEqual(c.post("/api/entrevista/guardar", headers=H(beto), json={}).status_code, 403)
+
+    def test_recuerdo_usa_las_palabras_de_la_familia(self):
+        for q in ("apodo", "vive", "nacio", "cerca"):
+            c.post("/api/entrevista/saltar", headers=H(self.admin), json={"pregunta": q})
+        q, p = self.contesta("Le encantaba ir a Chapala los domingos en su Datsun rojo.")
+        self.assertEqual(q["id"], "recuerdo")
+        c.post("/api/entrevista/guardar", headers=H(self.admin), json={"aceptadas": [p["propuestas"][0]["id"]]})
+        a = estado(self.admin)["anecdotas"][-1]
+        self.assertEqual(a["texto"], "Le encantaba ir a Chapala los domingos en su Datsun rojo.")
+
+
 class Seguridad(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

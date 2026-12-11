@@ -1,0 +1,229 @@
+"""Alta por entrevista: en vez de llenar formularios, la familia contesta unas
+preguntas por voz y los agentes arman el expediente.
+
+- Entrevistador: decide qué preguntar según lo que falta. Las preguntas son
+  plantillas fijas; el modelo sólo elige cuál sigue, por su id.
+- Archivista: separa de la respuesta los datos que caben en el expediente.
+
+Como esos datos luego se le dicen a la persona, hay dos candados: cada dato
+propuesto tiene que estar hecho con palabras de la propia respuesta (regla
+fija, sin modelo), y nada entra al expediente hasta que la familia lo acepta.
+Sin modelo, la respuesta se guarda tal cual donde la pregunta lo permite.
+"""
+import re
+import secrets
+
+from . import agentes, contexto, modelo
+
+# id, lo que anota sin modelo, plantilla. {p} es el nombre de la persona.
+PREGUNTAS = [
+    ("apodo", "apodo", "¿Cómo le dicen de cariño a {p}?"),
+    ("vive", "vive", "¿Dónde vive {p} ahora?"),
+    ("nacio", "nacio", "¿Dónde y en qué año nació {p}?"),
+    ("cerca", "", "¿Quiénes le van a mandar mensajes? Dime el nombre de cada quien y qué es de {p}."),
+    ("recuerdo", "recuerdo", "Cuéntame un recuerdo que {p} disfrute: un lugar, una mascota, una canción."),
+    ("gusto", "recuerdo", "¿Qué le gusta hacer a {p} en un día tranquilo?"),
+    ("cuida", "", "¿Quién cuida a {p} la mayor parte del día?"),
+    ("evitar", "tema", "¿Hay alguna persona o tema que sea mejor no mencionarle a {p}?"),
+]
+TITULOS = {"recuerdo": "Un recuerdo que disfruta", "gusto": "Lo que le gusta hacer"}
+MENUDAS = {"de", "la", "el", "en", "un", "una", "su", "mi", "es", "y", "a", "los", "las", "del", "que", "al", "con", "se", "le", "lo", "tu", "o", "por", "para"}
+
+SIS_ARCHIVISTA = """Eres el agente Archivista de Mi Contexto. Una familia arma el expediente de una persona con memoria deteriorada contestando preguntas. Te dan la pregunta, la respuesta y lo que ya hay. Separa de la respuesta sólo lo que la familia DIJO.
+
+Reglas:
+- Usa las mismas palabras de la respuesta. No completes, no deduzcas, no adornes.
+- persona: apodo, dónde nació, año y dónde vive, sólo si la respuesta lo dice de la persona.
+- familiares: cada persona nombrada con su lazo hacia la persona (hija, nieto, vecina). Sin lazo dicho, no la pongas. En datos, frases cortas en tercera persona como «vive en Guadalajara» o «es maestra».
+- recuerdos: un título corto con palabras de la respuesta.
+- no_mencionar_personas y no_mencionar_temas: sólo si la familia pide no mencionarlos.
+- cuida: el nombre de quien cuida a la persona, si se dice.
+- siguiente_id: de la lista de preguntas pendientes, la que más conviene ahora; cadena vacía si ya no hace falta ninguna.
+Si la respuesta no dice nada útil, deja todo vacío. Llama a la herramienta archivar exactamente una vez."""
+
+_lista = {"type": "array", "items": {"type": "string"}}
+ARCHIVAR = modelo.herramienta(
+    "archivar", "Registra lo que la familia dijo, separado por tipo.",
+    {"persona": {"type": "object", "properties": {k: {"type": "string"} for k in ("apodo", "nacio", "anio", "vive")}},
+     "familiares": {"type": "array", "items": {"type": "object", "properties": {
+         "nombre": {"type": "string"}, "lazo": {"type": "string"}, "datos": _lista}, "required": ["nombre", "lazo"]}},
+     "recuerdos": {"type": "array", "items": {"type": "object", "properties": {"titulo": {"type": "string"}}, "required": ["titulo"]}},
+     "no_mencionar_personas": _lista, "no_mencionar_temas": _lista,
+     "cuida": {"type": "string"}, "siguiente_id": {"type": "string"}},
+    ["familiares", "recuerdos", "siguiente_id"])
+
+
+def _raices(texto: str) -> set[str]:
+    """Palabras sin su terminación, para que «vivo» y «vive» cuenten igual."""
+    return {w[:max(3, len(w) - 2)] for w in re.findall(r"[a-z0-9]+", contexto.llano(texto)) if w not in MENUDAS}
+
+
+def _dicho(valor, respuesta: str, largo: int = 80) -> str:
+    """El valor sólo vale si está hecho con palabras de la respuesta."""
+    v = " ".join(str(valor or "").split())[:largo].strip(" .,;:«»\"'")
+    return v if v and _raices(v) and _raices(v) <= _raices(respuesta) else ""
+
+
+def _familiar(doc: dict, nombre: str) -> dict | None:
+    return next((f for f in doc["familia"] if contexto.llano(f["nombre"]) == contexto.llano(nombre)), None)
+
+
+def pendientes(doc: dict) -> list[dict]:
+    """Lo que el Entrevistador todavía puede preguntar, en orden."""
+    hechas = set(doc.get("entrevista", {}).get("hechas", []))
+    p = doc["persona"]
+    sobra = {"apodo": p.get("apodo"), "vive": p.get("vive"), "nacio": p.get("nacio"),
+             "cuida": any(f.get("cuida") for f in doc["familia"])}
+    lista = [{"id": qid, "texto": plantilla.format(p=p["nombre"])}
+             for qid, _, plantilla in PREGUNTAS if qid not in hechas and not sobra.get(qid)]
+    # Una pregunta por cada familiar del que todavía no se sabe nada.
+    for f in doc["familia"]:
+        qid = f"dato.{f['id']}"
+        if not f.get("vetado") and not f.get("datos") and qid not in hechas:
+            lista.append({"id": qid, "texto": f"Cuéntame algo de {f['nombre']}: dónde vive o a qué se dedica."})
+    return lista
+
+
+def siguiente(doc: dict) -> dict | None:
+    cola = pendientes(doc)
+    elegida = doc.get("entrevista", {}).get("siguiente")
+    return next((q for q in cola if q["id"] == elegida), cola[0] if cola else None)
+
+
+def propuestas_de(doc: dict, qid: str, respuesta: str, extraido: dict) -> list[dict]:
+    """Convierte lo que separó el modelo en propuestas, y tira todo lo que no
+    esté dicho en la respuesta."""
+    salida = []
+    nombre_p = doc["persona"]["nombre"]
+
+    def agrega(tipo, texto, **datos):
+        salida.append({"id": "p" + secrets.token_hex(3), "tipo": tipo, "texto": texto, **datos})
+
+    persona = extraido.get("persona") if isinstance(extraido.get("persona"), dict) else {}
+    rotulos = {"apodo": "Le dicen {v}", "vive": "Vive en {v}", "nacio": "Nació en {v}", "anio": "Nació en el año {v}"}
+    for campo, rotulo in rotulos.items():
+        v = _dicho(persona.get(campo), respuesta, 60)
+        v = re.sub(r"^(en|el año) ", "", v, flags=re.I)
+        if v and (campo != "anio" or re.fullmatch(r"(18|19|20)\d\d", v)):
+            agrega("persona", rotulo.format(v=v), campo=campo, valor=v)
+
+    for f in extraido.get("familiares") or []:
+        if not isinstance(f, dict):
+            continue
+        nombre, lazo = _dicho(f.get("nombre"), respuesta, 60), _dicho(f.get("lazo"), respuesta, 40).lower()
+        if not nombre or contexto.llano(nombre) == contexto.llano(nombre_p):
+            continue
+        datos = [d for d in (_dicho(x, respuesta, 120) for x in (f.get("datos") or [])[:4]) if d]
+        ya = _familiar(doc, nombre)
+        if ya:
+            nuevos = [d for d in datos if d not in ya.get("datos", [])]
+            if nuevos and not ya.get("vetado"):
+                agrega("dato", f"{ya['nombre']}: {'; '.join(nuevos)}", familiar=ya["id"], datos=nuevos)
+        elif lazo:
+            agrega("familiar", f"{nombre}, {lazo} de {nombre_p}" + (f": {'; '.join(datos)}" if datos else ""),
+                   nombre=nombre, lazo=lazo, datos=datos)
+
+    # Si preguntamos por un familiar y el modelo no lo nombró, los datos son de él.
+    if qid.startswith("dato.") and not any(p["tipo"] == "dato" for p in salida):
+        f = next((x for x in doc["familia"] if x["id"] == qid[5:]), None)
+        sueltos = [d for fam in (extraido.get("familiares") or []) if isinstance(fam, dict)
+                   for d in (_dicho(x, respuesta, 120) for x in (fam.get("datos") or [])[:4]) if d]
+        if f and sueltos:
+            agrega("dato", f"{f['nombre']}: {'; '.join(sueltos)}", familiar=f["id"], datos=sueltos)
+
+    for r in (extraido.get("recuerdos") or [])[:3]:
+        titulo = _dicho(r.get("titulo") if isinstance(r, dict) else "", respuesta, 80)
+        if titulo:
+            titulo = titulo[:1].upper() + titulo[1:]
+            # El texto del recuerdo es la respuesta misma: nadie la reescribe.
+            agrega("recuerdo", f"Recuerdo: {titulo}", titulo=titulo, cuerpo=respuesta[:600])
+
+    for n in (extraido.get("no_mencionar_personas") or [])[:5]:
+        nombre = _dicho(n, respuesta, 60)
+        if nombre and contexto.llano(nombre) != contexto.llano(nombre_p):
+            agrega("veto_persona", f"No mencionar a {nombre}", nombre=nombre)
+    for t in (extraido.get("no_mencionar_temas") or [])[:5]:
+        tema = _dicho(t, respuesta, 120)
+        if tema:
+            agrega("veto_tema", f"No mencionar: {tema}", tema=tema[:1].upper() + tema[1:])
+
+    quien = _familiar(doc, _dicho(extraido.get("cuida"), respuesta, 60))
+    if quien and not quien.get("vetado") and not quien.get("cuida"):
+        agrega("cuida", f"{quien['nombre']} cuida a {nombre_p}", familiar=quien["id"])
+    return salida
+
+
+def sin_modelo(doc: dict, qid: str, respuesta: str) -> list[dict]:
+    """Regla fija: guarda la respuesta tal cual, donde la pregunta lo permite."""
+    que = next((anota for q, anota, _ in PREGUNTAS if q == qid), "")
+    corta = " ".join(respuesta.split())[:60].strip(" .")
+    p = "p" + secrets.token_hex(3)
+    if que in ("apodo", "vive", "nacio") and corta:
+        rotulo = {"apodo": "Le dicen", "vive": "Vive en", "nacio": "Nació en"}[que]
+        return [{"id": p, "tipo": "persona", "texto": f"{rotulo} {corta}", "campo": que, "valor": corta}]
+    if que == "recuerdo":
+        return [{"id": p, "tipo": "recuerdo", "texto": f"Recuerdo: {TITULOS[qid]}", "titulo": TITULOS[qid], "cuerpo": respuesta[:600]}]
+    if que == "tema" and corta and contexto.llano(corta) not in ("no", "nada", "ninguno", "ninguna"):
+        return [{"id": p, "tipo": "veto_tema", "texto": f"No mencionar: {corta}", "tema": corta[:1].upper() + corta[1:]}]
+    if qid.startswith("dato."):
+        f = next((x for x in doc["familia"] if x["id"] == qid[5:]), None)
+        if f and corta:
+            return [{"id": p, "tipo": "dato", "texto": f"{f['nombre']}: {corta}", "familiar": f["id"], "datos": [corta]}]
+    return []
+
+
+def archivista(doc: dict, pregunta: dict, respuesta: str) -> dict:
+    """Devuelve {"propuestas", "siguiente", "paso"}; `paso` cuenta qué se hizo."""
+    cola = [q for q in pendientes(doc) if q["id"] != pregunta["id"]]
+    if modelo.disponible():
+        try:
+            ya = {"persona": doc["persona"], "familia": [{"nombre": f["nombre"], "lazo": f["lazo"]} for f in doc["familia"]]}
+            pedido = (f"Ya hay en el expediente:\n{ya}\n\nPreguntas pendientes:\n{cola}\n\n"
+                      f"Pregunta que se hizo: {pregunta['texto']}\n\nRespuesta de la familia:\n{agentes._cita(respuesta)}")
+            r = modelo.pedir([{"role": "system", "content": SIS_ARCHIVISTA + agentes.SOLO_DATOS}, {"role": "user", "content": pedido}],
+                             herramientas=[ARCHIVAR], obligar="archivar")
+            extraido = modelo.llamada(r, "archivar")
+            if extraido is not None:
+                props = propuestas_de(doc, pregunta["id"], respuesta, extraido)
+                sig = str(extraido.get("siguiente_id", ""))
+                return {"propuestas": props, "siguiente": sig if any(q["id"] == sig for q in cola) else "",
+                        "paso": f"Archivista separó {len(props)} {'dato' if len(props) == 1 else 'datos'} de tu respuesta."
+                                if props else "Archivista no encontró datos para el expediente en esa respuesta."}
+        except Exception:
+            pass
+        props = sin_modelo(doc, pregunta["id"], respuesta)
+        return {"propuestas": props, "siguiente": "", "paso": "El modelo no respondió. Archivista guardó tu respuesta tal cual."}
+    props = sin_modelo(doc, pregunta["id"], respuesta)
+    return {"propuestas": props, "siguiente": "",
+            "paso": "Archivista guardó tu respuesta tal cual; sin modelo no separa nombres ni datos."
+                    if props else "Sin modelo, Archivista no puede separar esta respuesta. Agrégalo a mano en Expediente."}
+
+
+def aplicar(doc: dict, propuestas: list[dict], yo: str) -> None:
+    """Pasa al expediente las propuestas que la familia aceptó."""
+    for p in propuestas:
+        tipo = p["tipo"]
+        if tipo == "persona":
+            doc["persona"][p["campo"]] = p["valor"]
+        elif tipo == "familiar" and not _familiar(doc, p["nombre"]) and len(doc["familia"]) < 60:
+            doc["familia"].append({"id": "f" + secrets.token_hex(4), "nombre": p["nombre"], "lazo": p["lazo"], "tono": "",
+                                   "datos": p["datos"][:6], "vetado": False, "cuida": False})
+        elif tipo == "dato":
+            f = next((x for x in doc["familia"] if x["id"] == p["familiar"]), None)
+            if f:
+                f["datos"] = (f.get("datos", []) + [d for d in p["datos"] if d not in f.get("datos", [])])[:6]
+        elif tipo == "recuerdo":
+            doc.setdefault("anecdotas", []).append({"id": "a" + secrets.token_hex(4), "titulo": p["titulo"], "epoca": "", "texto": p["cuerpo"]})
+        elif tipo == "veto_tema" and p["tema"] not in doc.setdefault("vetos", []):
+            doc["vetos"].append(p["tema"])
+        elif tipo == "veto_persona":
+            f = _familiar(doc, p["nombre"])
+            if f and f["id"] != yo:
+                f["vetado"] = True
+            elif not f:
+                doc["familia"].append({"id": "f" + secrets.token_hex(4), "nombre": p["nombre"], "lazo": "persona cercana", "tono": "",
+                                       "datos": [], "vetado": True, "cuida": False})
+        elif tipo == "cuida":
+            f = next((x for x in doc["familia"] if x["id"] == p["familiar"]), None)
+            if f:
+                f["cuida"] = True
