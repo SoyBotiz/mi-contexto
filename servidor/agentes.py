@@ -391,7 +391,9 @@ def agente_memoria(doc: dict, pregunta: str) -> dict:
         except Exception:
             pass
     # Sin modelo: se busca el hecho que más palabras comparte con la pregunta y se cita tal cual.
-    buscadas = {w for w in re.findall(r"[a-z]+", regla.llano(pregunta)) if len(w) >= 4} - {regla.llano(nombre)} - PALABRAS_VACIAS - {"esta", "tiene", "tuvo", "pregunta", "preguntando"}
+    # Los nombres de la familia cuentan aunque sean cortos («Ana», «Leo»).
+    de_casa = {regla.llano(f["nombre"]) for f in doc["familia"] if not f.get("vetado")}
+    buscadas = {w for w in re.findall(r"[a-z]+", regla.llano(pregunta)) if len(w) >= 4 or w in de_casa} - {regla.llano(nombre)} - PALABRAS_VACIAS - {"esta", "tiene", "tuvo", "pregunta", "preguntando"}
     mejor, puntos = None, 0
     for h in hechos.values():
         comunes = len(buscadas & set(re.findall(r"[a-z]+", regla.llano(h["rotulo"] + " " + h["texto"]))))

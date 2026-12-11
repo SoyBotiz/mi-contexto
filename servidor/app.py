@@ -906,7 +906,7 @@ async def responder(mid: str, seg: int = Form(1), audio: UploadFile = File(...),
 @app.get("/api/audios/{aid}")
 def audio(aid: str, s: dict = Depends(solo(*GENTE))):
     fid = s["familia"]
-    mid = aid[2:] if aid[:2] in ("r-", "c-") else aid
+    mid = aid[2:] if aid[:2] in ("r-", "c-", "p-") else aid
     m = mensaje_de(A.leer(fid)[0], mid)
     puede_ver(s, m)
     fila = A.audio(fid, aid)
@@ -914,6 +914,14 @@ def audio(aid: str, s: dict = Depends(solo(*GENTE))):
         # Un mensaje sin contexto grabado (los de ejemplo, los de antes) se
         # graba cuando se pide, con la voz elegida, y ya queda guardado.
         grabado = voz_de(fid, m["contexto"])[0]
+        if grabado:
+            A.guardar_audio(fid, aid, "audio/wav", grabado)
+            fila = ("audio/wav", grabado)
+    if not fila and aid[:2] == "p-" and voz.URL_REMOTA:
+        # La invitación a responder, con la misma voz del contexto. La frase es
+        # fija y sólo lleva el nombre de quien mandó el mensaje.
+        de = next((f for f in A.leer(fid)[0]["familia"] if f["id"] == m.get("de") and not f.get("vetado")), None)
+        grabado = voz_de(fid, f"¿Quieres decirle algo a {de['nombre']}?")[0] if de else None
         if grabado:
             A.guardar_audio(fid, aid, "audio/wav", grabado)
             fila = ("audio/wav", grabado)

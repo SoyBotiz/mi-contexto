@@ -22,7 +22,7 @@ PREGUNTAS = [
     ("apodo", "apodo", "¿Cómo le dicen de cariño a {p}?"),
     ("vive", "vive", "¿Dónde vive {p} ahora?"),
     ("nacio", "nacio", "¿Dónde y en qué año nació {p}?"),
-    ("cerca", "", "¿Quiénes le van a mandar mensajes? Dime el nombre de cada quien y qué es de {p}."),
+    ("cerca", "", "Cuéntame quiénes le van a escribir a {p}. Con su nombre y qué son de {p} es suficiente."),
     ("recuerdo", "recuerdo", "Cuéntame un recuerdo que {p} disfrute: un lugar, una mascota, una canción."),
     ("gusto", "recuerdo", "¿Qué le gusta hacer a {p} en un día tranquilo?"),
     ("cuida", "", "¿Quién cuida a {p} la mayor parte del día?"),
