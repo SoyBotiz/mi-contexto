@@ -152,9 +152,9 @@
   };
 
   /* ——— Pintado ——— */
-  function retrato(f) {
+  function retrato(f, chico = false) {
     const foto = f?.foto ? `style="background-image:url('${esc(f.foto)}')"` : '';
-    return `<span class="mc-retrato ${f?.tono ? `mc-retrato--${esc(f.tono)}` : ''} p__retrato" ${foto} role="img" aria-label="${esc(f?.nombre)}">${f?.foto ? '' : esc((f?.nombre || '?').charAt(0).toUpperCase())}</span>`;
+    return `<span class="mc-retrato ${f?.tono ? `mc-retrato--${esc(f.tono)}` : ''} p__retrato ${chico ? 'p__retrato--chico' : ''}" ${foto} role="img" aria-label="${esc(f?.nombre)}">${f?.foto ? '' : esc((f?.nombre || '?').charAt(0).toUpperCase())}</span>`;
   }
   const onda = (viva) => `<span class="mc-onda p__onda ${viva ? 'es-viva' : ''}" aria-hidden="true">${'<i></i>'.repeat(14)}</span>`;
   const boton = (accion, icono, texto, segundo = false, id = '') =>
@@ -185,13 +185,16 @@
 
     const m = mensaje();
     const f = fam(m.de);
-    const cabeza = `${retrato(f)}<h1 class="p__quien">${esc(quien(f))}</h1>`;
+    // La foto del recuerdo del que habla el mensaje: quieta y con su nombre escrito.
+    const recuerdo = m.imagen && ['oyendo', 'listo'].includes(fase)
+      ? `<figure class="p__recuerdo"><img src="${esc(m.imagen.foto)}" alt=""><figcaption>${esc(m.imagen.titulo)}</figcaption></figure>` : '';
+    const cabeza = `${retrato(f, !!recuerdo)}<h1 class="p__quien">${esc(quien(f))}</h1>`;
 
     if (fase === 'oyendo') {
-      return { centro: `${cabeza}${dato(m)}${dicho && m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${onda(true)}`, botones: '' };
+      return { centro: `${cabeza}${dato(m)}${recuerdo}${dicho && m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${onda(true)}`, botones: '' };
     }
     if (fase === 'listo') {
-      return { centro: `${cabeza}${dato(m)}`, botones: boton('grabar', 'mic', 'Responderle') + boton('oir', 'otra', 'Oír otra vez', true) };
+      return { centro: `${cabeza}${dato(m)}${recuerdo}`, botones: boton('grabar', 'mic', 'Responderle') + boton('oir', 'otra', 'Oír otra vez', true) };
     }
     if (fase === 'grabando') {
       return { centro: `${cabeza}${frase(`Te escucho. Dile algo a ${f.nombre}.`)}${onda(true)}`, botones: boton('terminar', 'listo', 'Ya terminé') };
