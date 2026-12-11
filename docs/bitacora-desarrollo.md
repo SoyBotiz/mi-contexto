@@ -102,3 +102,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **No se menciona.** Cada tema tiene lápiz además de quitar.
 - Probado en navegador a 1280 y 375 px con la familia de ejemplo: editar, recargar y quitar; sin errores de consola ni desborde.
 - **Video.** Regrabadas las voces con palabras cortadas; el medidor ahora marca audios que empiezan o terminan cortados. En la parte de quien cuida sólo habla el narrador.
+
+## Paso 54 — El retrato de quien se menciona (11 de diciembre)
+
+- **Pantalla de la persona.** Si el contexto presenta a alguien («Leo es tu nieto»), se ve su retrato con «Leo, tu nieto» debajo de quien manda el mensaje. El mensaje guarda a quién presentó el agente Contexto (`mencion`) y la pantalla recibe sólo nombre, lazo y retrato.
+- Nunca sale alguien marcado «no se menciona», ni cuando la familia corrige el contexto y deja de nombrarlo.
+- 72 pruebas. Probado en navegador a 375, 600 y 1280 px, sin desborde.

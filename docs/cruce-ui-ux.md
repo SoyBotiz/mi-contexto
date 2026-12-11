@@ -47,6 +47,16 @@ Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay
 2. **El contexto siempre va escrito**, además de dicho, porque los avisos con voz sintética se ignoran con frecuencia.
 3. **El coral se queda** como color de acción: ninguna fuente lo objeta y el color problemático es el azul. En la pantalla de la persona el fondo es claro y liso; el coral saturado no se usa como fondo grande bajo texto.
 
+## El retrato de quien se menciona
+
+Cuando el contexto presenta a otra persona («Leo es tu nieto»), la pantalla enseña su retrato debajo, con su nombre y su lazo escritos: «Leo, tu nieto». Así se ve a quien manda el mensaje y a la persona de la que habla.
+
+- No pregunta nada: sólo dice quién es (regla 1).
+- Sale sólo del expediente, y nunca de alguien marcado «no se menciona» (reglas 3 y 4).
+- Si la familia corrige el contexto y ya no nombra a esa persona, su retrato no sale.
+- Va quieto y con texto escrito (reglas 5 y 6). No agrega botones (regla 2).
+- Una sola imagen extra a la vez: si el mensaje trae foto de un recuerdo, va esa.
+
 ## La foto del recuerdo
 
 Cuando el mensaje habla de un recuerdo del expediente que tiene foto, la pantalla la muestra debajo del contexto, con su título escrito.
