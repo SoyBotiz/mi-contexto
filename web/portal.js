@@ -159,6 +159,8 @@
       ? `Hoy ${esc(p.nombre)} escuchó ${oyo} de ${hoy.length} ${hoy.length === 1 ? 'mensaje' : 'mensajes'}`
       : `Hoy todavía no hay mensajes para ${esc(p.nombre)}`;
     const duda = E.dudas[0];
+    const sug = admin() ? (E.sugerencias || [])[0] : null;
+    const dijo = sug && (sug.de === E.yo ? 'Mencionaste' : `${esc(fam(sug.de)?.nombre || 'Tu familia')} mencionó`);
     return `
       <section class="mc-heroe saludo">
         <h1 class="mc-titulo">${titular}</h1>
@@ -169,6 +171,14 @@
         <div class="mc-fila">
           <button class="mc-boton mc-boton--chico" data-accion="duda-si" data-id="${esc(duda.id)}">Sí</button>
           <button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="duda-no" data-id="${esc(duda.id)}">No</button>
+        </div>
+      </section>` : ''}
+
+      ${sug ? `<section class="mc-tarjeta duda">
+        <div class="mc-crece"><p style="font-weight:800">${dijo} «${esc(sug.titulo)}». Puedes añadir una foto si quieres.</p></div>
+        <div class="mc-fila">
+          <button class="mc-boton mc-boton--chico" data-accion="foto-sugerida" data-id="${esc(sug.id)}">${ico('mas')}Añadir foto</button>
+          <button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="sin-sugerencia" data-id="${esc(sug.id)}">Ahora no</button>
         </div>
       </section>` : ''}
 
@@ -275,6 +285,10 @@
         ${borrador.audio
           ? `<div class="mc-campo"><label for="dice">Luego, tu nota de voz</label><textarea id="dice" name="texto" rows="3">${esc(borrador.texto)}</textarea></div>`
           : `<div><p class="mc-rotulo">Luego, tu mensaje</p><p style="margin-top:6px">«${esc(borrador.texto)}»</p></div>`}
+        ${borrador.imagen ? `<div class="recuerdo-foto">
+          <img src="${esc(borrador.imagen.foto)}" alt="">
+          <label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="con_foto" checked style="width:22px;height:22px;accent-color:var(--mc-coral-600)"><span><b>Mostrar esta foto</b><br><span class="mc-chico mc-texto-2">${esc(borrador.imagen.titulo)}</span></span></label>
+        </div>` : ''}
         <div class="mc-fila mc-fila--envuelve">
           <button class="mc-boton mc-boton--grande mc-crece">Enviar</button>
           <button type="button" class="mc-boton mc-boton--linea" data-accion="descartar">Descartar</button>
@@ -327,8 +341,12 @@
             <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nueva-anecdota">${ico('mas')}Agregar</button>
           </div>
           ${E.anecdotas.map((a) => `<article class="anecdota">
-            <h3 style="font-weight:800">${esc(a.titulo)}</h3>
-            <p class="mc-texto-2 mc-chico" style="margin-top:4px">${esc(a.texto)}</p>
+            <div class="mc-crece">
+              <h3 style="font-weight:800">${esc(a.titulo)}</h3>
+              <p class="mc-texto-2 mc-chico" style="margin-top:4px">${esc(a.texto)}</p>
+            </div>
+            ${a.foto ? `<img class="anecdota__foto" src="${esc(a.foto)}" alt="Foto de ${esc(a.titulo)}">`
+              : `<button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="foto-recuerdo" data-id="${esc(a.id)}">${ico('mas')}Foto</button>`}
           </article>`).join('') || '<p class="mc-texto-2">Aún no hay anécdotas.</p>'}
         </section>
 
@@ -367,6 +385,36 @@
   const conexionIA = async (metodo) => {
     try { dialogoIA(await api.json(metodo, 'memoria/llave')); } catch (e) { aviso(e.message); }
   };
+
+  /* Foto de un recuerdo: se abre un QR; en el teléfono se toma o se elige.
+     El diálogo se cierra solo cuando la foto llega. */
+  async function pedirFoto(para, titulo, llego) {
+    let r;
+    try { r = await api.json('POST', 'fotos/ficha', para); } catch (e) { aviso(e.message); return; }
+    const qr = URL.createObjectURL(new Blob([r.qr], { type: 'image/svg+xml' }));
+    abrir(`<div class="mc-pila" style="text-align:center" id="espera-foto">
+      <h2 class="mc-subtitulo">Foto de «${esc(titulo)}»</h2>
+      <p class="mc-texto-2">Escanea el código con tu teléfono para tomar la foto o elegirla.</p>
+      <img src="${qr}" alt="Código QR" style="width:min(240px,66vw);margin:0 auto;border-radius:var(--mc-r-chico);background:#fff;padding:8px">
+      <a class="mc-chico" href="${esc(r.url)}" target="_blank" rel="noopener" style="color:var(--mc-coral-700);font-weight:800">Elegirla en este aparato</a>
+      <div class="mc-fila" style="justify-content:center"><button class="mc-boton mc-boton--linea" data-accion="cerrar">Cerrar</button></div>
+    </div>`);
+    const mirar = async () => {
+      if (!$('#dialogo').open || !$('#espera-foto')) return;
+      try {
+        const nuevo = await api.json('GET', 'estado');
+        if (llego(nuevo)) {
+          recibir(nuevo);
+          $('#dialogo').close();
+          pintar();
+          aviso('Foto guardada.');
+          return;
+        }
+      } catch { /* se intenta otra vez */ }
+      setTimeout(mirar, 2000);
+    };
+    setTimeout(mirar, 2000);
+  }
 
   async function compartir(que) {
     try {
@@ -653,6 +701,18 @@
     },
     invitar: () => compartir('codigo'),
     'su-pantalla': () => compartir('pantalla'),
+    'foto-sugerida': (b) => {
+      const sug = (E.sugerencias || []).find((x) => x.id === b.dataset.id);
+      if (sug) pedirFoto({ sugerencia: sug.id }, sug.titulo, (n) => !(n.sugerencias || []).some((x) => x.id === sug.id));
+    },
+    'sin-sugerencia': async (b) => {
+      try { recibir(await api.json('DELETE', `sugerencias/${b.dataset.id}`)); } catch (e) { aviso(e.message); }
+      pintar();
+    },
+    'foto-recuerdo': (b) => {
+      const a = E.anecdotas.find((x) => x.id === b.dataset.id);
+      if (a) pedirFoto({ recuerdo: a.id }, a.titulo, (n) => !!n.anecdotas.find((x) => x.id === a.id)?.foto);
+    },
     'ia': () => conexionIA('GET'),
     'ia-crear': () => conexionIA('POST'),
     'ia-quitar': () => conexionIA('DELETE'),
@@ -687,6 +747,7 @@
         recibir(await api.json('POST', `mensajes/${id}/enviar`, {
           contexto: String(datos.get('contexto')).trim(),
           texto: String(datos.get('texto') || '').trim(),
+          sin_foto: !!borrador.imagen && datos.get('con_foto') !== 'on',
         }));
       } catch (e) { aviso(e.message); return; }
       borrador = null;

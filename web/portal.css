@@ -149,3 +149,7 @@ a.mc-persona:hover { transform: translateY(-2px); box-shadow: var(--mc-sombra-2)
 .entrada-salir { border: 0; background: none; font: inherit; font-size: var(--mc-t-chico); font-weight: 800; color: var(--mc-tinta-2); cursor: pointer; padding: var(--mc-2) var(--mc-3); text-decoration: underline; text-underline-offset: 3px; }
 .solo-movil { display: none; }
 @media (max-width: 899px) { .solo-movil { display: block; } }
+.anecdota { display: flex; align-items: flex-start; gap: var(--mc-3); }
+.anecdota__foto { width: 72px; height: 72px; object-fit: cover; border-radius: var(--mc-r-chico); flex: none; }
+.recuerdo-foto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mc-4); }
+.recuerdo-foto img { width: 120px; height: 90px; object-fit: cover; border-radius: var(--mc-r-chico); }
