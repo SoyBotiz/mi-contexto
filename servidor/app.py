@@ -36,7 +36,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import agentes, cifrado, correo, escucha, modelo, saneo, semilla, voz
+from . import agentes, cifrado, correo, escucha, memoria, modelo, saneo, semilla, voz
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = Path(os.environ.get("MC_DATOS", RAIZ / "datos"))
@@ -156,6 +156,13 @@ class Almacen:
         with self.candado:
             fila = self._uno("SELECT secreto FROM sesiones WHERE familia = ? AND rol = ? AND secreto IS NOT NULL", (fid, rol))
             return cifrado.abrir(fila[0]).decode() if fila else self.dar_llave(fid, rol, quien, fija=True)
+
+    def llave_de(self, fid: str, rol: str) -> str | None:
+        fila = self._uno("SELECT secreto FROM sesiones WHERE familia = ? AND rol = ? AND secreto IS NOT NULL", (fid, rol))
+        return cifrado.abrir(fila[0]).decode() if fila else None
+
+    def quitar_rol(self, fid: str, rol: str):
+        self._hacer("DELETE FROM sesiones WHERE familia = ? AND rol = ?", (fid, rol))
 
     def quitar_llave(self, llave: str):
         self._hacer("DELETE FROM sesiones WHERE huella = ?", (cifrado.huella(llave),))
@@ -294,6 +301,22 @@ def solo(*roles):
     return revisar
 
 
+GENTE = ("admin", "familiar", "persona")  # la llave «lector» sólo lee la memoria
+
+
+def lector(x_llave: str = Header(default=""), authorization: str = Header(default="")) -> dict:
+    """Otra IA entra con la llave de sólo lectura, en X-Llave o como Bearer."""
+    llave = x_llave or authorization.removeprefix("Bearer ").strip()
+    s = A.sesion(llave[:200]) if llave else None
+    if not s or s["rol"] not in ("lector", "admin"):
+        raise HTTPException(401, "Hace falta la llave de lectura que da la familia.")
+    return s
+
+
+def nombre_de(doc: dict, quien: str) -> str:
+    return next((f["nombre"] for f in doc["familia"] if f["id"] == quien), "familia")
+
+
 def cuida(s: dict, doc: dict) -> bool:
     """Quien creó la familia, o quien ella marcó como la persona que cuida."""
     return s["rol"] == "admin" or (s["rol"] == "familiar" and any(
@@ -415,7 +438,7 @@ def entrar(pedido: Request, datos: dict = Body(...)):
 @app.post("/api/salir")
 def salir(s: dict = Depends(sesion)):
     # La familia de ejemplo y la pantalla de la persona comparten llave: no se les quita.
-    if s["familia"] != "demo" and s["rol"] != "persona":
+    if s["familia"] != "demo" and s["rol"] in ("admin", "familiar"):
         A.quitar_llave(s["llave"])
     return {"listo": True}
 
@@ -523,7 +546,7 @@ def clave_nueva(pedido: Request, datos: dict = Body(...)):
 
 
 @app.get("/api/estado")
-def estado(v: int = 0, s: dict = Depends(sesion)):
+def estado(v: int = 0, s: dict = Depends(solo(*GENTE))):
     if v and v == A.leer(s["familia"])[1]:
         return Response(status_code=204)
     return vista(s["familia"], s)
@@ -546,7 +569,15 @@ async def guardar_expediente(pedido: Request, s: dict = Depends(solo("admin"))):
         yo = next((f for f in limpio["familia"] if f["id"] == s["quien"]), None)
         if not yo or yo["vetado"]:
             raise HTTPException(422, "No puedes quitarte a ti del expediente.")
+        antes = agentes.hechos_del_expediente(doc)
         doc.update(limpio)
+        # Cada hecho nuevo o cambiado queda con quién lo escribió y cuándo.
+        ahora_hay = agentes.hechos_del_expediente(doc)
+        marcas = {k: v for k, v in doc.get("origenes", {}).items() if k in ahora_hay}
+        for hid, h in ahora_hay.items():
+            if antes.get(hid, {}).get("texto") != h["texto"]:
+                marcas[hid] = {"quien": nombre_de(doc, s["quien"]), "cuando": ahora()}
+        doc["origenes"] = marcas
         return doc
 
     asegurar_llaves(s["familia"], A.cambiar(s["familia"], aplicar))
@@ -660,6 +691,7 @@ def enviar_mensaje(mid: str, datos: dict = Body(...), s: dict = Depends(solo("ad
         if cambio:
             m["pasos"].append({"agente": "Familia", "tipo": "hecho", "hecho": "Corrigió el contexto a mano antes de enviar."})
             m["voz"] = False
+            aprender(doc, frase, s["quien"])
         if texto:
             m["texto"] = texto
         m.update(contexto=frase, estado="pendiente", cuando=ahora())
@@ -668,6 +700,14 @@ def enviar_mensaje(mid: str, datos: dict = Body(...), s: dict = Depends(solo("ad
     if A.cambiar(fid, aplicar):
         threading.Thread(target=regrabar, args=(fid, mid, frase), daemon=True).start()
     return vista(fid, s)
+
+
+def aprender(doc: dict, frase: str, quien: str):
+    """Lo que la familia corrige a mano se guarda como memoria, con su origen."""
+    lista = doc.setdefault("aprendido", [])
+    if all(c["texto"] != frase for c in lista):
+        lista.append({"id": nuevo_id("c")[1:], "texto": frase, "quien": nombre_de(doc, quien), "cuando": ahora()})
+        del lista[:-40]
 
 
 def regrabar(fid: str, mid: str, frase: str):
@@ -713,6 +753,7 @@ def corregir_contexto(mid: str, datos: dict = Body(...), s: dict = Depends(solo(
         m["contexto"] = frase
         m["voz"] = False
         m["pasos"].append({"agente": "Familia", "tipo": "hecho", "hecho": "Corrigió el contexto a mano."})
+        aprender(doc, frase, s["quien"])
     A.cambiar(fid, aplicar)
     threading.Thread(target=regrabar, args=(fid, mid, frase), daemon=True).start()
     return vista(fid, s)
@@ -748,7 +789,7 @@ async def responder(mid: str, seg: int = Form(1), audio: UploadFile = File(...),
 
 
 @app.get("/api/audios/{aid}")
-def audio(aid: str, s: dict = Depends(sesion)):
+def audio(aid: str, s: dict = Depends(solo(*GENTE))):
     fid = s["familia"]
     mid = aid[2:] if aid[:2] in ("r-", "c-") else aid
     puede_ver(s, mensaje_de(A.leer(fid)[0], mid))
@@ -795,6 +836,64 @@ async def preguntar(texto: str = Form(""), audio: UploadFile | None = File(None)
         del d["consultas"][:-60]
     A.cambiar(fid, anotar)
     return {"consulta": consulta, "estado": vista(fid, s)}
+
+
+# ——— Memoria abierta: el expediente para otras IA ———
+
+def conexion(pedido: Request, fid: str) -> dict:
+    base = f"{direccion(pedido)}/api"
+    return {"llave": A.llave_de(fid, "lector"), "json": f"{base}/memoria", "markdown": f"{base}/memoria.md",
+            "paquete": f"{base}/memoria.zip", "mcp": f"{base}/mcp"}
+
+
+@app.get("/api/memoria/llave")
+def ver_llave_de_lectura(pedido: Request, s: dict = Depends(solo("admin"))):
+    return conexion(pedido, s["familia"])
+
+
+@app.post("/api/memoria/llave")
+def crear_llave_de_lectura(pedido: Request, s: dict = Depends(solo("admin"))):
+    """Crea la llave de sólo lectura; si ya había una, deja de servir."""
+    A.quitar_rol(s["familia"], "lector")
+    A.dar_llave(s["familia"], "lector", "", fija=True)
+    return conexion(pedido, s["familia"])
+
+
+@app.delete("/api/memoria/llave")
+def quitar_llave_de_lectura(pedido: Request, s: dict = Depends(solo("admin"))):
+    A.quitar_rol(s["familia"], "lector")
+    return conexion(pedido, s["familia"])
+
+
+@app.get("/api/memoria")
+def memoria_json(s: dict = Depends(lector)):
+    return memoria.todo(A.leer(s["familia"])[0])
+
+
+@app.get("/api/memoria.md")
+def memoria_md(s: dict = Depends(lector)):
+    return Response(memoria.markdown(A.leer(s["familia"])[0]), media_type="text/markdown; charset=utf-8")
+
+
+@app.get("/api/memoria.zip")
+def memoria_zip(s: dict = Depends(lector)):
+    return Response(memoria.paquete(A.leer(s["familia"])[0]), media_type="application/zip",
+                    headers={"Content-Disposition": 'attachment; filename="memoria.zip"'})
+
+
+@app.post("/api/mcp")
+async def mcp(pedido: Request, s: dict = Depends(lector)):
+    """Servidor MCP por HTTP, sólo de lectura: buscar_hecho, que_no_se_menciona, contexto_para."""
+    try:
+        cuerpo = json.loads((await pedido.body())[:20000])
+    except ValueError:
+        raise HTTPException(400, "Se esperaba JSON-RPC.")
+    doc, _ = A.leer(s["familia"])
+    if isinstance(cuerpo, list):
+        respuestas = [r for r in (memoria.mcp(doc, x) for x in cuerpo[:20] if isinstance(x, dict)) if r]
+        return respuestas or Response(status_code=202)
+    r = memoria.mcp(doc, cuerpo) if isinstance(cuerpo, dict) else None
+    return r or Response(status_code=202)
 
 
 # ——— Archivos del sitio (en producción los sirve Caddy) ———
