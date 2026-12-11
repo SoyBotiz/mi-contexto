@@ -606,6 +606,24 @@ class Entrevista(unittest.TestCase):
         _, r = self.contesta("Le gustan los boleros de Los Panchos.", "banco.musica")
         self.assertEqual(r["estado"]["anecdotas"][-1]["titulo"], "La música que le gusta")
 
+    def test_lo_que_queda_abierto_se_pregunta_enseguida(self):
+        _, r = self.contesta("Tenía un conejo que quería mucho.", "recuerdo")
+        q = r["pregunta"]
+        self.assertTrue(q["id"].startswith("seg."))
+        self.assertEqual(q["texto"], "Dijiste «un conejo» en pasado. ¿Qué pasó? ¿Conviene mencionárselo a Carmen, o mejor no?")
+        _, r = self.contesta("Se murió hace años, pero le gusta acordarse de él.")
+        self.assertFalse(r["pregunta"]["id"].startswith("seg."))  # un seguimiento no genera otro
+        # corregir la respuesta quita la duda que nadie contestó
+        _, r = self.contesta("Tenía una gata llamada Mimí.", "gusto")
+        self.assertIn("«una gata»", r["pregunta"]["texto"])
+        _, r = self.contesta("Le gusta tejer.", "gusto")
+        self.assertFalse(r["pregunta"]["id"].startswith("seg."))
+        seguir = servidor.entrevista.seguimiento_de
+        doc = servidor.A.leer(estado_fid(self.admin))[0]
+        self.assertEqual(seguir(doc, "recuerdo", "Tenía un conejo.", {"tipo": "que_paso", "sujeto": "un perro"}),
+                         seguir(doc, "recuerdo", "Tenía un conejo."))  # el sujeto inventado no pasa
+        self.assertEqual(seguir(doc, "recuerdo", "Le gusta tejer."), "")
+
     def test_el_corrector_solo_cambia_la_ortografia(self):
         corregida = servidor.entrevista.corregida
         self.assertEqual(corregida("vive en cuernabaca con rosa", "vive en Cuernavaca con Rosa"),
