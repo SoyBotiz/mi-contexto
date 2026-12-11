@@ -195,12 +195,12 @@ def revision_fija(doc: dict, texto: str) -> str:
     return ""
 
 
-def agente_escucha(audio: bytes | None, escrito: str, paso) -> tuple[str, bool]:
+def agente_escucha(audio: bytes | None, escrito: str, paso, pista: str = "") -> tuple[str, bool]:
     """Devuelve (texto, hay_duda)."""
     if not audio:
         paso("Escucha", "hecho", "No hubo audio. Leyó el mensaje escrito.")
         return escrito, False
-    primero = escucha.remota(audio) or escucha.local(audio)
+    primero = escucha.remota(audio, pista=pista) or escucha.local(audio, pista)
     if not primero:
         if escrito:
             paso("Escucha", "aviso", "No pudo transcribir el audio. Usó el texto que escribiste.")
@@ -211,7 +211,7 @@ def agente_escucha(audio: bytes | None, escrito: str, paso) -> tuple[str, bool]:
     detalle = f"Transcribió {primero['seg']} s de audio en {primero['tardo']} s con {primero['motor']}."
     if primero["confianza"] < CONFIANZA_MINIMA or not primero["texto"]:
         # Duda de sí mismo: vuelve a oír con el otro motor y se queda con el mejor.
-        segundo = escucha.local(audio) if primero["motor"] != "procesador" else escucha.remota(audio)
+        segundo = escucha.local(audio, pista) if primero["motor"] != "procesador" else escucha.remota(audio, pista=pista)
         if segundo and segundo["confianza"] > mejor["confianza"]:
             mejor = segundo
         detalle += f" Dudó del resultado (confianza {primero['confianza']}) y volvió a oírlo."
@@ -295,7 +295,7 @@ def preparar(leer_doc, paso, de: str, escrito: str, audio: bytes | None, decir=N
     `paso(agente, tipo, hecho)` guarda cada avance. Devuelve lo que falta
     guardar en el mensaje."""
     doc = leer_doc()
-    texto, duda = agente_escucha(audio, escrito, paso)
+    texto, duda = agente_escucha(audio, escrito, paso, escucha.pista_de(doc))
 
     extra = {}
     frase = agente_contexto(doc, de, texto, paso, extra=extra)

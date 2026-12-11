@@ -1033,7 +1033,8 @@ async def responder_entrevista(pregunta: str = Form(...), texto: str = Form(""),
     dicho = saneo.texto(texto, 1200)
     pasos = []
     if datos and not dicho:
-        oido = await run_in_threadpool(lambda: escucha.remota(datos) or escucha.local(datos))
+        pista = escucha.pista_de(A.leer(fid)[0])
+        oido = await run_in_threadpool(lambda: escucha.remota(datos, pista=pista) or escucha.local(datos, pista))
         dicho = saneo.texto((oido or {}).get("texto"), 1200)
         if not dicho:
             raise HTTPException(422, "No se entendió la respuesta. Dila otra vez o escríbela.")
@@ -1207,7 +1208,8 @@ async def preguntar(texto: str = Form(""), audio: UploadFile | None = File(None)
         raise HTTPException(413, "El audio pesa demasiado.")
     pregunta = saneo.texto(texto, 400)
     if datos and not pregunta:
-        oido = await run_in_threadpool(lambda: escucha.remota(datos) or escucha.local(datos))
+        pista = escucha.pista_de(A.leer(fid)[0])
+        oido = await run_in_threadpool(lambda: escucha.remota(datos, pista=pista) or escucha.local(datos, pista))
         pregunta = saneo.texto((oido or {}).get("texto"), 400)
         if not pregunta:
             raise HTTPException(422, "No se entendió la pregunta. Dila otra vez o escríbela.")

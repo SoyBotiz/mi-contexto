@@ -4,13 +4,17 @@ y sólo escucha en la red privada.
     POST /transcribir   cuerpo: el audio tal cual   →   {"texto", "seg", "confianza"}
     GET  /salud
 
-Variables: MC_ESCUCHA_MODELO (por omisión «small»), MC_ESCUCHA_IP, MC_ESCUCHA_PUERTO.
+La cabecera X-Pista trae nombres propios (codificados para URL): orientan la
+orthografía de lo que se transcribe.
+
+Variables: MC_ESCUCHA_MODELO (por omisión «small»; en el nodo corre «large-v3-turbo»), MC_ESCUCHA_IP, MC_ESCUCHA_PUERTO.
 """
 import json
 import math
 import os
 import tempfile
 import threading
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from faster_whisper import WhisperModel
@@ -24,12 +28,16 @@ modelo = WhisperModel(MODELO, device="cuda", compute_type="float16")
 candado = threading.Lock()
 
 
-def transcribir(audio: bytes) -> dict:
+def transcribir(audio: bytes, pista: str = "") -> dict:
     with tempfile.NamedTemporaryFile(suffix=".audio") as f:
         f.write(audio)
         f.flush()
         with candado:
-            segs, info = modelo.transcribe(f.name, language="es", beam_size=5)
+            # Sin arrastrar el texto anterior (evita que repita o invente al final) y
+            # quitando silencios largos, que es donde el modelo alucina.
+            segs, info = modelo.transcribe(f.name, language="es", beam_size=5, initial_prompt=pista or None,
+                                           condition_on_previous_text=False, vad_filter=True,
+                                           vad_parameters={"min_silence_duration_ms": 700})
             segs = list(segs)
     pesos = [(s.end - s.start, s.avg_logprob) for s in segs]
     total = sum(p for p, _ in pesos)
@@ -57,7 +65,8 @@ class Manejador(BaseHTTPRequestHandler):
         if self.path != "/transcribir" or not 0 < largo <= TOPE:
             return self._responder(400, {"error": "pedido no válido"})
         try:
-            self._responder(200, transcribir(self.rfile.read(largo)))
+            pista = urllib.parse.unquote(self.headers.get("X-Pista", ""))[:300]
+            self._responder(200, transcribir(self.rfile.read(largo), pista))
         except Exception as e:
             self._responder(500, {"error": str(e)[:200]})
 

@@ -14,6 +14,7 @@ import os
 import tempfile
 import threading
 import time
+import urllib.parse
 import urllib.request
 
 URL_REMOTA = os.environ.get("MC_ESCUCHA_URL", "")
@@ -30,12 +31,26 @@ def confianza_de(segmentos) -> float:
     return round(math.exp(sum(p * lp for p, lp in pesos) / total), 3)
 
 
-def remota(audio: bytes, espera: float = 8.0) -> dict | None:
+def pista_de(doc: dict) -> str:
+    """Los nombres propios del expediente, para que el transcriptor los escriba
+    bien («Lupita», «Tonalá», «Clementino»). Sólo orienta la ortografía: no
+    sale de aquí ni decide nada. Van también los vetados, para que la regla
+    que detiene lo que no se menciona los reconozca bien escritos."""
+    p = doc.get("persona", {})
+    nombres = [p.get("nombre"), p.get("apodo"), p.get("nacio"), p.get("vive")]
+    nombres += [f.get("nombre") for f in doc.get("familia", [])]
+    nombres += [a.get("titulo") for a in doc.get("anecdotas", [])]
+    vistos = list(dict.fromkeys(str(n).strip() for n in nombres if n and str(n).strip()))
+    return ", ".join(vistos)[:300]
+
+
+def remota(audio: bytes, espera: float = 12.0, pista: str = "") -> dict | None:
     if not URL_REMOTA:
         return None
     try:
         inicio = time.time()
-        pedido = urllib.request.Request(URL_REMOTA, audio, {"Content-Type": "application/octet-stream"})
+        pedido = urllib.request.Request(URL_REMOTA, audio, {"Content-Type": "application/octet-stream",
+                                                             "X-Pista": urllib.parse.quote(pista[:300])})
         with urllib.request.urlopen(pedido, timeout=espera) as r:
             dato = json.load(r)
         dato["motor"] = "tarjeta gráfica"
@@ -45,7 +60,7 @@ def remota(audio: bytes, espera: float = 8.0) -> dict | None:
         return None
 
 
-def local(audio: bytes) -> dict | None:
+def local(audio: bytes, pista: str = "") -> dict | None:
     global _local
     try:
         from faster_whisper import WhisperModel
@@ -59,7 +74,8 @@ def local(audio: bytes) -> dict | None:
             with tempfile.NamedTemporaryFile(suffix=".audio") as f:
                 f.write(audio)
                 f.flush()
-                segs, info = _local.transcribe(f.name, language="es", beam_size=5)
+                segs, info = _local.transcribe(f.name, language="es", beam_size=5, initial_prompt=pista or None,
+                                               condition_on_previous_text=False)
                 segs = list(segs)
         return {"texto": " ".join(s.text.strip() for s in segs).strip(), "seg": round(info.duration, 1),
                 "confianza": confianza_de(segs), "motor": "procesador", "tardo": round(time.time() - inicio, 2)}
