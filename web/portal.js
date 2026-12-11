@@ -66,7 +66,7 @@
   let equipo = null;
   async function grabar(para) {
     try {
-      const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const flujo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
       const trozos = [];
       const rec = new MediaRecorder(flujo);
       rec.ondataavailable = (ev) => { if (ev.data.size) trozos.push(ev.data); };
