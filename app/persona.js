@@ -219,14 +219,19 @@
     // La foto del recuerdo del que habla el mensaje: quieta y con su nombre escrito.
     const recuerdo = m.imagen && ['oyendo', 'listo'].includes(fase)
       ? `<figure class="p__recuerdo"><img src="${esc(m.imagen.foto)}" alt=""><figcaption>${esc(m.imagen.titulo)}</figcaption></figure>` : '';
-    const cabeza = `${retrato(f, !!recuerdo)}<h1 class="p__quien">${esc(quien(f))}</h1>`;
+    // De quién le hablan: su retrato con nombre y lazo, junto a quien manda el mensaje.
+    // Una sola imagen extra a la vez: si hay foto de un recuerdo, va esa.
+    const n = m.nombrado;
+    const otro = n && !recuerdo && ['oyendo', 'listo'].includes(fase)
+      ? `<figure class="p__nombrado">${retrato(n, true)}<figcaption>${esc(n.nombre)}, tu ${esc(n.lazo)}</figcaption></figure>` : '';
+    const cabeza = `${retrato(f, !!(recuerdo || otro))}<h1 class="p__quien">${esc(quien(f))}</h1>`;
 
     if (fase === 'oyendo') {
-      return { centro: `${cabeza}${dato(m)}${recuerdo}${dicho && m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${onda(true)}`, botones: '' };
+      return { centro: `${cabeza}${dato(m)}${recuerdo}${otro}${dicho && m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${onda(true)}`, botones: '' };
     }
     // Lo que dijo se queda escrito: para responder no hace falta acordarse.
     if (fase === 'listo') {
-      return { centro: `${cabeza}${recuerdo}${m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${frase(`¿Quieres decirle algo a ${f.nombre}?`)}`, botones: boton('grabar', 'mic', 'Sí, decirle algo') + boton('oir', 'otra', 'Oír otra vez', true) };
+      return { centro: `${cabeza}${recuerdo}${otro}${m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${frase(`¿Quieres decirle algo a ${f.nombre}?`)}`, botones: boton('grabar', 'mic', 'Sí, decirle algo') + boton('oir', 'otra', 'Oír otra vez', true) };
     }
     if (fase === 'grabando') {
       return { centro: `${cabeza}${frase(`Te escucho. Dile algo a ${f.nombre}.`)}${onda(true)}`, botones: boton('terminar', 'listo', 'Ya terminé') };

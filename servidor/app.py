@@ -369,7 +369,21 @@ def con_imagen(doc: dict, m: dict) -> dict:
     # Con voz elegida, todo mensaje con contexto tiene voz: si no está
     # grabada, se graba al pedirla. Así nunca suena la voz del aparato.
     con_voz = m.get("voz") or bool(voz.URL_REMOTA and m.get("contexto"))
-    return {**m, "voz": con_voz, "imagen": {"titulo": a["titulo"], "foto": a["foto"]} if a else None}
+    return {**m, "voz": con_voz, "imagen": {"titulo": a["titulo"], "foto": a["foto"]} if a else None,
+            "nombrado": nombrado(doc, m)}
+
+
+def nombrado(doc: dict, m: dict) -> dict | None:
+    """La persona que el contexto presenta («Leo es tu nieto»), con su retrato,
+    para que la pantalla la enseñe junto a quien manda el mensaje. Sólo si no
+    está vetada y el contexto la sigue nombrando: si la familia lo corrigió a
+    mano y ya no habla de ella, su foto no sale."""
+    f = next((x for x in doc["familia"] if x["id"] == m.get("mencion") and not x.get("vetado")), None)
+    if not f or not f.get("nombre") or f["id"] == m.get("de"):
+        return None
+    if agentes.regla.llano(f["nombre"]) not in agentes.regla.llano(m.get("contexto", "")):
+        return None
+    return {k: f.get(k, "") for k in ("nombre", "lazo", "tono", "foto")}
 
 
 def visibles(doc: dict) -> list:
@@ -395,7 +409,7 @@ def vista(fid: str, s: dict) -> dict:
         return {**comun, **(cuidado if comun["cuido"] else {}), "persona": persona, "familia": gente, "mensajes": mios,
                 "dudas": [], "anecdotas": [], "vetos": [], "notas": []}
     return {**comun, "persona": persona, "familia": gente,
-            "mensajes": [{k: m.get(k) for k in ("id", "de", "cuando", "estado", "veces", "texto", "contexto", "audio", "voz", "imagen")}
+            "mensajes": [{k: m.get(k) for k in ("id", "de", "cuando", "estado", "veces", "texto", "contexto", "audio", "voz", "imagen", "nombrado")}
                          for m in visibles(doc)]}
 
 
@@ -720,7 +734,7 @@ def correr_agentes(fid: str, mid: str, de: str, escrito: str, audio: bytes | Non
         mensaje_de(doc, mid).update(
             texto=r["texto"], contexto=r["contexto"], alerta=r["alerta"], motivo_alerta=r["motivo_alerta"],
             voz=bool(r["voz"]), estado="detenido" if r["detenido"] else "borrador",
-            recuerdo=r.get("recuerdo", ""), objeto=r.get("objeto", ""))
+            recuerdo=r.get("recuerdo", ""), objeto=r.get("objeto", ""), mencion=r.get("mencion", ""))
     try:
         A.cambiar(fid, cerrar)
     except HTTPException:

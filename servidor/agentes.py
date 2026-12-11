@@ -227,7 +227,7 @@ def agente_contexto(doc: dict, de: str, texto: str, paso, correccion: str = "", 
     """Devuelve la frase. En `extra` deja el recuerdo del que habla el mensaje
     y, si el modelo lo vio, algo querido que aún no está en el expediente."""
     extra = {} if extra is None else extra
-    extra.update(recuerdo=recuerdo_del_mensaje(doc, texto), objeto="")
+    extra.update(recuerdo=recuerdo_del_mensaje(doc, texto), objeto="", mencion="")
     if modelo.disponible() and texto.strip():
         try:
             pedido = (f"Expediente:\n{_expediente_para_contexto(doc, de)}\n\n"
@@ -242,6 +242,10 @@ def agente_contexto(doc: dict, de: str, texto: str, paso, correccion: str = "", 
                 frase, elegido = _armar(doc, de, eleccion.get("mencion_id", ""), eleccion.get("dato_id", ""),
                                         bool(eleccion.get("tambien_habla")))
                 motivo = str(eleccion.get("motivo", "")).strip().rstrip(".")
+                # La persona que el contexto presenta: la misma condición que usa la plantilla.
+                nombrada = str(eleccion.get("mencion_id", ""))
+                if nombrada != de and any(f["id"] == nombrada and not f.get("vetado") for f in doc["familia"]):
+                    extra["mencion"] = nombrada
                 extra["recuerdo"] = recuerdo_del_mensaje(doc, texto, str(eleccion.get("recuerdo_id", "")))
                 if not extra["recuerdo"]:
                     extra["objeto"] = objeto_mencionado(doc, texto, eleccion.get("objeto_nuevo", ""))
@@ -252,9 +256,11 @@ def agente_contexto(doc: dict, de: str, texto: str, paso, correccion: str = "", 
         except Exception:
             pass
         armado = regla.armar(doc, de, texto, False)
+        extra["mencion"] = armado.get("mencion", "")
         paso("Contexto", "aviso", "El modelo no respondió. Eligió con la regla fija del expediente.")
         return armado["contexto"]
     armado = regla.armar(doc, de, texto, False)
+    extra["mencion"] = armado.get("mencion", "")
     paso("Contexto", "hecho", armado["pasos"][1]["hecho"].replace("Eligió", "Eligió con la regla fija"))
     return armado["contexto"]
 
@@ -331,7 +337,8 @@ def preparar(leer_doc, paso, de: str, escrito: str, audio: bytes | None, decir=N
 
     return {"texto": texto, "contexto": frase, "alerta": duda,
             "motivo_alerta": "Revisa el texto: la transcripción no es segura." if duda else "",
-            "voz": grabado, "detenido": False, "recuerdo": extra.get("recuerdo", ""), "objeto": extra.get("objeto", "")}
+            "voz": grabado, "detenido": False, "recuerdo": extra.get("recuerdo", ""), "objeto": extra.get("objeto", ""),
+            "mencion": extra.get("mencion", "")}
 
 
 # ——— Memoria: preguntas de quien cuida ———

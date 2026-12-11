@@ -57,6 +57,8 @@ def armar(doc: dict, de: str, texto: str, con_audio: bool) -> dict:
 
     return {
         "contexto": contexto,
+        # A quién presenta el contexto, para enseñar su foto junto al mensaje.
+        "mencion": mencion["id"] if mencion else "",
         "alerta": bool(vetados),
         "pasos": [
             {"agente": "Escucha", "tipo": "hecho", "hecho": escucha},

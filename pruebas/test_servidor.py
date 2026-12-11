@@ -456,6 +456,23 @@ class FotosDeRecuerdos(unittest.TestCase):
         self.assertEqual(visto["imagen"]["titulo"], "El Datsun rojo")
         self.assertNotIn("anecdotas", estado(self.persona))
 
+    def test_la_pantalla_recibe_el_retrato_de_quien_presenta_el_contexto(self):
+        guardar(self.admin, lambda e: e["familia"].append({"id": "leo", "nombre": "Leo", "lazo": "nieto", "foto": PNG}))
+        m = preparar(self.admin, "Hoy vi a Leo en su partido y metió un gol.")
+        self.assertIn("Leo es tu nieto", m["contexto"])
+        enviar(self.admin, m)
+        visto = next(x for x in estado(self.persona)["mensajes"] if x["id"] == m["id"])
+        self.assertEqual(visto["nombrado"], {"nombre": "Leo", "lazo": "nieto", "tono": "", "foto": PNG})
+        # Si la familia corrige el contexto y ya no lo nombra, su retrato no sale.
+        m2 = preparar(self.admin, "Hoy vi a Leo en su partido y metió un gol.")
+        c.post(f"/api/mensajes/{m2['id']}/enviar", headers=H(self.admin), json={"contexto": m2["contexto"].split(" Leo es tu")[0]})
+        self.assertIsNone(next(x for x in estado(self.persona)["mensajes"] if x["id"] == m2["id"])["nombrado"])
+
+    def test_a_quien_no_se_menciona_nunca_sale_su_retrato(self):
+        m = preparar(self.admin, "Hoy me acordé de Pedro.")
+        self.assertIsNone(m.get("nombrado"))
+        self.assertFalse(any(x.get("nombrado") for x in estado(self.persona)["mensajes"] if x["id"] == m["id"]))
+
     def test_la_familia_puede_quitar_la_foto_antes_de_enviar(self):
         m = preparar(self.admin, "Mira, un Datsun rojo.")
         c.post(f"/api/mensajes/{m['id']}/enviar", headers=H(self.admin), json={"contexto": m["contexto"], "sin_foto": True})
