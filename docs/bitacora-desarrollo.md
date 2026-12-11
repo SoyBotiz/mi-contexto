@@ -43,6 +43,7 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 36 | Memoria no redacta | Contesta con los hechos tal cual los escribió la familia; el modelo sólo elige cuáles | «tenía un conejo» ya no se vuelve «tiene» |
 | 37 | Seguimiento en la entrevista | Si la respuesta habla en pasado de algo querido, se pregunta qué pasó y si conviene mencionarlo | 60 pruebas |
 | 38 | Cuidados | Círculo con espectro, busca sola al callar, respuesta grande con sello y fuente | Sin desborde |
+| 39 | Voz por frases | El contexto se graba por frases que se guardan y se reutilizan; lo que no tenía voz se graba al pedirlo | — |
 | 32 | Guion del video | `docs/guion-video.md`, con el formato del video de referencia | — |
 
 ## Tropiezos y cómo se resolvieron
