@@ -9,8 +9,11 @@ Reglas:
 """
 import io
 import json
+import os
 import re
 import zipfile
+from collections import Counter
+from datetime import datetime, timedelta, timezone
 
 from . import agentes, contexto
 
@@ -52,10 +55,61 @@ def pendientes(doc: dict) -> list[str]:
     return vistas[-20:]
 
 
+ENVIADOS = ("pendiente", "escuchado", "respondio")
+HUSO = timezone(timedelta(hours=float(os.environ.get("MC_HUSO", "-6"))))
+
+
+def _local(iso: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(iso).replace("Z", "+00:00")).astimezone(HUSO)
+    except ValueError:
+        return None
+
+
+def bitacora(doc: dict, ahora: datetime | None = None) -> dict:
+    """Los últimos siete días en hechos contados: qué recibió, qué escuchó, qué
+    respondió, quién no le ha escrito y de qué pregunta. Sin texto de mensajes,
+    sin puntajes y sin nadie ni nada de lo que no se menciona."""
+    ahora = (ahora or datetime.now(timezone.utc)).astimezone(HUSO)
+    hoy = ahora.date()
+    gente = {f["id"]: f for f in doc["familia"] if not f.get("vetado")}
+    mensajes = [(m, _local(m.get("cuando"))) for m in doc.get("mensajes", [])
+                if m.get("estado") in ENVIADOS and m.get("de") in gente]
+    mensajes = [(m, t) for m, t in mensajes if t]
+    dias = []
+    for atras in range(6, -1, -1):
+        dia = hoy - timedelta(days=atras)
+        del_dia = [m for m, t in mensajes if t.date() == dia]
+        dias.append({"dia": dia.isoformat(), "recibidos": len(del_dia),
+                     "escuchados": sum(m["estado"] != "pendiente" for m in del_dia),
+                     "respondidos": sum(m["estado"] == "respondio" for m in del_dia)})
+    semana = [m for m, t in mensajes if (hoy - t.date()).days < 7]
+    horas = [t.hour for t in (_local((m.get("respuesta") or {}).get("cuando")) for m in semana) if t]
+    franja = "" if not horas else "por la mañana" if sum(h < 12 for h in horas) * 2 >= len(horas) else "por la tarde"
+    ultimo = {}
+    for m, t in mensajes:
+        ultimo[m["de"]] = max(ultimo.get(m["de"], t), t)
+    callados = [{"nombre": f["nombre"], "lazo": f.get("lazo", ""),
+                 "dias": (hoy - ultimo[fid].date()).days if fid in ultimo else None} for fid, f in gente.items()]
+    callados = sorted((x for x in callados if x["dias"] is None or x["dias"] >= 2),
+                      key=lambda x: -(x["dias"] if x["dias"] is not None else 10 ** 6))
+    consultas = [q for q in doc.get("consultas", []) if (t := _local(q.get("cuando"))) and (hoy - t.date()).days < 7]
+    temas = Counter(fuente for q in consultas if q.get("estado") == "sabe" for fuente in q.get("fuentes", []))
+    suma = lambda k: sum(d[k] for d in dias)  # noqa: E731
+    return {"desde": dias[0]["dia"], "hasta": dias[-1]["dia"], "dias": dias,
+            "recibidos": suma("recibidos"), "escuchados": suma("escuchados"), "respondidos": suma("respondidos"),
+            "oyo_otra_vez": sum(int(m.get("veces") or 0) >= 2 for m in semana), "responde_mas": franja,
+            "sin_escribir": callados[:8],
+            "preguntas": {"total": len(consultas), "temas": [{"tema": t, "veces": n} for t, n in temas.most_common(5)],
+                          "sin_respuesta": sum(q.get("estado") == "no_sabe" for q in consultas),
+                          "no_se_menciona": sum(q.get("estado") == "vetado" for q in consultas)},
+            "nota": "Sólo hechos contados. No es una evaluación ni un diagnóstico."}
+
+
 def todo(doc: dict) -> dict:
     return {"formato": "mi-contexto/memoria/1", "persona": doc["persona"].get("nombre", ""),
             "instrucciones": INSTRUCCIONES, "hechos": hechos(doc),
-            "no_se_menciona": no_se_menciona(doc), "sin_respuesta": pendientes(doc)}
+            "no_se_menciona": no_se_menciona(doc), "sin_respuesta": pendientes(doc), "bitacora": bitacora(doc)}
 
 
 def _archivo(h: dict) -> str:
@@ -135,6 +189,7 @@ ACCIONES = [
     _accion("buscar_hecho", "Busca en el expediente de la persona. Devuelve sólo hechos escritos por su familia, o dice que no está.",
             consulta="Qué se quiere saber, en pocas palabras."),
     _accion("que_no_se_menciona", "Personas y temas que la familia pidió no mencionar. Léelo antes de hablar con la persona."),
+    _accion("resumen_de_la_semana", "Los últimos siete días en hechos contados: mensajes recibidos, escuchados y respondidos, quién no le ha escrito y de qué pregunta. No es una evaluación."),
     _accion("contexto_para", "Dice la frase de contexto que iría antes de un mensaje, o por qué ese mensaje no debe enviarse.",
             de="Nombre de quien manda el mensaje.", mensaje="Texto del mensaje."),
 ]
@@ -145,6 +200,8 @@ def llamar(doc: dict, nombre: str, datos: dict) -> dict:
         return buscar(doc, str(datos.get("consulta", ""))[:400])
     if nombre == "que_no_se_menciona":
         return {"no_se_menciona": no_se_menciona(doc)}
+    if nombre == "resumen_de_la_semana":
+        return bitacora(doc)
     if nombre == "contexto_para":
         return contexto_para(doc, str(datos.get("de", ""))[:60], str(datos.get("mensaje", ""))[:2000])
     raise KeyError(nombre)

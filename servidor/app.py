@@ -1251,6 +1251,12 @@ def quitar_llave_de_lectura(pedido: Request, s: dict = Depends(solo("admin"))):
     return conexion(pedido, s["familia"])
 
 
+@app.get("/api/bitacora")
+def bitacora_de_la_semana(s: dict = Depends(solo("admin"))):
+    """La semana en hechos contados, para el tablero del panel."""
+    return memoria.bitacora(A.leer(s["familia"])[0])
+
+
 @app.get("/api/memoria")
 def memoria_json(s: dict = Depends(lector)):
     return memoria.todo(A.leer(s["familia"])[0])
