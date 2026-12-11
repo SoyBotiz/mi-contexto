@@ -107,11 +107,17 @@ def propuestas_de(doc: dict, qid: str, respuesta: str, extraido: dict) -> list[d
         if v and (campo != "anio" or re.fullmatch(r"(18|19|20)\d\d", v)):
             agrega("persona", rotulo.format(v=v), campo=campo, valor=v)
 
+    # De quien no se menciona sólo se guarda el nombre y el lazo, sin datos.
+    callados = {contexto.llano(_dicho(n, respuesta, 60)) for n in (extraido.get("no_mencionar_personas") or [])[:5]} - {""}
+    lazos = {}
     for f in extraido.get("familiares") or []:
         if not isinstance(f, dict):
             continue
         nombre, lazo = _dicho(f.get("nombre"), respuesta, 60), _dicho(f.get("lazo"), respuesta, 40).lower()
         if not nombre or contexto.llano(nombre) == contexto.llano(nombre_p):
+            continue
+        if contexto.llano(nombre) in callados:
+            lazos[contexto.llano(nombre)] = lazo
             continue
         datos = [d for d in (_dicho(x, respuesta, 120) for x in (f.get("datos") or [])[:4]) if d]
         ya = _familiar(doc, nombre)
@@ -141,7 +147,7 @@ def propuestas_de(doc: dict, qid: str, respuesta: str, extraido: dict) -> list[d
     for n in (extraido.get("no_mencionar_personas") or [])[:5]:
         nombre = _dicho(n, respuesta, 60)
         if nombre and contexto.llano(nombre) != contexto.llano(nombre_p):
-            agrega("veto_persona", f"No mencionar a {nombre}", nombre=nombre)
+            agrega("veto_persona", f"No mencionar a {nombre}", nombre=nombre, lazo=lazos.get(contexto.llano(nombre), ""))
     for t in (extraido.get("no_mencionar_temas") or [])[:5]:
         tema = _dicho(t, respuesta, 120)
         if tema:
@@ -221,7 +227,7 @@ def aplicar(doc: dict, propuestas: list[dict], yo: str) -> None:
             if f and f["id"] != yo:
                 f["vetado"] = True
             elif not f:
-                doc["familia"].append({"id": "f" + secrets.token_hex(4), "nombre": p["nombre"], "lazo": "persona cercana", "tono": "",
+                doc["familia"].append({"id": "f" + secrets.token_hex(4), "nombre": p["nombre"], "lazo": p.get("lazo") or "persona cercana", "tono": "",
                                        "datos": [], "vetado": True, "cuida": False})
         elif tipo == "cuida":
             f = next((x for x in doc["familia"] if x["id"] == p["familiar"]), None)

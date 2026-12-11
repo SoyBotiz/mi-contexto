@@ -550,6 +550,7 @@ class Entrevista(unittest.TestCase):
             "familiares": [{"nombre": "Rosa", "lazo": "hija", "datos": ["vive en Francia", "es doctora"]},
                            {"nombre": "Leo", "lazo": "nieto", "datos": []},
                            {"nombre": "Ana", "lazo": "hija", "datos": []},
+                           {"nombre": "Pedro", "lazo": "hijo", "datos": ["vive en Francia"]},
                            {"nombre": "Carmen", "lazo": "ella", "datos": []}],
             "recuerdos": [{"titulo": "El viaje a París"}],
             "no_mencionar_personas": ["Pedro"], "no_mencionar_temas": ["la herencia"], "cuida": "Rosa",
