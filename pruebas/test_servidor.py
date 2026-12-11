@@ -329,6 +329,89 @@ class Cuidador(unittest.TestCase):
         self.assertNotIn("hermano", r["respuesta"])
 
 
+class MemoriaAbierta(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.admin, _ = familia_nueva("Carmen")
+        cls.beto, _ = unirse(cls.admin)
+
+        def armar(e):
+            e["familia"].append({"id": "pedro", "nombre": "Pedro", "lazo": "hermano", "vetado": True, "datos": ["vivía en Tonalá"]})
+            e["familia"].append({"id": "leo", "nombre": "Leo", "lazo": "nieto", "datos": ["juega futbol"]})
+            e["vetos"] = ["La venta de la casa de Tonalá"]
+            e["anecdotas"] = [{"id": "a1", "titulo": "El gato Clementino", "texto": "Carmen tuvo un gato llamado Clementino cuando tenía 10 años."},
+                              {"id": "a2", "titulo": "Los domingos", "texto": "Iba con Pedro al mercado."}]
+        guardar(cls.admin, armar)
+        cls.llave = c.post("/api/memoria/llave", headers=H(cls.admin)).json()["llave"]
+
+    def llamar(self, accion, **datos):
+        r = c.post("/api/mcp", headers={"Authorization": f"Bearer {self.llave}"},
+                   json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": accion, "arguments": datos}})
+        return __import__("json").loads(r.json()["result"]["content"][0]["text"])
+
+    def test_la_llave_de_lectura_solo_lee_la_memoria(self):
+        self.assertEqual(c.get("/api/memoria", headers=H(self.llave)).status_code, 200)
+        for metodo, ruta in (("GET", "/api/estado"), ("GET", "/api/invitacion"), ("POST", "/api/mensajes"),
+                             ("PUT", "/api/expediente"), ("POST", "/api/memoria/llave"), ("PUT", "/api/cuidado/medicamentos")):
+            self.assertEqual(c.request(metodo, ruta, headers=H(self.llave), json={}).status_code, 403, ruta)
+        self.assertEqual(c.get("/api/memoria").status_code, 401)
+        self.assertEqual(c.get("/api/memoria", headers=H(self.beto)).status_code, 401)
+        self.assertEqual(c.post("/api/memoria/llave", headers=H(self.beto)).status_code, 403)
+
+    def test_hechos_con_origen_y_sin_lo_vetado(self):
+        m = c.get("/api/memoria", headers=H(self.llave)).json()
+        ids = {h["id"]: h for h in m["hechos"]}
+        self.assertEqual(ids["a.a1"]["escribio"], "Marta")
+        self.assertTrue(ids["a.a1"]["cuando"])
+        self.assertNotIn("a.a2", ids)       # nombra a Pedro
+        self.assertNotIn("f.pedro", ids)
+        self.assertEqual([v["texto"] for v in m["no_se_menciona"]], ["Pedro", "La venta de la casa de Tonalá"])
+        crudo = c.get("/api/memoria.md", headers=H(self.llave)).text
+        self.assertIn("Clementino", crudo)
+        self.assertNotIn("hermano", crudo)
+        self.assertNotIn("mercado", crudo)
+
+    def test_paquete_un_archivo_por_hecho(self):
+        import io
+        import zipfile
+        z = zipfile.ZipFile(io.BytesIO(c.get("/api/memoria.zip", headers=H(self.llave)).content))
+        self.assertIn("MEMORIA.md", z.namelist())
+        self.assertIn("NO_SE_MENCIONA.md", z.namelist())
+        self.assertTrue(z.read("hechos/a.a1.md").decode().startswith('---\nid: "a.a1"\ntipo: "anecdota"'))
+
+    def test_mcp(self):
+        cab = {"Authorization": f"Bearer {self.llave}"}
+        r = c.post("/api/mcp", headers=cab, json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26"}}).json()
+        self.assertEqual(r["result"]["serverInfo"]["name"], "mi-contexto")
+        self.assertEqual(c.post("/api/mcp", headers=cab, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code, 202)
+        nombres = [a["name"] for a in c.post("/api/mcp", headers=cab, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).json()["result"]["tools"]]
+        self.assertEqual(nombres, ["buscar_hecho", "que_no_se_menciona", "contexto_para"])
+        self.assertEqual(c.post("/api/mcp", json={"jsonrpc": "2.0", "id": 3, "method": "tools/list"}).status_code, 401)
+        self.assertEqual(self.llamar("buscar_hecho", consulta="¿Carmen tuvo un gato?")["hechos"][0]["id"], "a.a1")
+        self.assertEqual(self.llamar("buscar_hecho", consulta="su caballo")["estado"], "no_esta")
+        self.assertEqual(self.llamar("buscar_hecho", consulta="háblame de Pedro"), {"estado": "no_se_menciona", "hechos": [], "nota": "La familia pidió no hablar de eso."})
+        self.assertEqual(len(self.llamar("que_no_se_menciona")["no_se_menciona"]), 2)
+        self.assertEqual(self.llamar("contexto_para", de="Marta", mensaje="Hoy vi a Leo")["contexto"], "Este mensaje te lo manda Marta, tu esposa. Leo es tu nieto.")
+        self.assertFalse(self.llamar("contexto_para", de="Marta", mensaje="Saludos de Pedro")["enviar"])
+        self.assertFalse(self.llamar("contexto_para", de="Pedro", mensaje="Hola")["enviar"])
+
+    def test_corregir_un_contexto_queda_como_memoria(self):
+        m = preparar(self.admin, "Buenos días.")
+        c.post(f"/api/mensajes/{m['id']}/enviar", headers=H(self.admin), json={"contexto": "Te habla Marta, tu esposa. Hoy es su aniversario."})
+        hechos = c.get("/api/memoria", headers=H(self.llave)).json()["hechos"]
+        self.assertIn(("contexto_corregido", "Te habla Marta, tu esposa. Hoy es su aniversario.", "Marta"),
+                      [(h["tipo"], h["texto"], h["escribio"]) for h in hechos])
+
+    def test_quitar_o_cambiar_la_llave_la_apaga(self):
+        otra, _ = familia_nueva()
+        k1 = c.post("/api/memoria/llave", headers=H(otra)).json()["llave"]
+        k2 = c.post("/api/memoria/llave", headers=H(otra)).json()["llave"]
+        self.assertEqual(c.get("/api/memoria", headers=H(k1)).status_code, 401)
+        self.assertEqual(c.get("/api/memoria/llave", headers=H(otra)).json()["llave"], k2)
+        self.assertIsNone(c.delete("/api/memoria/llave", headers=H(otra)).json()["llave"])
+        self.assertEqual(c.get("/api/memoria", headers=H(k2)).status_code, 401)
+
+
 class Seguridad(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
