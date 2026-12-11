@@ -81,7 +81,7 @@ El frente no tiene compilación ni dependencias.
 - Foto del recuerdo junto al mensaje; se sube desde el teléfono con un QR.
 - Cuidados: medicamentos y preguntas por voz que se contestan sólo con el expediente.
 - Expediente como memoria abierta para otras IA, con servidor MCP.
-- Base de datos cifrada y 54 pruebas automáticas.
+- Base de datos cifrada y 57 pruebas automáticas.
 
 **Aún no**
 - Panel de Deska.
@@ -128,11 +128,13 @@ La llave va en `X-Llave` o en `Authorization: Bearer`. Sólo lee: no ve mensajes
 
 ## Alta por entrevista
 
-Una familia nueva no llena formularios: contesta preguntas por voz (`#/entrevista` en el portal).
+Una familia nueva no llena formularios: platica (`#/entrevista` en el portal). Se toca «Empezar a platicar» una vez; la pregunta se oye en voz, el micrófono se abre solo y, al callar, la respuesta se anota y sigue la siguiente.
 
 | Agente | Qué hace | Candado |
 |---|---|---|
 | Entrevistador | Decide qué preguntar según lo que falta en el expediente | Las preguntas son plantillas; el modelo sólo elige cuál sigue, por id |
-| Archivista | Separa de la respuesta personas, lazos, datos, recuerdos y lo que no se menciona | Cada dato debe estar hecho con palabras de la respuesta (regla fija) y la familia lo acepta antes de guardarse |
+| Escucha | Transcribe y corrige nombres mal escritos («cuernabaca» → «Cuernavaca») | La corrección sólo pasa si son las mismas palabras, en el mismo orden y casi con las mismas letras |
+| Archivista | Separa de la respuesta personas, lazos, datos, recuerdos y lo que no se menciona | Cada dato debe estar hecho con palabras de la respuesta (regla fija) |
+| Voz | Dice las preguntas | Se graban de antemano, mientras se contesta la anterior; si aún no está, la dice el aparato |
 
-Sin modelo, la respuesta se guarda tal cual donde la pregunta lo permite, y la pantalla lo dice. Código en `servidor/entrevista.py`.
+Todo lo dicho queda en pantalla como historial, con lo que se anotó de cada respuesta y un botón «Corregir» que deshace exactamente lo que esa respuesta puso. Sin modelo, la respuesta se guarda tal cual donde la pregunta lo permite, y la pantalla lo dice. Código en `servidor/entrevista.py`.

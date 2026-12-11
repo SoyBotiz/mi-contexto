@@ -45,7 +45,7 @@ Qué se usa, dónde corre y por qué se eligió. Las versiones son las que está
 | Cifrado | `cryptography` (AES-256-GCM) y `hashlib.scrypt` | 51.0 |
 | Códigos QR | `segno`, en SVG | 1.6 |
 | Subida de archivos | `python-multipart` | — |
-| Pruebas | `unittest` con el cliente de pruebas de FastAPI | 54 pruebas |
+| Pruebas | `unittest` con el cliente de pruebas de FastAPI | 57 pruebas |
 
 Archivos y lo que hace cada uno:
 
@@ -147,4 +147,4 @@ Unas 5,500 líneas entre servidor, frente, estilos y pruebas. Sin frameworks de 
 
 ## Con qué se construyó
 
-El código se escribió con Claude Code como agente de programación, dirigido por una sola persona. Cada cambio visible se revisó en el navegador y el servidor tiene 54 pruebas automáticas.
+El código se escribió con Claude Code como agente de programación, dirigido por una sola persona. Cada cambio visible se revisó en el navegador y el servidor tiene 57 pruebas automáticas.

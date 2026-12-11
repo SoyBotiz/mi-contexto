@@ -32,6 +32,10 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 24 | Voz elegida | Voz clonada de una muestra autorizada, en la tarjeta gráfica | 7 a 8 s por frase; mensaje en 11 s |
 | 25 | Oír antes de enviar | «Oír cómo suena» en la revisión | Reproduce en el sitio |
 | 26 | Documentación | Stack, criterios y esta bitácora; «Olvidé mi contraseña» junto al campo | — |
+| 27 | Entrevista como conversación | Pregunta en voz ya grabada, detecta el silencio, anota y sigue; historial y «Corregir» | Con micrófono simulado: pregunta 5.7 s, anota en 3 s, sigue sola; 57 pruebas |
+| 28 | Corrector de nombres | La transcripción se corrige sólo en ortografía | «cuernabaca» → «Cuernavaca» en 2.2 s |
+| 29 | Alta y correo | «Repite la contraseña» al crearla; correo con formato y texto plano | Aviso en el campo sin borrar lo escrito |
+| 30 | Contraste | El botón del menú ya no se pone gris al pasar el cursor | — |
 
 ## Tropiezos y cómo se resolvieron
 
@@ -47,6 +51,8 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 ## Sin probar todavía
 
 - Micrófono, cámara y tamaños en un teléfono y una tableta reales.
+- La entrevista con una voz real en un cuarto con ruido; el silencio se midió con un micrófono simulado.
+- Cómo se ve el correo con formato en un programa de correo real.
 - Cómo suena la voz elegida; sólo se comprobó que dice el texto palabra por palabra.
 - Un cliente MCP real.
 - Una persona con memoria deteriorada y su familia.

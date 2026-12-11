@@ -22,7 +22,7 @@ Cómo se cumple:
 
 - Está en línea en `https://micontexto.frontera42.com`, con una familia de ejemplo que se abre sin cuenta.
 - El recorrido completo corre en aparatos distintos:
-  1. Alguien crea la familia y contesta la entrevista por voz.
+  1. Alguien crea la familia y platica con el Entrevistador: oye la pregunta, contesta y sigue, sin tocar nada.
   2. Comparte el código; cada familiar crea su cuenta.
   3. Un familiar graba una nota de voz.
   4. Los agentes la transcriben, eligen el contexto, revisan lo vetado y graban la voz.
@@ -30,7 +30,7 @@ Cómo se cumple:
   6. La persona abre su pantalla con un QR, oye el contexto y el mensaje, ve la foto del recuerdo y responde con su voz.
   7. La familia oye la respuesta y ve los hechos en la bitácora.
 - Cuentas reales: contraseña cifrada, recuperación por correo, sesiones que caducan.
-- 54 pruebas automáticas del servidor (`pruebas/test_servidor.py`).
+- 57 pruebas automáticas del servidor (`pruebas/test_servidor.py`).
 - Cada pieza tiene respaldo: si falta el modelo, la tarjeta gráfica o la voz, el mensaje sale igual y la pantalla lo dice.
 
 Dónde verlo: `servidor/app.py`, `pruebas/`, y el sitio.
@@ -46,8 +46,8 @@ Cómo se cumple: la familia sólo habla. Siete agentes hacen lo demás.
 | Agente | Trabajo que le quita a la familia | Cómo se le limita |
 |---|---|---|
 | Entrevistador | Decidir qué falta en el expediente y preguntarlo | Preguntas de plantilla; el modelo sólo elige cuál sigue |
-| Archivista | Pasar lo que se dijo a personas, lazos, datos, recuerdos y vetos | Sólo palabras de la respuesta; la familia acepta antes de guardar |
-| Escucha | Transcribir la nota de voz | Se revisa a sí misma: con poca confianza prueba otro motor y avisa |
+| Archivista | Pasar lo que se dijo a personas, lazos, datos, recuerdos y vetos | Sólo palabras de la respuesta; todo queda a la vista con su botón de corregir |
+| Escucha | Transcribir la nota de voz y corregir nombres mal escritos | Con poca confianza prueba otro motor y avisa; al corregir no puede cambiar palabras |
 | Contexto | Elegir qué dato necesita la persona para entender el mensaje, y qué recuerdo toca | Elige por id; la frase la escribe una plantilla |
 | Cuidado | Revisar que no se toque a nadie ni nada vetado | Puede devolverle el trabajo a Contexto hasta dos veces; lo vetado lo decide además una regla fija |
 | Voz | Decir el contexto en voz | Dice con qué voz grabó; el texto siempre va escrito |
