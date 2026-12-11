@@ -163,3 +163,4 @@ El código se escribió con Claude Code como agente de programación, dirigido p
 
 - **Voz del contexto:** muestra nueva (`MC_VOZ_MUESTRA`), temperatura 1.2 y `MC_VOZ_RITMO=0.92`, que la deja más pausada sin cambiar el tono (ffmpeg `atempo`). Las frases y las preguntas de la entrevista cambiaron de llave para regenerarse.
 - **Muestras de voz:** extracto de unos 22 s cortado entre pausas, de frases completas, con su texto exacto y puntuado. Un extracto cortado a media frase deja todas las frases con final suspendido. Las muestras no viven en el repo.
+- **Transcripción:** en el nodo corre `large-v3-turbo` (antes `small`): con audio ruidoso de teléfono acierta nombres que el chico fallaba, en 0.4 s. El servidor le pasa los nombres propios del expediente en la cabecera `X-Pista`; no arrastra texto anterior y recorta silencios largos. El micrófono se pide con cancelación de ruido y eco.

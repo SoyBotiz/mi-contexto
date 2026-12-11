@@ -55,6 +55,7 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 47 | Paneles de Deska con propósito | El panel de mensajes pasa a ser tablero del día y la semana en hechos contados, con un recuerdo del expediente para escribirle hoy; el MCP suma `resumen_de_la_semana`. Probados dentro de Deska 2.10.0 | 67 pruebas |
 | 48 | Revisión de interfaz con ojos de memoria y funciones ejecutivas | Medidas todas las pantallas a 375 y 1280 px (toques menores a 44 px, letra menor a 14 px). La persona ve qué día es y qué parte del día, cuándo llegó el mensaje, lo dicho se queda escrito al responder y la pantalla dice cuando la respuesta va subiendo. El portal lleva palabra bajo cada icono, toques de 44 px y «Sin escuchar» deja de verse como error | 67 pruebas |
 | 49 | Voces nuevas, con permiso de sus dueñas | El contexto de la app lo dice una voz nueva, 8 % más pausada; el video lleva voz de familia aparte y una intro con el problema, para quién es y que ya funciona (111 s). Se aprendió que el clon copia la entonación del extracto: tiene que ser de frases completas que cierren bajando | 67 pruebas |
+| 50 | Pulido con lo que dijeron quienes lo probaron | Entrevista a pantalla completa (la pregunta y un botón, flecha a la anterior, 4 s de silencio); transcripción con modelo grande y los nombres del expediente como pista; la persona recibe la pregunta «¿Quieres decirle algo a Rosa?» en voz y por escrito; Cuidados rehecha como «Hoy con Carmen» con nombres a un toque; copy sin frases duras | 68 pruebas |
 
 ## Tropiezos y cómo se resolvieron
 

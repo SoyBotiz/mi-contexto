@@ -93,3 +93,5 @@ La memoria deteriorada puede venir de una enfermedad, de un golpe, de una operac
 | Errores | Se dice qué pasó sin culpa y distinguiendo: no se oyó, o no salió |
 
 En el portal de la familia, que también se usa con cansancio y prisa: cada icono de la barra lleva su palabra, todo toque mide al menos 44 px, la letra mínima es de 14 px y «Sin escuchar» va en ámbar, no en rojo de error.
+
+Después de oír el mensaje, la pantalla no deja sólo un botón: pregunta «¿Quieres decirle algo a Rosa?», en voz (la misma del contexto) y por escrito, con «Sí, decirle algo» y «Oír otra vez». La frase es fija y sólo lleva el nombre de quien escribió; no pregunta por la memoria.
