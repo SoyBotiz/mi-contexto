@@ -22,7 +22,7 @@ args=("$T/a-intro.wav:0" "$T/a-cierre.wav:$(python3 -c "import json;print(json.l
 # Cada voz se lleva al mismo volumen (-18 LUFS) antes de mezclar: las tomas salen
 # con hasta 5 dB de diferencia entre sí. Ganancia fija, sin comprimir.
 nivelar() { local l; l=$(ffmpeg -nostdin -i "$1" -af ebur128 -f null - 2>&1 | grep -A1 'Integrated loudness' | grep -oE -- '-?[0-9.]+ LUFS' | cut -d' ' -f1)
-  ffmpeg -nostdin -v error -y -i "$1" -af "volume=$(python3 -c "print(round(${3:--18} - ($l), 2))")dB,alimiter=limit=0.89" -ar 48000 "$2"; }
+  ffmpeg -nostdin -v error -y -i "$1" -af "volume=$(python3 -c "print(round(${3:--18} - ($l), 2))")dB,alimiter=limit=0.89,afade=d=0.015,areverse,afade=d=0.03,areverse" -ar 48000 "$2"; }
 mkdir -p $T/voz; for f in $V/voz/*.wav; do nivelar "$f" "$T/voz/$(basename $f)"; done
 nivelar $T/a-intro.wav $T/a-intro-n.wav -20; nivelar $T/a-cierre.wav $T/a-cierre-n.wav -20
 args=("$T/a-intro-n.wav:0" "$T/a-cierre-n.wav:${args[1]##*:}")

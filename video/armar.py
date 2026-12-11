@@ -76,8 +76,10 @@ escenas[-1]["subs"][0][1] = round(d["n06"] + 0.3, 2)
 toma("foto", [(d["n07"] + 0.6, "n07", (pf["llega"] - 2.0, pf["oir"] + 2.0), 0), (d["app-ana"] + 0.8, "app-ana", (pf["oir"] + 2.0, pf["fin"] - 1.0), 1)],
      clip="persona-foto", ancho=600, lado="izq", cap=["04 · SU PANTALLA", "Un botón. Su recuerdo, con foto.", "Sin contraseña y sin menús."], cam=[[0, 1, 0.5], [d["n07"], 1, 0.5], [d["n07"] + 1.1, 1.22, 0.45], [99, 1.22, 0.45]])
 D8 = d["n08"] + 3.0
-toma("cuidado", [(d["mic-cuidado"] + 0.5, "mic-cuidado", [cu["graba"] + 0.75, cu["graba"] + 1.25 + d["mic-cuidado"], 1], 1), (D8, "n08", (cu["respuesta"] - 0.8, cu["respuesta"] + 5.0), 0)],
-     clip="cuidado", lado="der", cap=["05 · MEMORIA", "Contesta a quien la cuida", "Sólo con lo que la familia escribió."], cam=[[0, 1, 0.3], [d["mic-cuidado"] + 0.5, 1, 0.3], [d["mic-cuidado"] + 1.8, 1.25, 0.5], [99, 1.25, 0.5]])
+# La pregunta de quien cuida se ve en pantalla pero no se oye: en esta toma sólo habla el narrador.
+C8 = 1.4
+toma("cuidado", [(C8, None, [cu["graba"] + 0.75, cu["graba"] + 0.75 + C8, 1], 0), (D8, "n08", (cu["respuesta"] - 0.8, cu["respuesta"] + 5.0), 0)],
+     clip="cuidado", lado="der", cap=["05 · MEMORIA", "Contesta a quien la cuida", "Sólo con lo que la familia escribió."], cam=[[0, 1, 0.3], [C8, 1, 0.3], [C8 + 1.3, 1.25, 0.5], [99, 1.25, 0.5]])
 D9 = d["n09"] + 2.6
 toma("ia", [(D9, "n09", (ia["dialogo"] - 2.4, ia["llave"] + 3.2), 0)], clip="ia", lado="izq", cap=["06 · MEMORIA ABIERTA", "Otras IA pueden leerla", "Con permiso de la familia. Sólo lectura."], cam=zoom(0.6, D9, 1.2))
 toma("agentes", [(d["n10"] + 2.6, "n10", None, 0)], tipo="agentes", cambio=0.3)

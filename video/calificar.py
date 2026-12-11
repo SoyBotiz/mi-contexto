@@ -11,6 +11,8 @@ No es un detector de IA: mide lo mismo que se oye cuando una voz clonada
           que una locución.
   pausas  parte del audio en silencio. Sin pausas suena de corrido.
   cortes  saltos bruscos de volumen dentro de una palabra (brincos, clics).
+  bordes  si el audio empieza o termina con la voz a medio sonar: la primera
+          o la última palabra salió mochada.
 
 Uso (en la máquina que tiene librosa):
   python calificar.py audio1.wav audio2.mp3 ...
@@ -37,6 +39,12 @@ def silabas(texto: str) -> int:
 
 def medir(ruta: Path, texto: str = "") -> dict:
     y, sr = librosa.load(ruta, sr=16000, mono=True)
+    # Bordes, antes de recortar: voz fuerte pegada al principio o al final del archivo.
+    nivel = lambda a: 20 * np.log10(np.sqrt((a ** 2).mean()) + 1e-6)
+    fuerte = np.where(np.abs(y) > 0.03)[0]
+    cabeza, cola = (fuerte[0] / sr, (len(y) - fuerte[-1]) / sr) if len(fuerte) else (1, 1)
+    empieza_cortada = cabeza < 0.02 and nivel(y[:int(sr * 0.03)]) > -30
+    termina_cortada = cola < 0.02 and nivel(y[-int(sr * 0.03):]) > -45
     y, _ = librosa.effects.trim(y, top_db=35)
     dur = len(y) / sr
     f0, voz, _ = librosa.pyin(y, fmin=65, fmax=500, sr=sr, frame_length=1024, hop_length=160)
@@ -67,6 +75,10 @@ def medir(ruta: Path, texto: str = "") -> dict:
         fallas.append("sin pausas")
     if cortes:
         fallas.append(f"{cortes} cortes")
+    if empieza_cortada:
+        fallas.append("empieza cortada")
+    if termina_cortada:
+        fallas.append("termina cortada")
     return {"audio": ruta.name, "seg": round(dur, 1), "tono": round(tono, 1), "cierre": round(cierre, 1),
             "final": round(altura_final, 1), "ritmo": round(ritmo, 1), "pausas": round(pausas, 2), "cortes": cortes,
             "veredicto": "regrabar: " + ", ".join(fallas) if fallas else "pasa"}
