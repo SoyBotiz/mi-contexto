@@ -53,7 +53,8 @@ toma("oir", [(d["app-rosa"] + 0.5, "app-rosa", [a, a + d["app-rosa"] + 0.5, 1], 
 toma("titulo", [(d["n00c"] + 0.8, "n00c", None, 0)], tipo="titulo", grande="No es una maqueta", sub="Ya funciona: una app para ella, un sitio para la familia.")
 x = toma("entrevista", [
     (d["n03"] + 0.5, "n03", (en["toca"] - 3.0, en["toca"] + 0.5), 0),
-    (min(d["app-pregunta"], 6.5) + 0.3, "app-pregunta", [en["toca"] + 0.5, en["toca"] + 0.8 + min(d["app-pregunta"], 6.5), 1], 1),
+    # La app dice sólo la pregunta; queda un segundo más para leerla completa en pantalla.
+    (d["app-pregunta"] + 1.3, "app-pregunta", [en["toca"] + 0.5, en["toca"] + 1.8 + d["app-pregunta"], 1], 1),
     (d["mic-entrevista"] + 0.4, "mic-entrevista", [en["escucha"] + 1.3, en["escucha"] + 1.7 + d["mic-entrevista"], 1], 1),
     (1.9, None, (en["anotado"] - 0.4, en["anotado"] + 2.6), 0),
     (d["n04"] + 1.0, "n04", (en["corregir"] - 0.5, en["corregir"] + 2.8), 0)],

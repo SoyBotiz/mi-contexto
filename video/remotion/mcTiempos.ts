@@ -130,7 +130,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "entrevista",
-  "dur": 20.88,
+  "dur": 18.42,
   "clip": "entrevista",
   "cap": [
    "01 · ENTREVISTADOR Y ARCHIVISTA",
@@ -146,7 +146,7 @@ export const ESCENAS: Escena[] = [
    ],
    [
     80.54,
-    86.46920800000001,
+    84.004417,
     1
    ],
    [
@@ -174,19 +174,19 @@ export const ESCENAS: Escena[] = [
    ],
    [
     4.2,
-    9.98,
-    "«Cuéntame quiénes le van a escribir a Carmen. Con su nombre y qué son de Carmen es suficiente.»",
+    7.51,
+    "«¿Quiénes le van a escribir a Carmen?»",
     1
    ],
    [
-    10.13,
-    15.37,
+    7.66,
+    12.91,
     "«También le va a escribir su sobrina, Marisol, que vive en Cuernavaca.»",
     1
    ],
    [
-    17.42,
-    20.83,
+    14.96,
+    18.37,
     "Si algo se entendió mal, lo corriges ahí mismo.",
     0
    ]
@@ -208,12 +208,12 @@ export const ESCENAS: Escena[] = [
     0.42
    ],
    [
-    16.38,
+    13.920000000000002,
     1.396,
     0.42
    ],
    [
-    17.48,
+    15.020000000000001,
     1.54,
     0.62
    ],
