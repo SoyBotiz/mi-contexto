@@ -369,7 +369,7 @@
         </section>
       </div>
 
-      <p style="text-align:center">${E.entrevista?.faltan ? `<a class="entrada-salir" href="#/entrevista">Contestar preguntas (${E.entrevista.faltan})</a>` : ''}<button class="entrada-salir" data-accion="ia">Conectar otra IA</button></p>
+      <p style="text-align:center"><a class="entrada-salir" href="#/entrevista">${E.entrevista?.faltan ? `Contestar preguntas (${E.entrevista.faltan})` : E.entrevista?.hechas ? 'Retomar la entrevista' : 'Platicar para completar'}</a><button class="entrada-salir" data-accion="ia">Conectar otra IA</button></p>
 
       ${E.demo ? `<p class="mc-mini mc-texto-2" style="text-align:center">Familia de ejemplo, ficticia. <button data-accion="restaurar" style="border:0;background:none;font:inherit;font-weight:800;color:var(--mc-coral-700);cursor:pointer;text-decoration:underline">Restaurar</button></p>` : ''}`;
   };
@@ -554,11 +554,12 @@
     const ahora = !q
       ? `<section class="mc-tarjeta mc-tarjeta--alta mc-pila">
            <h1 class="mc-subtitulo">Listo por ahora</h1>
-           <p class="mc-texto-2">El expediente de ${esc(E.persona.nombre)} ya tiene lo básico. Puedes corregir cualquier respuesta de arriba.</p>
-           <a class="mc-boton mc-boton--grande mc-boton--ancho" href="#/expediente">Ver el expediente</a>
+           <p class="mc-texto-2">Ya no tengo preguntas por hoy. Puedes retomar cuando quieras: parto de lo que ya está en el expediente.</p>
+           <button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="entrevista-retomar">${ico('mic')}Pregúntame más</button>
+           <a class="mc-boton mc-boton--linea mc-boton--ancho" href="#/expediente">Ver el expediente</a>
          </section>`
       : `<section class="mc-tarjeta mc-tarjeta--alta mc-pila" id="charla-ahora">
-           <p class="mc-rotulo">Faltan ${ent.faltan} ${ent.faltan === 1 ? 'pregunta' : 'preguntas'}</p>
+           <p class="mc-rotulo">${q.extra ? 'Lo básico ya está. Seguimos con lo que ya sé' : `Faltan ${ent.faltan} ${ent.faltan === 1 ? 'pregunta' : 'preguntas'}`}</p>
            <h1 class="mc-subtitulo">${esc(q.texto)}</h1>
            ${fase === 'anotando' ? '<p class="mc-texto-2" role="status">Anotando tu respuesta…</p>'
             : fase === 'pregunta' ? `<p class="mc-texto-2" role="status">Te pregunto…</p>
@@ -820,6 +821,7 @@
     },
     'entrevista-platicar': () => { charla = true; corrige = null; conversar(); },
     'entrevista-pausa': () => { pausarCharla(); pintar(); },
+    'entrevista-retomar': () => entrevistar('POST', 'entrevista/retomar'),
     'entrevista-corregir': (b) => { pausarCharla(); corrige = b.dataset.id; pintar(); $('#c-texto')?.focus(); },
     'entrevista-no-corregir': () => { corrige = null; pintar(); },
     'entrevista-lista': async () => {
