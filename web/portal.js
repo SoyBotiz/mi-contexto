@@ -472,8 +472,13 @@
   }
   async function decirPregunta(q) {
     const sigue = () => charla && ent?.pregunta?.id === q.id;
+    // Una sola voz en toda la plática: si el servidor tiene voz, se espera a
+    // que la pregunta esté grabada en vez de decirla con la voz del aparato.
     let blob = null;
-    try { blob = await (await api.pedir('GET', `entrevista/voz/${q.voz}`)).blob(); } catch { /* aún no está grabada */ }
+    for (let i = 0; q.voz && !blob && i < 20 && sigue(); i++) {
+      try { blob = await (await api.pedir('GET', `entrevista/voz/${q.voz}`)).blob(); }
+      catch { await new Promise((ok) => setTimeout(ok, 1000)); }
+    }
     if (!sigue()) return false;
     await new Promise((ok) => {
       if (blob) {
@@ -481,8 +486,8 @@
         vozPregunta = new Audio(url);
         vozPregunta.onended = vozPregunta.onerror = vozPregunta.onpause = () => { URL.revokeObjectURL(url); ok(); };
         vozPregunta.play().catch(ok);
-      } else if ('speechSynthesis' in window) {
-        // Mientras se graba la voz elegida, la pregunta la dice el aparato.
+      } else if (!q.voz && 'speechSynthesis' in window) {
+        // Sin voz en el servidor, la pregunta la dice el aparato.
         const u = new SpeechSynthesisUtterance(q.texto);
         u.lang = 'es-MX';
         u.onend = u.onerror = () => ok();
