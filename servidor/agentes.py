@@ -323,9 +323,10 @@ def preparar(leer_doc, paso, de: str, escrito: str, audio: bytes | None) -> dict
         return {"texto": texto, "contexto": frase, "alerta": True, "motivo_alerta": motivo, "voz": None, "detenido": True,
                 "recuerdo": "", "objeto": ""}
 
-    grabado = voz.decir(frase)
+    grabado, motor = voz.decir_con(frase)
     if grabado:
-        paso("Voz", "hecho", "Grabó el contexto en voz.")
+        paso("Voz", "hecho", "Grabó el contexto con la voz elegida." if motor == "elegida"
+             else "Grabó el contexto con la voz de respaldo." if voz.URL_REMOTA else "Grabó el contexto en voz.")
     else:
         paso("Voz", "aviso", "No pudo grabar la voz. La pantalla usará la voz del aparato; el texto va escrito.")
 
