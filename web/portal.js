@@ -672,9 +672,11 @@
     const ultima = ent.historial.at(-1);
     const recien = !ultima || ultima.saltada || verHistorial ? ''
       : corrige === ultima.pregunta.id ? `<div class="charla__recien"><p class="mc-mini">${esc(ultima.pregunta.texto)}</p>${editor(ultima)}</div>`
-      : `<div class="charla__recien"><p class="mc-mini">Anoté tu respuesta anterior</p><p>«${esc(ultima.respuesta)}»</p>${ultima.anotado.map((x) => `<p class="charla__anotado">${ico('listo')}${esc(x)}</p>`).join('')
-          }${ultima.pasos.filter((x) => /corrigió/i.test(x)).map((x) => `<p class="mc-mini">${esc(x)}</p>`).join('')
-          }<button class="charla__corregir" data-accion="entrevista-corregir" data-id="${esc(ultima.pregunta.id)}" data-aqui="1">¿Se entendió mal? Corregir</button></div>`;
+      : '';
+    // Lo anterior ya no se encima con la pregunta nueva: queda en un renglón
+    // al pie, y se abre sólo si alguien quiere revisarlo o corregirlo.
+    const anterior = !ultima || ultima.saltada || verHistorial || corrige || fase === 'anotando' ? ''
+      : `<button class="charla__anterior" data-accion="entrevista-corregir" data-id="${esc(ultima.pregunta.id)}" data-aqui="1">${ico('listo')}<span>Anoté tu respuesta anterior · <u>Revisar</u></span></button>`;
     const estado = fase === 'anotando' ? 'Anotando tu respuesta…' : fase === 'pregunta' ? (q ? 'Te pregunto' : '') : oyendo ? 'Te escucho. Tómate tu tiempo: al terminar, toca «Ya terminé».' : '';
     return `<div class="charla ${fase || oyendo ? 'es-viva' : ''}">
       <header class="charla__barra">
@@ -705,6 +707,7 @@
             </form>
           </details>` : ''}
         ${q && fase !== 'anotando' ? '<button class="charla__enlace" data-accion="entrevista-saltar">Saltar esta pregunta</button>' : ''}
+        ${anterior}
       </section>
       ${verHistorial ? `<section class="charla__historial" id="charla-historial" aria-label="Respuestas anteriores">
           <div class="mc-fila" style="justify-content:space-between"><h2 class="mc-t-medio">Respuestas anteriores</h2><button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="entrevista-historial">Cerrar</button></div>

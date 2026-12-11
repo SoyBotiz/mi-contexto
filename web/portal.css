@@ -237,3 +237,8 @@ form.charla__respuesta { width: 90%; }
   .cifras .mc-tarjeta { padding: var(--mc-3); }
   .cifras .mc-dato__que { font-size: var(--mc-t-mini); }
 }
+
+/* Entrevista: lo ya anotado queda al pie, en un renglón, lejos de la pregunta nueva */
+.charla__anterior { display: inline-flex; align-items: center; gap: var(--mc-2); min-height: 44px; margin-top: var(--mc-4); padding: 0 var(--mc-4); border: 0; border-radius: var(--mc-r-pildora); background: color-mix(in srgb, var(--mc-papel) 10%, transparent); color: color-mix(in srgb, var(--mc-papel) 78%, transparent); font: inherit; font-size: var(--mc-t-chico); font-weight: 700; cursor: pointer; }
+.charla__anterior svg { width: 18px; height: 18px; flex: none; color: color-mix(in srgb, var(--mc-ok) 45%, var(--mc-papel)); }
+.charla__escribir summary { justify-content: center; }
