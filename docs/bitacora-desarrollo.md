@@ -108,3 +108,12 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Pantalla de la persona.** Si el contexto presenta a alguien («Leo es tu nieto»), se ve su retrato con «Leo, tu nieto» debajo de quien manda el mensaje. El mensaje guarda a quién presentó el agente Contexto (`mencion`) y la pantalla recibe sólo nombre, lazo y retrato.
 - Nunca sale alguien marcado «no se menciona», ni cuando la familia corrige el contexto y deja de nombrarlo.
 - 72 pruebas. Probado en navegador a 375, 600 y 1280 px, sin desborde.
+
+## Paso 55 · Deska ordena una carpeta de fotos (11 de diciembre)
+
+- **Para qué.** Armar el expediente es lo más pesado para la familia. Ahora un agente de Deska recorre una carpeta de fotos y la familia sólo contesta quién o qué sale.
+- **Panel `mi-contexto-memoria` 0.3.0.** Acción nueva `proponer_foto`: el agente pasa la foto, dice qué se ve (sin nombres) y a qué hecho del expediente se parece. El panel pregunta a la familia «¿Es Rosa?», «¿Es del recuerdo "El gato Clementino"?» o «¿Quién o qué sale aquí?». El agente nunca pone nombres.
+- **Lo que no se menciona.** Una foto descrita con algo vetado se rechaza con regla fija; un recuerdo nuevo que toca algo vetado no pasa.
+- **Portal.** Expediente → Recuerdos → «Traer fotos» recibe el archivo que guarda el panel y pone cada foto en su persona o su recuerdo; lo que no coincide se queda fuera y se dice. Nada entra solo: un panel con MCP no tiene red.
+- **Probado.** Deska 2.10.0 acepta el panel 0.3.0. El recorrido completo (cuatro fotos, respuestas, archivo, portal a 375 y 1280 px) se probó con un doble del SDK de Deska, no con un agente real: en esta computadora Hermes no arranca y el agente de Deska no tiene sesión.
+
