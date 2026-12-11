@@ -30,7 +30,7 @@ Cómo se cumple:
   6. La persona abre su pantalla con un QR, oye el contexto y el mensaje, ve la foto del recuerdo y responde con su voz.
   7. La familia oye la respuesta y ve los hechos en la bitácora.
 - Cuentas reales: contraseña cifrada, recuperación por correo, sesiones que caducan.
-- 59 pruebas automáticas del servidor (`pruebas/test_servidor.py`).
+- 60 pruebas automáticas del servidor (`pruebas/test_servidor.py`).
 - Cada pieza tiene respaldo: si falta el modelo, la tarjeta gráfica o la voz, el mensaje sale igual y la pantalla lo dice.
 
 Dónde verlo: `servidor/app.py`, `pruebas/`, y el sitio.

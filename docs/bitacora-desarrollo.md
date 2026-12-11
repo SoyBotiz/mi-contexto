@@ -40,6 +40,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 33 | Una sola voz en la entrevista | Se espera la pregunta grabada; ya no se mezcla con la voz del aparato ni con la de respaldo | — |
 | 34 | Banco de preguntas | 24 preguntas que sirven para casi cualquier persona, de cinco en cinco; con familia y sin recuerdos se empieza por los recuerdos | 59 pruebas |
 | 35 | Entrevista con círculo vivo | Círculo central con el espectro de la voz que suena, subtítulo de lo que se dice, botón de historial y despedida con voz grabada una sola vez | — |
+| 36 | Memoria no redacta | Contesta con los hechos tal cual los escribió la familia; el modelo sólo elige cuáles | «tenía un conejo» ya no se vuelve «tiene» |
+| 37 | Seguimiento en la entrevista | Si la respuesta habla en pasado de algo querido, se pregunta qué pasó y si conviene mencionarlo | 60 pruebas |
+| 38 | Cuidados | Círculo con espectro, busca sola al callar, respuesta grande con sello y fuente | Sin desborde |
 | 32 | Guion del video | `docs/guion-video.md`, con el formato del video de referencia | — |
 
 ## Tropiezos y cómo se resolvieron
