@@ -232,6 +232,7 @@
   const pasosEnviar = (n) => `<div class="enviar__pasos"><ol class="mc-pasos" aria-label="Paso ${n} de 3">${[1, 2, 3].map((i) => `<li ${i === n ? 'aria-current="step"' : ''} class="${i < n ? 'es-hecho' : ''}">${i}</li>`).join('')}</ol></div>`;
 
   let nota = null; // { blob, seg } cuando ya hay una nota grabada
+  let sonando = null; // lo que suena en la revisión, para poder callarlo
   vistas.enviar = () => {
     if (borrador?.paso === 2) return vistaPreparando();
     if (borrador?.paso === 3) return borrador.estado === 'detenido' ? vistaDetenido() : vistaRevisar();
@@ -282,6 +283,7 @@
     return `<div class="enviar">${pasosEnviar(3)}
       <form class="mc-tarjeta mc-tarjeta--alta mc-pila" data-form="confirmar">
         <h1 class="mc-subtitulo">Así lo oirá ${esc(E.persona.nombre)}</h1>
+        ${borrador.voz ? `<button type="button" class="mc-boton mc-boton--suave" data-accion="oir-todo">${ico('oir')}Oír cómo suena</button>` : ''}
         ${borrador.alerta ? `<div class="mc-aviso" style="background:var(--mc-veto-fondo);color:var(--mc-veto);box-shadow:none">${ico('escudo')}<span>${esc(borrador.motivo_alerta || 'Revisa el mensaje antes de enviarlo.')}</span></div>` : ''}
         <div class="mc-campo">
           <label for="ctx">Primero</label>
@@ -801,6 +803,27 @@
       catch { aviso('No se pudo copiar aquí. Usa el código QR.'); }
     },
     salir: async () => { await api.salir(); location.replace('entrar.html'); },
+    // En la revisión: primero el contexto con la voz generada, luego la nota.
+    'oir-todo': async () => {
+      if ($('#ctx') && $('#ctx').value.trim() !== borrador.contexto) { aviso('Cambiaste el contexto. La voz se graba de nuevo al enviar.'); return; }
+      sonando?.pause();
+      const id = borrador.id;
+      for (const parte of [`c-${id}`, ...(borrador.audio ? [id] : [])]) {
+        const blob = await api.audio(parte, parte === id ? '' : borrador.contexto);
+        if (!borrador || borrador.id !== id) return;
+        if (!blob) { aviso('No se pudo reproducir el audio.'); return; }
+        const url = URL.createObjectURL(blob);
+        sonando = new Audio(url);
+        const termino = await new Promise((ok) => {
+          sonando.onended = () => ok(true);
+          sonando.onpause = () => ok(sonando.ended);
+          sonando.onerror = () => ok(false);
+          sonando.play().catch(() => ok(false));
+        });
+        URL.revokeObjectURL(url);
+        if (!termino) return;
+      }
+    },
     'oir-audio': async (b) => {
       const blob = await api.audio(b.dataset.id, String(Date.now()));
       if (!blob) { aviso('Ese audio no está guardado.'); return; }
@@ -992,6 +1015,7 @@
     if (!E) return;
     soltarMicrofono();
     if (ruta().nombre !== 'enviar') nota = null;
+    sonando?.pause();
     if (ruta().nombre !== 'entrevista') ent = null;
     if (ruta().nombre !== 'enviar' && borrador) {
       // Salió a medio preparar: el borrador no se queda guardado.
