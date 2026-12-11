@@ -1004,10 +1004,34 @@ def estado_de_entrevista(fid: str) -> dict:
                   "anotado": [x["texto"] for x in h.get("anotado", [])], "pasos": h.get("pasos", [])}
                  for h in e.get("historial", [])]
     cola = entrevista.pendientes(doc)
+    fotos = fotos_por_pedir(doc)
     # «faltan» cuenta lo básico; lo de repaso no se acaba, se retoma cuando se quiera.
     cierre = {"texto": entrevista.CIERRE} | ({"voz": voz_de_pregunta(entrevista.CIERRE)} if voz.disponible() else {})
     return {"pregunta": q, "faltan": sum(1 for x in cola if not x.get("extra")), "hechas": hechas_de(doc), "historial": historial,
-            "cierre": cierre}
+            "cierre": cierre, "foto": fotos[0] if fotos else None, "fotos_de_la_respuesta": [x["id"] for x in fotos]}
+
+
+def fotos_por_pedir(doc: dict) -> list[dict]:
+    """De lo que anotó la última respuesta, las personas y recuerdos que aún no
+    tienen foto: la entrevista la pide ahí mismo, con la cámara del aparato.
+    A quien no se menciona no se le pide foto, y lo que la familia dejó para
+    después no se vuelve a pedir."""
+    e = doc.get("entrevista", {})
+    ultima = (e.get("historial") or [{}])[-1]
+    despues = set(e.get("sin_foto", []))
+    salida = []
+    for x in ultima.get("anotado", []):
+        if x.get("tipo") == "familiar":
+            f = next((y for y in doc["familia"] if y["id"] == x.get("id")), None)
+            if f and not f.get("foto") and not f.get("vetado") and f["id"] not in despues:
+                salida.append({"tipo": "familiar", "id": f["id"], "titulo": f["nombre"]})
+        elif x.get("tipo") == "recuerdo":
+            r = next((y for y in doc.get("anecdotas", []) if y["id"] == x.get("id")), None)
+            if r and not r.get("foto") and r["id"] not in despues:
+                # Un título de plantilla («Su comida favorita») no dice de qué es la foto.
+                de_plantilla = r["titulo"] in entrevista.TITULOS.values() or any(r["titulo"] == b[1] for b in entrevista.BANCO)
+                salida.append({"tipo": "recuerdo", "id": r["id"], "titulo": "" if de_plantilla else r["titulo"]})
+    return salida
 
 
 @app.get("/api/entrevista")
@@ -1087,6 +1111,30 @@ async def responder_entrevista(pregunta: str = Form(...), texto: str = Form(""),
         return d
 
     asegurar_llaves(fid, A.cambiar(fid, aplicar))
+    return {**estado_de_entrevista(fid), "estado": vista(fid, s)}
+
+
+@app.post("/api/entrevista/foto")
+def foto_en_entrevista(datos: dict = Body(...), s: dict = Depends(solo("admin"))):
+    """Guarda la foto que la entrevista acaba de pedir, o anota que se deja
+    para después. Sólo vale para lo que anotó la última respuesta."""
+    fid = s["familia"]
+    imagen = saneo.foto(datos["foto"]) if datos.get("foto") else None
+    ids = [str(x)[:40] for x in (datos.get("ids") if isinstance(datos.get("ids"), list) else [datos.get("id")])][:20]
+
+    def aplicar(doc):
+        pedidas = {x["id"]: x for x in fotos_por_pedir(doc)}
+        e = doc.setdefault("entrevista", {})
+        for i in ids:
+            if i not in pedidas:
+                continue
+            if imagen:
+                lista = doc["familia"] if pedidas[i]["tipo"] == "familiar" else doc["anecdotas"]
+                next(y for y in lista if y["id"] == i)["foto"] = imagen
+            else:
+                e["sin_foto"] = (e.get("sin_foto", []) + [i])[-200:]
+
+    A.cambiar(fid, aplicar)
     return {**estado_de_entrevista(fid), "estado": vista(fid, s)}
 
 
