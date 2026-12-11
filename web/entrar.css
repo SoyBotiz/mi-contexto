@@ -85,3 +85,6 @@
 .foto input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 /* Junto a la contraseña, donde se busca cuando se olvida. */
 .entrada__olvide { align-self: flex-end; margin-top: calc(-1 * var(--mc-2)); font-size: var(--mc-t-chico); font-weight: 800; color: var(--mc-coral-700); }
+
+/* Enlaces que se atinan con el dedo */
+.entrada__liga { min-height: 44px; display: inline-flex; align-items: center; }

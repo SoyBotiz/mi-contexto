@@ -104,7 +104,7 @@ a.mc-persona:hover { transform: translateY(-2px); box-shadow: var(--mc-sombra-2)
 .datos-chip { display: flex; flex-wrap: wrap; gap: var(--mc-2); }
 .anecdota + .anecdota { border-top: 1.5px solid var(--mc-linea); padding-top: var(--mc-4); margin-top: var(--mc-4); }
 .icono-boton {
-  display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none;
+  display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none;
   border: 0; border-radius: 50%; color: var(--mc-tinta-3); background: transparent; cursor: pointer;
 }
 .icono-boton:hover { color: var(--mc-coral-700); background: var(--mc-coral-50); }
@@ -225,3 +225,15 @@ form.charla__respuesta { width: 90%; }
 .acerca { display: flex; align-items: center; gap: var(--mc-4); }
 .acerca__logo { margin: 0; }
 .acerca a { color: inherit; font-weight: 800; }
+
+/* Toques cómodos y cifras compactas */
+#vista summary { min-height: 44px; display: flex; align-items: center; gap: var(--mc-2); cursor: pointer; }
+#vista summary::before { content: '▸'; }
+#vista details[open] > summary::before { content: '▾'; }
+#vista summary::-webkit-details-marker { display: none; }
+.entrada-salir { min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 640px) {
+  .cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mc-2); }
+  .cifras .mc-tarjeta { padding: var(--mc-3); }
+  .cifras .mc-dato__que { font-size: var(--mc-t-mini); }
+}

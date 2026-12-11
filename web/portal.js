@@ -53,7 +53,7 @@
   const ESTADOS = {
     respondio: ['', 'Respondió'],
     escuchado: ['mc-chip--ok', 'Escuchado'],
-    pendiente: ['mc-chip--pide', 'Sin escuchar'],
+    pendiente: ['mc-chip--espera', 'Sin escuchar'],
   };
   const chipEstado = (m) => `<span class="mc-chip ${ESTADOS[m.estado][0]}">${ESTADOS[m.estado][1]}</span>`;
   const deHoy = () => E.mensajes.filter((m) => mismoDia(new Date(m.cuando), new Date()));
@@ -892,7 +892,7 @@
         <button class="mc-boton" data-accion="copiar-resumen">${ico('copiar')}Copiar para el médico</button>
       </header>
 
-      <div class="mc-rejilla">
+      <div class="mc-rejilla cifras">
         <div class="mc-tarjeta"><div class="mc-dato__numero">${s.enviados}</div><div class="mc-dato__que">mensajes recibidos</div></div>
         <div class="mc-tarjeta"><div class="mc-dato__numero">${s.oidos}</div><div class="mc-dato__que">mensajes escuchados</div></div>
         <div class="mc-tarjeta mc-tarjeta--coral"><div class="mc-dato__numero">${s.respondidos}</div><div class="mc-dato__que mc-texto-2">respuestas con su voz${s.franja ? `, más ${s.franja}` : ''}</div></div>
@@ -1308,7 +1308,7 @@
     $('#menu').innerHTML = MENU.map(([n, i, t]) => `<a href="#/${n}" ${actual(n)}>${ico(i)}${t}${n === 'inicio' && sinOir ? `<span class="mc-chip mc-chip--pide">${sinOir}</span>` : ''}</a>`).join('')
       + `<a class="mc-boton" href="#/enviar" style="margin-top:var(--mc-4);color:#fff">${ico('mic')}Enviar un mensaje</a>`;
 
-    const enlace = ([n, i, t]) => `<a href="#/${n}" ${actual(n)} aria-label="${t}">${ico(i)}</a>`;
+    const enlace = ([n, i, t]) => `<a href="#/${n}" ${actual(n)}>${ico(i)}<span>${t}</span></a>`;
     const mitad = Math.ceil(MENU.length / 2);
     $('#abajo').innerHTML = `${MENU.slice(0, mitad).map(enlace).join('')}<a class="mc-redondo" href="#/enviar" aria-label="Enviar un mensaje" style="color:#fff;background:var(--mc-coral-600);width:56px;height:56px">${ico('mic')}</a>${MENU.slice(mitad).map(enlace).join('')}`;
 
