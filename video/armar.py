@@ -62,12 +62,12 @@ x["cam"] = [[0, 1, 0.5], [1.2, 1, 0.5], [2.4, 1.22, 0.42], [x["dur"] - 4.5, 1.22
 n5 = d["n05"]
 x = toma("enviar", [
     (d["mic-nota"] + 0.6, "mic-nota", [ev["graba"] + 0.75, ev["graba"] + 1.35 + d["mic-nota"], 1], 1),
-    (n5 * 0.55 + 0.3, "n05", (ev["prepara"] - 0.4, ev["asi-lo-oira"] - 0.3), 0),
-    (n5 * 0.45 + 1.6, None, (ev["asi-lo-oira"] - 0.3, ev["enviado"] + 2.0), 0)],
+    (n5 + 0.3, "n05", (ev["prepara"] - 0.4, ev["asi-lo-oira"] - 0.3), 0),
+    # Con el contexto ya en pantalla se explica de dónde sale.
+    (d["n05b"] + 1.2, "n05b", (ev["asi-lo-oira"] - 0.3, ev["enviado"] + 2.0), 0)],
     clip="enviar", lado="izq", cap=["02 · CUATRO AGENTES", "Preparan cada mensaje", ""])
 t5 = d["mic-nota"] + 0.6 + 0.25
 x["chips"] = [[round(t5 + n5 * 0.30, 2), 0, "transcribe"], [round(t5 + n5 * 0.47, 2), 0, "elige el dato"], [round(t5 + n5 * 0.66, 2), 0, "revisa"], [round(t5 + n5 * 0.84, 2), round(t5 + n5 + 0.4, 2), "lo dice"]]
-x["subs"][1][1] = round(t5 + n5, 2)
 x["cam"] = [[0, 1, 0.5], [t5, 1, 0.5], [t5 + 1.2, 1.25, 0.38], [99, 1.25, 0.38]]
 D6 = d["n06"] + 3.2
 toma("detenido", [(D6 * 0.3, "n06", (de["escrito"] - 2.6, de["prepara"]), 0), (D6 * 0.7, None, (de["prepara"], de["fin"] - 1.0), 0)],
@@ -83,6 +83,13 @@ toma("ia", [(D9, "n09", (ia["dialogo"] - 2.4, ia["llave"] + 3.2), 0)], clip="ia"
 toma("agentes", [(d["n10"] + 2.6, "n10", None, 0)], tipo="agentes", cambio=0.3)
 toma("final", [(3.0, None, None, 0)], tipo="titulo", sub="Mensajes de la familia, cada uno con su contexto.", pie="micontexto.frontera42.com")
 toma("cierre", [(3.0, None, None, 0)], tipo="video", clip="cierre")
+
+# La cámara se acerca más de lo que pide cada toma: la pantalla tiene que leerse,
+# para que se vea que es el producto funcionando y no un dibujo.
+ACERCA = 1.8
+for e in escenas:
+    if e.get("cam"):
+        e["cam"] = [[c0, round(1 + (z - 1) * ACERCA, 3), fy] for c0, z, fy in e["cam"]]
 
 ts = "// generado por armar.py: no se edita a mano\nexport type Escena = { id: string; dur: number; tipo?: string; clip?: string; ancho?: number; lado?: string; cap?: string[]; cam?: number[][]; chips?: (number | string)[][]; tramos?: number[][]; subs?: (number | string)[][]; cambio?: number; sub?: string; grande?: string; pie?: string };\nexport const ESCENAS: Escena[] = " + json.dumps(escenas, ensure_ascii=False, indent=1) + ";\n"
 (D / "remotion" / "mcTiempos.ts").write_text(ts)

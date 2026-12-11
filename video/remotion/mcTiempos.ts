@@ -24,13 +24,13 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "paraquien",
-  "dur": 6.68,
+  "dur": 6.36,
   "tipo": "titulo",
   "sub": "Para esa persona y para su familia.",
   "subs": [
    [
     0.1,
-    6.63,
+    6.31,
     "Mi Contexto es para esa persona y para su familia. Cada mensaje llega con su contexto: quién lo manda y un dato que la ubica.",
     0
    ]
@@ -61,7 +61,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "oir",
-  "dur": 8.54,
+  "dur": 8.2,
   "clip": "persona",
   "ancho": 600,
   "cap": [
@@ -72,42 +72,42 @@ export const ESCENAS: Escena[] = [
   "cam": [
    [
     0,
-    1,
+    1.0,
     0.5
    ],
    [
     0.6,
-    1.25,
+    1.45,
     0.42
    ],
    [
     99,
-    1.25,
+    1.45,
     0.42
    ]
   ],
   "tramos": [
    [
     51.63,
-    57.070375000000006,
+    56.728208,
     1
    ],
    [
-    57.070375000000006,
-    60.17037500000001,
+    56.728208,
+    59.828208000000004,
     1
    ]
   ],
   "subs": [
    [
     0.1,
-    5.39,
+    5.05,
     "«Este mensaje te lo manda Rosa, tu hija. Rosa vive en Francia.»",
     1
    ],
    [
-    5.54,
-    8.49,
+    5.2,
+    8.15,
     "Ahora, antes de cada mensaje, oye quién le habla.",
     0
    ]
@@ -115,14 +115,14 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "titulo",
-  "dur": 4.48,
+  "dur": 5.12,
   "tipo": "titulo",
   "grande": "No es una maqueta",
   "sub": "Ya funciona: una app para ella, un sitio para la familia.",
   "subs": [
    [
     0.1,
-    4.43,
+    5.07,
     "No es una maqueta. Ya funciona: una app para ella y un sitio para la familia.",
     0
    ]
@@ -194,39 +194,39 @@ export const ESCENAS: Escena[] = [
   "cam": [
    [
     0,
-    1,
+    1.0,
     0.5
    ],
    [
     1.2,
-    1,
+    1.0,
     0.5
    ],
    [
     2.4,
-    1.22,
+    1.396,
     0.42
    ],
    [
     13.850000000000001,
-    1.22,
+    1.396,
     0.42
    ],
    [
     14.950000000000001,
-    1.3,
+    1.54,
     0.62
    ],
    [
     99,
-    1.3,
+    1.54,
     0.62
    ]
   ]
  },
  {
   "id": "enviar",
-  "dur": 11.86,
+  "dur": 18.02,
   "clip": "enviar",
   "lado": "izq",
   "cap": [
@@ -243,12 +243,12 @@ export const ESCENAS: Escena[] = [
    [
     11.2,
     49.9,
-    10.249
+    5.513
    ],
    [
     49.9,
     60.83,
-    2.459
+    1.485
    ]
   ],
   "subs": [
@@ -260,52 +260,58 @@ export const ESCENAS: Escena[] = [
    ],
    [
     3.74,
-    10.21,
+    10.61,
     "Grabas tu nota como siempre. Cuatro agentes la transcriben, eligen el dato que hace falta, revisan que no lastime y lo graban en voz.",
+    0
+   ],
+   [
+    10.76,
+    17.97,
+    "El contexto no se inventa. Los agentes leen tu mensaje y eligen, del expediente que dictó la familia, el dato que lo explica.",
     0
    ]
   ],
   "chips": [
    [
-    5.79,
+    5.91,
     0,
     "transcribe"
    ],
    [
-    6.86,
+    7.05,
     0,
     "elige el dato"
    ],
    [
-    8.06,
+    8.33,
     0,
     "revisa"
    ],
    [
-    9.2,
-    10.61,
+    9.54,
+    11.01,
     "lo dice"
    ]
   ],
   "cam": [
    [
     0,
-    1,
+    1.0,
     0.5
    ],
    [
     3.8904170000000002,
-    1,
+    1.0,
     0.5
    ],
    [
     5.090417,
-    1.25,
+    1.45,
     0.38
    ],
    [
     99,
-    1.25,
+    1.45,
     0.38
    ]
   ]
@@ -323,22 +329,22 @@ export const ESCENAS: Escena[] = [
   "cam": [
    [
     0,
-    1,
+    1.0,
     0.5
    ],
    [
     0.9,
-    1,
+    1.0,
     0.5
    ],
    [
     2.0,
-    1.3,
+    1.54,
     0.32
    ],
    [
     5.7,
-    1.3,
+    1.54,
     0.32
    ]
   ],
@@ -365,7 +371,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "foto",
-  "dur": 9.84,
+  "dur": 9.76,
   "clip": "persona-foto",
   "ancho": 600,
   "lado": "izq",
@@ -377,22 +383,22 @@ export const ESCENAS: Escena[] = [
   "cam": [
    [
     0,
-    1,
+    1.0,
     0.5
    ],
    [
     3.76,
-    1,
+    1.0,
     0.5
    ],
    [
     4.859999999999999,
-    1.22,
+    1.396,
     0.45
    ],
    [
     99,
-    1.22,
+    1.396,
     0.45
    ]
   ],
@@ -405,7 +411,7 @@ export const ESCENAS: Escena[] = [
    [
     34.66,
     47.66,
-    2.372
+    2.41
    ]
   ],
   "subs": [
@@ -417,7 +423,7 @@ export const ESCENAS: Escena[] = [
    ],
    [
     4.46,
-    9.79,
+    9.71,
     "«Este mensaje te lo manda Ana, tu hija. Ana vive en Guadalajara.»",
     1
    ]
@@ -425,7 +431,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "cuidado",
-  "dur": 9.63,
+  "dur": 10.03,
   "clip": "cuidado",
   "lado": "der",
   "cap": [
@@ -436,22 +442,22 @@ export const ESCENAS: Escena[] = [
   "cam": [
    [
     0,
-    1,
+    1.0,
     0.3
    ],
    [
     1.908375,
-    1,
+    1.0,
     0.3
    ],
    [
     3.208375,
-    1.25,
+    1.45,
     0.5
    ],
    [
     99,
-    1.25,
+    1.45,
     0.5
    ]
   ],
@@ -464,7 +470,7 @@ export const ESCENAS: Escena[] = [
    [
     10.53,
     16.33,
-    0.751
+    0.714
    ]
   ],
   "subs": [
@@ -476,7 +482,7 @@ export const ESCENAS: Escena[] = [
    ],
    [
     2.01,
-    9.58,
+    9.98,
     "Si alguien más la cuida en casa, puede preguntar en voz alta. Recibe solo lo que la familia escribió.",
     0
    ]
@@ -484,7 +490,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "ia",
-  "dur": 7.16,
+  "dur": 8.28,
   "clip": "ia",
   "lado": "izq",
   "cap": [
@@ -495,22 +501,22 @@ export const ESCENAS: Escena[] = [
   "cam": [
    [
     0,
-    1,
+    1.0,
     0.5
    ],
    [
     0.9,
-    1,
+    1.0,
     0.5
    ],
    [
     2.0,
-    1.2,
+    1.36,
     0.6
    ],
    [
-    6.46,
-    1.2,
+    7.579999999999999,
+    1.36,
     0.6
    ]
   ],
@@ -518,14 +524,14 @@ export const ESCENAS: Escena[] = [
    [
     3.47,
     10.61,
-    0.997
+    0.862
    ]
   ],
   "subs": [
    [
     0.1,
-    7.11,
-    "El expediente es de la familia. Otras inteligencias artificiales pueden leerlo, con su permiso.",
+    8.23,
+    "El expediente es de la familia. Otras inteligencias artificiales pueden leerlo con su permiso, por un conector MCP.",
     0
    ]
   ]
