@@ -37,3 +37,5 @@ Lo que falta, anotado el 11 de diciembre de 2026 después de la pasada de copy. 
 - La pregunta de la foto va escrita, no dicha en voz: decidir si se graba.
 - Volver a abrir los dos paneles (0.2.1) dentro de Deska después de la pasada de copy.
 - Entender qué hay en una foto (hoy se une al mensaje por el recuerdo del que habla). Haría falta un modelo que vea imágenes.
+- Video: el texto de `n09` ya menciona el conector MCP, pero su audio es el anterior; se regraba con todo lo demás al final. En esa regrabación caben más términos técnicos donde ayuden (MCP, agentes, transcripción).
+- Antes de armar el video final, pasar todas las voces por `video/calificar.py` y regrabar las que marque.
