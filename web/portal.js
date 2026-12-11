@@ -627,6 +627,9 @@
   }
   async function conversar() {
     const q = ent?.pregunta;
+    // Antes de seguir se pide la foto de lo recién anotado; la plática se
+    // reanuda sola cuando la foto llega o se deja para después.
+    if (ent?.foto && !corrige) { fase = ''; pintar(); return; }
     if (!q && !corrige && ent?.cierre) {
       // Se acabaron las preguntas: se despide con la misma voz.
       fase = 'pregunta';
@@ -652,6 +655,28 @@
     if (!orbeVivo) { orbeVivo = true; requestAnimationFrame(animarOrbe); }
     const q = ent.pregunta;
     const oyendo = grabando === 'entrevista';
+    const pf = !corrige && !verHistorial && !oyendo ? ent.foto : null;
+    if (pf) {
+      // La foto se pide en caliente, cuando se acaba de hablar de esa persona
+      // o de ese recuerdo: la cámara del teléfono se abre con un toque.
+      const mia = pf.tipo === 'familiar' && pf.id === E.yo;
+      const pregunta = mia ? '¿Te tomas una foto ahora?' : pf.tipo === 'familiar' ? `¿Tienes una foto de ${pf.titulo}?` : pf.titulo ? `¿Tienes una foto de «${pf.titulo}»?` : '¿Tienes una foto de lo que me acabas de contar?';
+      const nota = fase === 'anotando' ? 'Guardando la foto…'
+        : pf.tipo === 'recuerdo' ? `${E.persona.nombre} la verá junto al mensaje que hable de esto.` : 'Puedes tomarla ahora o elegir una que ya tengas.';
+      return `<div class="charla">
+        <header class="charla__barra"><span></span><p class="mc-rotulo">Foto</p>
+          <a class="charla__icono" href="#/expediente" data-accion="entrevista-salir" aria-label="Salir de la entrevista" title="Salir">${ico('quitar')}</a></header>
+        <section class="charla__centro">
+          <h1 class="charla__subtitulo charla__subtitulo--suelto">${esc(pregunta)}</h1>
+          <p class="charla__estado" role="status">${esc(nota)}</p>
+          ${fase === 'anotando' ? '' : `<div class="charla__botones">
+            <label class="mc-boton mc-boton--grande charla__archivo">${ico('camara')}Tomar foto<input type="file" accept="image/*" capture="${mia ? 'user' : 'environment'}" data-accion-cambio="entrevista-foto"></label>
+            <label class="mc-boton mc-boton--grande mc-boton--suave charla__archivo">${ico('fotos')}Elegir una<input type="file" accept="image/*" data-accion-cambio="entrevista-foto"></label>
+          </div>
+          <button class="charla__enlace charla__tenue" data-accion="entrevista-sin-foto">Ahora no</button>`}
+        </section>
+      </div>`;
+    }
     const editor = (h) => `<form class="mc-pila charla__editor" data-form="entrevista-corregir">
         <input type="hidden" name="pregunta" value="${esc(h.pregunta.id)}">
         <div class="mc-campo"><label for="c-texto" class="mc-oculto">Tu respuesta</label><textarea id="c-texto" name="texto" rows="3" required>${esc(h.respuesta)}</textarea></div>
@@ -1035,6 +1060,17 @@
       datos.append('audio', blob, 'respuesta');
       responderEntrevista(datos);
     },
+    'entrevista-foto': async (entrada) => {
+      const pf = ent?.foto, archivo = entrada.files[0];
+      if (!pf || !archivo) return;
+      // El retrato va cuadrado y chico; la foto de un recuerdo, entera.
+      const foto = pf.tipo === 'familiar' ? await achicarFoto(archivo) : await reducirFoto(archivo);
+      if (!foto) return;
+      fase = 'anotando';
+      pintar();
+      entrevistar('POST', 'entrevista/foto', { id: pf.id, foto });
+    },
+    'entrevista-sin-foto': () => entrevistar('POST', 'entrevista/foto', { ids: ent.fotos_de_la_respuesta }),
     'entrevista-saltar': () => { callarPregunta(); soltarMicrofono(); entrevistar('POST', 'entrevista/saltar', { pregunta: ent.pregunta.id }); },
     'pregunta-grabar': async () => {
       audioCtx();
@@ -1260,6 +1296,24 @@
       lienzo.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 320, 320);
       return lienzo.toDataURL('image/jpeg', 0.82);
     } catch { aviso('No se pudo leer esa foto.'); return null; }
+  }
+
+  // La foto de un recuerdo se guarda entera, reducida hasta que quepa.
+  async function reducirFoto(archivo) {
+    try {
+      const img = await createImageBitmap(archivo);
+      for (const [lado, calidad] of [[640, 0.8], [520, 0.72], [400, 0.65]]) {
+        const escala = Math.min(1, lado / Math.max(img.width, img.height));
+        const lienzo = document.createElement('canvas');
+        lienzo.width = Math.round(img.width * escala);
+        lienzo.height = Math.round(img.height * escala);
+        lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+        const salida = lienzo.toDataURL('image/jpeg', calidad);
+        if (salida.length < 190000) return salida;
+      }
+    } catch { /* se avisa abajo */ }
+    aviso('No se pudo leer esa foto. Prueba con otra.');
+    return null;
   }
 
   function cerrarYPintar(texto) {

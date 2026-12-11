@@ -177,6 +177,9 @@ a.mc-persona:hover { transform: translateY(-2px); box-shadow: var(--mc-sombra-2)
 .charla__editor { width: 100%; text-align: left; }
 .charla__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--mc-3); }
 .charla__botones:empty { display: none; }
+.charla__subtitulo--suelto { max-width: 20ch; font-size: var(--mc-t-grande); }
+.charla__archivo { position: relative; cursor: pointer; }
+.charla__archivo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .charla__centro .mc-boton--linea { color: var(--mc-papel); background: transparent; border-color: color-mix(in srgb, var(--mc-papel) 55%, transparent); }
 .charla__escribir { width: 100%; text-align: left; }
 .charla__escribir summary { font-weight: 800; cursor: pointer; text-align: center; }
