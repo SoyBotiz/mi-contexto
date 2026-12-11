@@ -56,6 +56,7 @@ Cuando el contexto presenta a otra persona («Leo es tu nieto»), la pantalla en
 - Si la familia corrige el contexto y ya no nombra a esa persona, su retrato no sale.
 - Va quieto y con texto escrito (reglas 5 y 6). No agrega botones (regla 2).
 - Una sola imagen extra a la vez: si el mensaje trae foto de un recuerdo, va esa.
+- Sale mientras oye el mensaje, con los dos retratos del mismo tamaño. Al responder se quita: en un teléfono chico empujaba los botones fuera de la pantalla, y aquí no se desliza (regla 6).
 
 ## La foto del recuerdo
 
