@@ -150,9 +150,13 @@ def seguimiento_de(doc: dict, qid: str, respuesta: str, propuesto=None) -> str:
     if isinstance(propuesto, dict):
         tipo = propuesto.get("tipo") if propuesto.get("tipo") in SEGUIR else ""
         sujeto = _dicho(propuesto.get("sujeto"), respuesta, 40)
-    if not (tipo and sujeto):
-        m = EN_PASADO.search(respuesta)
-        tipo, sujeto = ("que_paso", m.group(1)) if m else ("", "")
+    # «Tenía un…» pesa más que cualquier otra duda: antes de usar ese
+    # recuerdo hay que saber qué fue de eso y si conviene mencionarlo.
+    m = EN_PASADO.search(respuesta)
+    if m:
+        tipo, sujeto = "que_paso", sujeto or m.group(1)
+    elif not (tipo and sujeto):
+        tipo, sujeto = "", ""
     if not tipo or agentes.revision_fija(doc, sujeto):
         return ""
     return SEGUIR[tipo].format(s=sujeto, p=doc["persona"]["nombre"])
