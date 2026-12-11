@@ -667,47 +667,43 @@
                <button class="charla__corregir" data-accion="entrevista-corregir" data-id="${esc(h.pregunta.id)}">${h.saltada ? 'Contestar' : 'Corregir'}</button>
              </div>`}
       </div>`;
-    // Lo último que se anotó se queda a la vista y se puede corregir ahí mismo,
-    // por si se entendió mal, sin salir de la pregunta que sigue.
+    // Pantalla completa y casi sin texto: la pregunta, un estado de dos palabras
+    // y un botón. Mientras se contesta no hay nada más que leer. La flecha de
+    // arriba regresa a la pregunta anterior para revisarla o corregirla.
     const ultima = ent.historial.at(-1);
-    const recien = !ultima || ultima.saltada || verHistorial ? ''
-      : corrige === ultima.pregunta.id ? `<div class="charla__recien"><p class="mc-mini">${esc(ultima.pregunta.texto)}</p>${editor(ultima)}</div>`
-      : '';
-    // Lo anterior ya no se encima con la pregunta nueva: queda en un renglón
-    // al pie, y se abre sólo si alguien quiere revisarlo o corregirlo.
-    const anterior = !ultima || ultima.saltada || verHistorial || corrige || fase === 'anotando' ? ''
-      : `<button class="charla__anterior" data-accion="entrevista-corregir" data-id="${esc(ultima.pregunta.id)}" data-aqui="1">${ico('listo')}<span>Anoté tu respuesta anterior · <u>Revisar</u></span></button>`;
-    const estado = fase === 'anotando' ? 'Anotando tu respuesta…' : fase === 'pregunta' ? (q ? 'Te pregunto' : '') : oyendo ? 'Te escucho. Tómate tu tiempo: al terminar, toca «Ya terminé».' : '';
+    const volviendo = !!ultima && corrige === ultima.pregunta.id && !verHistorial;
+    const quieta = q && !fase && !oyendo && !corrige;
+    const estado = volviendo ? 'Tu respuesta anterior' : fase === 'anotando' ? 'Anotando…' : oyendo ? 'Te escucho' : '';
     return `<div class="charla ${fase || oyendo ? 'es-viva' : ''}">
       <header class="charla__barra">
-        <a class="charla__enlace" href="#/expediente" data-accion="entrevista-salir">${ico('atras')}Salir</a>
-        <p class="mc-rotulo">${!q ? 'Entrevista' : q.extra ? 'Seguimos con lo que ya sé' : `Faltan ${ent.faltan} ${ent.faltan === 1 ? 'pregunta' : 'preguntas'}`}</p>
-        ${ent.historial.length ? `<button class="charla__enlace" data-accion="entrevista-historial" aria-expanded="${verHistorial}">${ico('libro')}Respuestas (${ent.historial.length})</button>` : '<span></span>'}
+        ${ultima && !volviendo && fase !== 'anotando' ? `<button class="charla__icono" data-accion="entrevista-corregir" data-id="${esc(ultima.pregunta.id)}" data-aqui="1" aria-label="Pregunta anterior" title="Pregunta anterior">${ico('atras')}</button>` : '<span></span>'}
+        <p class="mc-rotulo">${!q ? '' : q.extra ? 'Repaso' : `Faltan ${ent.faltan}`}</p>
+        <a class="charla__icono" href="#/expediente" data-accion="entrevista-salir" aria-label="Salir de la entrevista" title="Salir">${ico('quitar')}</a>
       </header>
       <section class="charla__centro">
         <div class="charla__anillo">
           <canvas class="orbe" id="orbe" data-estado="${fase === 'anotando' ? 'anotando' : ''}" aria-hidden="true"></canvas>
-          <h1 class="charla__subtitulo">${esc(q ? q.texto : ent.cierre?.texto || 'Listo por ahora.')}</h1>
+          <h1 class="charla__subtitulo">${esc(volviendo ? ultima.pregunta.texto : q ? q.texto : ent.cierre?.texto || 'Listo por ahora.')}</h1>
         </div>
         <p class="charla__estado" role="status">${estado}</p>
-        ${fase === 'anotando' ? '' : recien}
-        <div class="charla__botones">
+        ${volviendo ? editor(ultima) : `<div class="charla__botones">
           ${!q ? (fase === 'pregunta' ? '' : `<button class="mc-boton mc-boton--grande" data-accion="entrevista-retomar">${ico('mic')}Pregúntame más</button>`)
-            : fase === 'anotando' ? ''
-            : oyendo ? `<button class="mc-boton mc-boton--grande" data-accion="entrevista-lista">${ico('listo')}Ya terminé</button><button class="mc-boton mc-boton--linea" data-accion="entrevista-pausa">Pausar</button>`
-            : fase === 'pregunta' ? '<button class="mc-boton mc-boton--linea" data-accion="entrevista-pausa">Pausar</button>'
-            : `<button class="mc-boton mc-boton--grande" data-accion="entrevista-platicar">${ico('mic')}${ent.historial.length ? 'Seguir platicando' : 'Empezar a platicar'}</button>`}
-        </div>
-        ${q && !fase && !oyendo && !corrige ? `<p class="mc-mini">Te pregunto en voz alta y te escucho. No hay que tocar nada entre preguntas.</p>
+            : fase === 'anotando' || fase === 'pregunta' ? ''
+            : oyendo ? `<button class="mc-boton mc-boton--grande" data-accion="entrevista-lista">${ico('listo')}Ya terminé</button>`
+            : `<button class="mc-boton mc-boton--grande" data-accion="entrevista-platicar">${ico('mic')}${ent.historial.length ? 'Seguir' : 'Empezar'}</button>`}
+        </div>`}
+        ${q && (oyendo || fase === 'pregunta') ? '<button class="charla__enlace charla__tenue" data-accion="entrevista-pausa">Pausar</button>' : ''}
+        ${quieta ? `<div class="charla__mas">
           <details class="charla__escribir">
-            <summary class="mc-chico">Prefiero escribirla</summary>
+            <summary>Escribir</summary>
             <form class="mc-pila" data-form="entrevista-texto" style="margin-top:var(--mc-3)">
               <div class="mc-campo"><label for="e-texto" class="mc-oculto">Tu respuesta</label><textarea id="e-texto" name="texto" rows="3" required></textarea></div>
               <button class="mc-boton mc-boton--suave">Anotar</button>
             </form>
-          </details>` : ''}
-        ${q && fase !== 'anotando' ? '<button class="charla__enlace" data-accion="entrevista-saltar">Saltar esta pregunta</button>' : ''}
-        ${anterior}
+          </details>
+          <button class="charla__enlace charla__tenue" data-accion="entrevista-saltar">Saltar</button>
+          ${ent.historial.length ? `<button class="charla__enlace charla__tenue" data-accion="entrevista-historial" aria-expanded="${verHistorial}">Respuestas (${ent.historial.length})</button>` : ''}
+        </div>` : ''}
       </section>
       ${verHistorial ? `<section class="charla__historial" id="charla-historial" aria-label="Respuestas anteriores">
           <div class="mc-fila" style="justify-content:space-between"><h2 class="mc-t-medio">Respuestas anteriores</h2><button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="entrevista-historial">Cerrar</button></div>

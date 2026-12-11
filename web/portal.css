@@ -238,7 +238,16 @@ form.charla__respuesta { width: 90%; }
   .cifras .mc-dato__que { font-size: var(--mc-t-mini); }
 }
 
-/* Entrevista: lo ya anotado queda al pie, en un renglón, lejos de la pregunta nueva */
-.charla__anterior { display: inline-flex; align-items: center; gap: var(--mc-2); min-height: 44px; margin-top: var(--mc-4); padding: 0 var(--mc-4); border: 0; border-radius: var(--mc-r-pildora); background: color-mix(in srgb, var(--mc-papel) 10%, transparent); color: color-mix(in srgb, var(--mc-papel) 78%, transparent); font: inherit; font-size: var(--mc-t-chico); font-weight: 700; cursor: pointer; }
-.charla__anterior svg { width: 18px; height: 18px; flex: none; color: color-mix(in srgb, var(--mc-ok) 45%, var(--mc-papel)); }
-.charla__escribir summary { justify-content: center; }
+/* Entrevista a pantalla completa: la pregunta, un estado corto y un botón */
+.charla__icono { display: inline-grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--mc-papel) 10%, transparent); color: var(--mc-papel); cursor: pointer; }
+.charla__icono svg { width: 22px; height: 22px; }
+.charla__barra > .charla__icono:first-child { justify-self: start; }
+.charla__estado { font-size: var(--mc-t-medio); font-weight: 800; }
+.charla__tenue { color: color-mix(in srgb, var(--mc-papel) 62%, transparent); font-weight: 700; }
+.charla__mas { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--mc-2) var(--mc-5); width: 100%; margin-top: var(--mc-3); }
+.charla__mas .charla__escribir { width: auto; }
+.charla__mas .charla__escribir[open] { width: 100%; order: 3; }
+.charla__mas summary { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; list-style: none; font-size: var(--mc-t-chico); font-weight: 700; color: color-mix(in srgb, var(--mc-papel) 62%, transparent); cursor: pointer; }
+.charla__mas summary::before, .charla__mas summary::-webkit-details-marker { content: none !important; display: none; }
+.charla__centro > .charla__editor { max-width: 520px; padding: var(--mc-4); border-radius: var(--mc-r-medio); background: color-mix(in srgb, var(--mc-papel) 10%, transparent); }
+.portal__vista > .charla { max-width: none; margin: 0; }
