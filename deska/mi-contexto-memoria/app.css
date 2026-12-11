@@ -34,3 +34,10 @@ input.codigo { text-transform: uppercase; letter-spacing: 0.3em; text-align: cen
 .contexto { font-weight: 700; }
 .aviso { padding: 10px 12px; border-radius: var(--deska-radius-small, 8px); border: 1px solid var(--veto); color: var(--veto); font-weight: 700; }
 .error { color: var(--coral); font-weight: 700; min-height: 1.3em; }
+.foto { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--deska-border); }
+.foto:first-child { border-top: 0; padding-top: 0; }
+.foto > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
+.foto img, .foto .hueco { width: 96px; height: 96px; border-radius: var(--deska-radius-small, 8px); object-fit: cover; background: var(--deska-border); }
+.foto.lista img { width: 56px; height: 56px; }
+.foto.lista { grid-template-columns: 56px 1fr; }
+select { width: 100%; font: inherit; color: var(--deska-text); background: var(--deska-bg); border: 1px solid var(--deska-border); border-radius: var(--deska-radius-small, 8px); padding: 9px 10px; }

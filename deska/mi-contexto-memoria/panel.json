@@ -2,8 +2,8 @@
   "schema": 1,
   "id": "mi-contexto-memoria",
   "name": "Mi Contexto: Memoria",
-  "version": "0.2.1",
-  "description": "Datos de la familia para tus agentes, con permiso: el expediente y la semana en hechos. Proponen mensajes sin tocar lo que no se menciona.",
+  "version": "0.3.0",
+  "description": "Datos de la familia para tus agentes, con permiso: leen el expediente, proponen mensajes y ordenan fotos. La familia dice quién sale.",
   "author": "Frontera42",
   "icon": "icon.svg",
   "color": "#d6363b",
@@ -24,11 +24,11 @@
     }
   },
   "agent": {
-    "summary": "Guarda el expediente y la bitácora de la semana que la familia trajo. Tus agentes los leen y proponen mensajes.",
+    "summary": "Guarda el expediente que trajo la familia. Tus agentes lo leen, proponen mensajes y traen fotos para que la familia diga quién sale.",
     "actions": [
       {
         "name": "leer_expediente",
-        "description": "Lee los hechos que la familia escribió sobre la persona y la lista de lo que no se le menciona.",
+        "description": "Lee los hechos que la familia escribió sobre la persona (tipo familiar o anecdota para personas y recuerdos) y la lista de lo que no se le menciona.",
         "kind": "read",
         "input": {
           "type": "object"
@@ -50,6 +50,10 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "tipo": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
                   "titulo": {
                     "type": "string",
                     "maxLength": 120
@@ -254,6 +258,33 @@
           "required": [
             "de",
             "texto"
+          ]
+        }
+      },
+      {
+        "name": "proponer_foto",
+        "kind": "write",
+        "description": "Trae una foto de la carpeta de la tarea para que la familia diga quién o qué sale. En se_ve describe sólo lo que se ve, sin nombres. En parece pon el título de un hecho del expediente si se le parece, o nada. Nunca adivines quién es alguien.",
+        "input": {
+          "type": "object",
+          "properties": {
+            "foto": {
+              "type": "string",
+              "format": "deska-image",
+              "maxLength": 400
+            },
+            "se_ve": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "parece": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "foto",
+            "se_ve"
           ]
         }
       }
