@@ -78,8 +78,10 @@ async function entrarEjemplo(p) {
     await p.goto(`${B}/web/#/entrevista`); await p.waitForSelector('[data-accion=entrevista-platicar]'); await espera(1500);
     marca('toca'); await p.click('[data-accion=entrevista-platicar]');
     await p.waitForSelector('[data-accion=entrevista-lista]', { timeout: 45000 }); marca('escucha');
-    await p.waitForSelector('.charla__recien', { timeout: 40000 }); marca('anotado');
+    // Lo anotado se ve en la pregunta que sigue: pide la foto de quien se acaba de nombrar.
+    await p.waitForSelector('[data-accion=entrevista-sin-foto]', { timeout: 40000 }); marca('anotado');
     await espera(3500);
+    await p.click('[data-accion=entrevista-sin-foto]'); await p.waitForSelector('[data-aqui]', { timeout: 20000 }); await espera(1800);
     await p.click('[data-aqui]'); marca('corregir'); await espera(3000);
     await p.click('[data-accion=entrevista-no-corregir]'); await espera(600);
     await p.click('[data-accion=entrevista-historial]'); marca('historial'); await espera(3000);

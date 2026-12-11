@@ -6,7 +6,7 @@ Lo que falta, anotado el 11 de diciembre de 2026 después de la pasada de copy. 
 
 | Dónde | Qué falta | Por qué no se hizo |
 |---|---|---|
-| Video | Dice la pregunta vieja de la entrevista («¿Quiénes le van a mandar mensajes? Dime…») y muestra pantallas de antes del pulido | Se regraba al final, cuando las pantallas ya no cambien |
+| Video | Las tomas de enviar, detenido, su pantalla y cuidados muestran pantallas de antes del pulido; la de la entrevista ya se regrabó con la pregunta vigente | Se regraban al final, cuando las pantallas ya no cambien |
 | Video, rótulos | «01 · ENTREVISTADOR Y ARCHIVISTA», «05 · MEMORIA»: nombres de agentes sin explicar a quién sirven | Decidir si se quedan como están o se cambian por lo que hace cada uno |
 | Portal, «Conectar otra IA» | «Llave de lectura» y «Dirección MCP» son palabras técnicas | Quien lo usa es técnico; falta una frase que diga para qué sirve antes de los datos |
 | Portal y paneles | «Anécdotas» pasó a «Recuerdos» en el portal; en el servidor, el expediente exportado y los paneles de Deska sigue `anecdotas` | Es nombre interno; revisar que ningún texto visible de los paneles diga «anécdota» |
