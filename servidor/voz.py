@@ -6,11 +6,15 @@ el procesador del servidor.
 Si el modelo de voz no está instalado, `decir` devuelve None y la pantalla de
 la persona usa la voz del navegador. El texto siempre va escrito de todos modos.
 """
+import hashlib
+import io
 import json
 import os
+import re
 import tempfile
 import threading
 import urllib.request
+import wave
 
 VOZ = os.environ.get("MC_VOZ", "F1")
 VELOCIDAD = float(os.environ.get("MC_VOZ_VELOCIDAD", "0.95"))
@@ -54,11 +58,50 @@ def remota(texto: str, espera: float = 30.0) -> bytes | None:
         return None
 
 
-def decir_con(texto: str) -> tuple[bytes | None, str]:
-    """Devuelve el audio y con qué se hizo: «elegida» o «respaldo»."""
-    audio = remota(texto)
-    if audio:
-        return audio, "elegida"
+def llave_de(frase: str) -> str:
+    return "v-" + hashlib.sha256(("v1 " + frase).encode()).hexdigest()[:20]
+
+
+def frases(texto: str) -> list[str]:
+    return [f for f in re.split(r"(?<=[.!?])\s+", " ".join(texto.split())) if f]
+
+
+def unir(partes: list[bytes], pausa: float = 0.3) -> bytes:
+    """Pega varios WAV del mismo motor con una pausa corta entre frases."""
+    salida, forma = io.BytesIO(), None
+    cuadros = []
+    for parte in partes:
+        with wave.open(io.BytesIO(parte)) as w:
+            forma = forma or w.getparams()
+            cuadros.append(w.readframes(w.getnframes()))
+    silencio = b"\0" * (int(forma.framerate * pausa) * forma.sampwidth * forma.nchannels)
+    with wave.open(salida, "wb") as w:
+        w.setparams(forma)
+        w.writeframes(silencio.join(cuadros))
+    return salida.getvalue()
+
+
+def decir_con(texto: str, leer=None, guardar=None) -> tuple[bytes | None, str]:
+    """Devuelve el audio y con qué se hizo: «elegida» o «respaldo».
+
+    Con la voz elegida se graba por frases y cada frase se guarda (`leer` y
+    `guardar` son de quien llama): «Este mensaje te lo manda Rosa, tu hija.»
+    se graba una vez y después sólo se genera lo nuevo."""
+    if URL_REMOTA:
+        partes = []
+        for frase in frases(texto):
+            llave = llave_de(frase)
+            audio = leer(llave) if leer else None
+            if not audio:
+                audio = remota(frase, 90)
+                if audio and guardar:
+                    guardar(llave, audio)
+            if not audio:
+                break
+            partes.append(audio)
+        else:
+            if partes:
+                return unir(partes), "elegida"
     return local(texto), "respaldo"
 
 

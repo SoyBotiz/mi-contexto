@@ -43,13 +43,26 @@ modelo = Qwen3TTSModel.from_pretrained(MODELO, device_map="cuda:0", dtype=torch.
 _base = modelo.create_voice_clone_prompt(ref_audio=str(MUESTRA / "ref.wav"),
                                          ref_text=(MUESTRA / "ref.txt").read_text(encoding="utf-8").strip())
 candado = threading.Lock()
+# Otras voces autorizadas, por nombre: MC_VOZ_OTRAS="nombre=/carpeta,otra=/carpeta".
+# Cada carpeta trae su ref.wav y ref.txt. Se cargan la primera vez que se piden.
+OTRAS = dict(par.split("=", 1) for par in os.environ.get("MC_VOZ_OTRAS", "").split(",") if "=" in par)
+_bases = {"": _base}
 
 
-def _prompt():
+def _base_de(voz: str):
+    if voz not in _bases:
+        carpeta = Path(OTRAS[voz])  # KeyError si no está declarada
+        with candado:
+            _bases[voz] = modelo.create_voice_clone_prompt(ref_audio=str(carpeta / "ref.wav"),
+                                                           ref_text=(carpeta / "ref.txt").read_text(encoding="utf-8").strip())
+    return _bases[voz]
+
+
+def _prompt(voz: str = ""):
     """Copia nueva por llamada: el motor gasta los tensores del prompt y, si
     se reutilizan, la voz se va a su timbre genérico."""
     copia = []
-    for parte in _base:
+    for parte in _base_de(voz):
         nueva = copy.copy(parte)
         for campo in ("ref_code", "ref_spk_embedding"):
             t = getattr(nueva, campo, None)
@@ -59,11 +72,12 @@ def _prompt():
     return copia
 
 
-def decir(texto: str) -> bytes:
+def decir(texto: str, voz: str = "") -> bytes:
     # El códec va a 12 por segundo: el tope evita que el modelo «no pare».
     tope = int(12 * (len(texto.split()) + 4))
+    base = _prompt(voz)
     with candado, torch.inference_mode():
-        wavs, sr = modelo.generate_voice_clone(text=texto + " ", language="Spanish", voice_clone_prompt=_prompt(),
+        wavs, sr = modelo.generate_voice_clone(text=texto + " ", language="Spanish", voice_clone_prompt=base,
                                                max_new_tokens=tope)
     muestras = np.clip(np.asarray(wavs[0], dtype=np.float32), -1, 1)
     salida = io.BytesIO()
@@ -94,10 +108,14 @@ class Manejador(BaseHTTPRequestHandler):
         if self.path != "/decir" or not 0 < largo <= 8000:
             return self._responder(400, b'{"error": "pedido no valido"}')
         try:
-            texto = " ".join(str(json.loads(self.rfile.read(largo)).get("texto", "")).split())[:TOPE_TEXTO]
+            pedido = json.loads(self.rfile.read(largo))
+            texto = " ".join(str(pedido.get("texto", "")).split())[:TOPE_TEXTO]
+            voz = str(pedido.get("voz", ""))
+            if voz and voz not in OTRAS:
+                return self._responder(400, b'{"error": "voz no declarada"}')
             if not texto:
                 return self._responder(400, b'{"error": "falta el texto"}')
-            self._responder(200, decir(texto), "audio/wav")
+            self._responder(200, decir(texto, voz), "audio/wav")
         except Exception as e:  # el servidor principal tiene su respaldo
             self._responder(500, json.dumps({"error": str(e)[:200]}).encode())
 

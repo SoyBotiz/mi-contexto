@@ -290,7 +290,7 @@ def agente_cuidado(doc: dict, texto: str, frase: str) -> tuple[str, str]:
     return "aprobar", "No encontró personas ni temas que la familia pidió no mencionar."
 
 
-def preparar(leer_doc, paso, de: str, escrito: str, audio: bytes | None) -> dict:
+def preparar(leer_doc, paso, de: str, escrito: str, audio: bytes | None, decir=None) -> dict:
     """Corre a los cuatro agentes. `leer_doc()` da el expediente actual y
     `paso(agente, tipo, hecho)` guarda cada avance. Devuelve lo que falta
     guardar en el mensaje."""
@@ -322,7 +322,7 @@ def preparar(leer_doc, paso, de: str, escrito: str, audio: bytes | None) -> dict
         return {"texto": texto, "contexto": frase, "alerta": True, "motivo_alerta": motivo, "voz": None, "detenido": True,
                 "recuerdo": "", "objeto": ""}
 
-    grabado, motor = voz.decir_con(frase)
+    grabado, motor = (decir or voz.decir_con)(frase)
     if grabado:
         paso("Voz", "hecho", "Grabó el contexto con la voz elegida." if motor == "elegida"
              else "Grabó el contexto con la voz de respaldo." if voz.URL_REMOTA else "Grabó el contexto en voz.")

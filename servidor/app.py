@@ -366,7 +366,10 @@ def con_imagen(doc: dict, m: dict) -> dict:
     a = next((x for x in agentes.recuerdos_permitidos(doc) if x["id"] == m.get("recuerdo") and x.get("foto")), None)
     if not saneo.ajustes(doc.get("ajustes"))["fotos"]:
         a = None  # la familia apagó las fotos de recuerdos
-    return {**m, "imagen": {"titulo": a["titulo"], "foto": a["foto"]} if a else None}
+    # Con voz elegida, todo mensaje con contexto tiene voz: si no está
+    # grabada, se graba al pedirla. Así nunca suena la voz del aparato.
+    con_voz = m.get("voz") or bool(voz.URL_REMOTA and m.get("contexto"))
+    return {**m, "voz": con_voz, "imagen": {"titulo": a["titulo"], "foto": a["foto"]} if a else None}
 
 
 def visibles(doc: dict) -> list:
@@ -654,7 +657,7 @@ def correr_agentes(fid: str, mid: str, de: str, escrito: str, audio: bytes | Non
         A.cambiar(fid, anotar)
 
     try:
-        r = agentes.preparar(lambda: A.leer(fid)[0], paso, de, escrito, audio)
+        r = agentes.preparar(lambda: A.leer(fid)[0], paso, de, escrito, audio, decir=lambda f: voz_de(fid, f))
     except HTTPException:
         return  # lo descartaron mientras se preparaba
     except Exception:
@@ -766,8 +769,15 @@ def aprender(doc: dict, frase: str, quien: str):
         del lista[:-40]
 
 
+def voz_de(fid: str, frase: str) -> tuple[bytes | None, str]:
+    """El contexto en voz, reusando las frases que esta familia ya tiene
+    grabadas: sólo se genera lo nuevo."""
+    return voz.decir_con(frase, lambda k: (A.audio(fid, k) or (None, None))[1],
+                         lambda k, audio: A.guardar_audio(fid, k, "audio/wav", audio))
+
+
 def regrabar(fid: str, mid: str, frase: str):
-    grabado = voz.decir(frase)
+    grabado = voz_de(fid, frase)[0]
     if not grabado:
         return
     A.guardar_audio(fid, f"c-{mid}", "audio/wav", grabado)
@@ -848,8 +858,16 @@ async def responder(mid: str, seg: int = Form(1), audio: UploadFile = File(...),
 def audio(aid: str, s: dict = Depends(solo(*GENTE))):
     fid = s["familia"]
     mid = aid[2:] if aid[:2] in ("r-", "c-") else aid
-    puede_ver(s, mensaje_de(A.leer(fid)[0], mid))
+    m = mensaje_de(A.leer(fid)[0], mid)
+    puede_ver(s, m)
     fila = A.audio(fid, aid)
+    if not fila and aid[:2] == "c-" and voz.URL_REMOTA and m.get("contexto"):
+        # Un mensaje sin contexto grabado (los de ejemplo, los de antes) se
+        # graba cuando se pide, con la voz elegida, y ya queda guardado.
+        grabado = voz_de(fid, m["contexto"])[0]
+        if grabado:
+            A.guardar_audio(fid, aid, "audio/wav", grabado)
+            fila = ("audio/wav", grabado)
     if not fila:
         raise HTTPException(404, "Ese audio no está guardado.")
     # Aunque alguien suba otra cosa disfrazada de audio, el navegador no la ejecuta.
@@ -884,8 +902,19 @@ def grabar_preguntas(fid: str):
 
     def tarea():
         try:
-            for _ in range(12):
+            for _ in range(30):
                 doc, _v = A.leer(fid)
+                # Antes que nada, «Este mensaje te lo manda…» de cada quien:
+                # es lo que más se repite y así el contexto sale casi al instante.
+                saludo = next((t for t in (f"Este mensaje te lo manda {f['nombre']}, tu {f['lazo']}."
+                                           for f in doc["familia"] if not f.get("vetado"))
+                               if not A.audio(fid, voz.llave_de(t))), None) if voz.URL_REMOTA else None
+                if saludo:
+                    grabado = voz.remota(saludo, 60)
+                    if not grabado:
+                        return
+                    A.guardar_audio(fid, voz.llave_de(saludo), "audio/wav", grabado)
+                    continue
                 # Primero la que toca; luego las demás, en orden.
                 cola = [q for q in [entrevista.siguiente(doc)] if q] + entrevista.pendientes(doc)
                 falta = next((q for q in cola if not A.audio(fid, voz_de_pregunta(q["texto"]))), None)
