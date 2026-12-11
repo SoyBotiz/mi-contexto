@@ -47,6 +47,16 @@ Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay
 2. **El contexto siempre va escrito**, además de dicho, porque los avisos con voz sintética se ignoran con frecuencia.
 3. **El coral se queda** como color de acción: ninguna fuente lo objeta y el color problemático es el azul. En la pantalla de la persona el fondo es claro y liso; el coral saturado no se usa como fondo grande bajo texto.
 
+## La foto del recuerdo
+
+Cuando el mensaje habla de un recuerdo del expediente que tiene foto, la pantalla la muestra debajo del contexto, con su título escrito.
+
+- Una sola foto por mensaje, quieta; no se toca ni se desliza (regla 6).
+- Sale sólo del expediente y nunca de un recuerdo que nombra algo vetado (reglas 3 y 4).
+- No se pregunta nada sobre ella (regla 1). El retrato de quien habla se achica, no desaparece.
+- La familia la ve antes de enviar y puede quitarla.
+- La familia de ejemplo usa ilustraciones, no fotos de personas.
+
 ## Pendiente
 
 - Aviso suave tras inactividad.
