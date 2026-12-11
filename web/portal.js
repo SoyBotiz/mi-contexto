@@ -1,11 +1,10 @@
 /* Mi Contexto — portal de la familia.
-   Sin compilación ni dependencias. El estado vive en un objeto y se guarda
-   en el almacén disponible: el de Deska si el portal corre como panel,
-   localStorage en un navegador común, o sólo memoria si no hay ninguno.
+   Sin compilación ni dependencias. El estado vive en el servidor y cada
+   quien entra con su enlace (ver comun/api.js). Quien armó la familia ve
+   todo; un familiar ve sus mensajes y puede mandar más.
 
-   Aún no hay servidor: la transcripción del audio y la voz del contexto no
-   están conectadas. Lo que sí es real aquí es la regla que arma el contexto
-   a partir del expediente (ver armarContexto). */
+   Los agentes corren en el servidor (servidor/agentes.py). Aquí sólo se
+   muestra, paso por paso, lo que cada uno fue haciendo. */
 (() => {
   'use strict';
 
@@ -13,23 +12,29 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ico = (n) => `<svg class="mc-icono" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const uid = () => Math.random().toString(36).slice(2, 9);
-  const llano = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-  /* ——— Almacén ——— */
-  const CLAVE = 'mi-contexto-v1';
-  const almacen = {
-    async leer() {
-      try { if (window.deska?.storage) return (await window.deska.storage.get(CLAVE)) ?? null; } catch { /* sigue */ }
-      try { const t = localStorage.getItem(CLAVE); return t ? JSON.parse(t) : null; } catch { return null; }
-    },
-    async guardar(valor) {
-      try { if (window.deska?.storage) { await window.deska.storage.set(CLAVE, valor); return; } } catch { /* sigue */ }
-      try { localStorage.setItem(CLAVE, JSON.stringify(valor)); } catch { /* sólo memoria */ }
-    },
-  };
+  /* ——— Servidor ——— */
+  const api = window.MC_API('web');
+  let E = null;       // lo que el servidor le muestra a quien entró
+  let enlaces = null; // enlaces y QR de la familia (sólo quien la armó)
+  const admin = () => E.rol === 'admin';
+  const recibir = (nuevo) => { if (nuevo) E = nuevo; };
 
-  let E = null; // estado
-  const guardar = () => almacen.guardar(E);
+  // Guarda el expediente completo. Si falla, se dice y se recarga lo que sí
+  // quedó guardado, para no mostrar algo que no existe.
+  async function guardar() {
+    try {
+      recibir(await api.json('PUT', 'expediente', {
+        persona: E.persona, familia: E.familia, anecdotas: E.anecdotas,
+        vetos: E.vetos, notas: E.notas, ajustes: E.ajustes, dudas: E.dudas,
+      }));
+      enlaces = null;
+    } catch (e) {
+      aviso(e.message);
+      try { recibir(await api.json('GET', 'estado')); } catch { /* sin conexión */ }
+    }
+    pintar();
+  }
 
   /* ——— Ayudas de dominio ——— */
   const fam = (id) => E.familia.find((f) => f.id === id);
@@ -55,42 +60,6 @@
   const deHoy = () => E.mensajes.filter((m) => mismoDia(new Date(m.cuando), new Date()));
   const ordenados = () => [...E.mensajes].sort((a, b) => b.cuando.localeCompare(a.cuando));
 
-  /* Arma la frase que la persona verá primero. Reglas de kit/LENGUAJE.md:
-     primero quién y su lazo; a lo mucho dos datos; sólo datos del expediente;
-     nunca se agrega contexto sobre alguien que la familia pidió no mencionar. */
-  function armarContexto(deId, texto) {
-    const f = fam(deId);
-    const t = ` ${llano(texto)} `;
-    const nombra = (x) => new RegExp(`[^a-z]${llano(x.nombre)}[^a-z]`).test(t);
-    const otros = E.familia.filter((x) => x.id !== deId && nombra(x));
-    const vetados = otros.filter((x) => x.vetado);
-    const mencion = otros.find((x) => !x.vetado);
-
-    let contexto = `Este mensaje te lo manda ${f.nombre}, tu ${f.lazo}.`;
-    let elegido;
-    if (mencion) {
-      contexto += ` ${mencion.nombre} es tu ${mencion.lazo}.`;
-      elegido = `${f.lazo}; ${mencion.nombre} es ${mencion.lazo}`;
-    } else if (f.datos[0]) {
-      contexto += ` ${f.nombre} ${f.datos[0]}.`;
-      elegido = `${f.lazo}, ${f.datos[0]}`;
-    } else {
-      elegido = f.lazo;
-    }
-
-    const pasos = [
-      texto.trim()
-        ? { agente: 'Escucha', tipo: 'hecho', hecho: 'Leyó lo que escribiste. La transcripción del audio aún no está conectada.' }
-        : { agente: 'Escucha', tipo: 'hecho', hecho: 'Recibió el audio. La transcripción aún no está conectada.' },
-      { agente: 'Contexto', tipo: 'hecho', hecho: `Eligió del expediente: ${elegido}.` },
-      vetados.length
-        ? { agente: 'Cuidado', tipo: 'veto', hecho: `El mensaje nombra a ${vetados.map((v) => v.nombre).join(' y ')}, que la familia pidió no mencionar. No agregó contexto sobre eso. Revísalo antes de enviar.` }
-        : { agente: 'Cuidado', tipo: 'hecho', hecho: 'No encontró a nadie que la familia pidió no mencionar.' },
-      { agente: 'Voz', tipo: 'hecho', hecho: 'Dejó el contexto listo. La grabación en voz aún no está conectada.' },
-    ];
-    return { contexto, pasos, alerta: vetados.length > 0 };
-  }
-
   /* ——— Piezas ——— */
   const filaMensaje = (m) => {
     const f = fam(m.de);
@@ -104,12 +73,29 @@
     </a>`;
   };
 
-  const listaAgentes = (pasos, hasta = pasos.length) => `<ol class="mc-agentes">${pasos.map((p, i) => {
-    const clase = i > hasta ? 'es-espera' : i === hasta ? 'es-activo' : p.tipo === 'veto' ? 'es-veto' : 'es-hecho';
-    const icono = i === hasta ? 'otra' : p.tipo === 'veto' ? 'escudo' : 'listo';
-    return `<li class="mc-agente ${clase}"><span class="mc-agente__punto">${ico(icono)}</span>
-      <div><div class="mc-agente__nombre">${esc(p.agente)}</div><div class="mc-agente__hecho">${i > hasta ? 'En espera' : i === hasta ? 'Trabajando…' : esc(p.hecho)}</div></div></li>`;
-  }).join('')}</ol>`;
+  // A quién le toca después del último paso escrito. Cuidado puede devolver
+  // el trabajo a Contexto, así que el orden no siempre es una línea recta.
+  const ORDEN = ['Escucha', 'Contexto', 'Cuidado', 'Voz'];
+  function leToca(pasos) {
+    const ult = pasos[pasos.length - 1];
+    if (!ult) return 'Escucha';
+    if (ult.agente === 'Cuidado' && ult.hecho.startsWith('Devolvió')) return 'Contexto';
+    return ORDEN[ORDEN.indexOf(ult.agente) + 1] || 'Voz';
+  }
+  const ICONO_PASO = { veto: 'escudo', aviso: 'duda' };
+  const CLASE_PASO = { veto: 'es-veto', aviso: 'es-aviso' };
+  const itemAgente = (clase, icono, nombre, hecho) => `<li class="mc-agente ${clase}"><span class="mc-agente__punto">${ico(icono)}</span>
+      <div><div class="mc-agente__nombre">${esc(nombre)}</div><div class="mc-agente__hecho">${esc(hecho)}</div></div></li>`;
+  // `enCurso`: además de lo ya hecho, muestra quién trabaja y quién espera.
+  function listaAgentes(pasos, enCurso = false) {
+    let html = pasos.map((p) => itemAgente(CLASE_PASO[p.tipo] || 'es-hecho', ICONO_PASO[p.tipo] || 'listo', p.agente, p.hecho)).join('');
+    if (enCurso) {
+      const activo = leToca(pasos);
+      html += itemAgente('es-activo', 'otra', activo, 'Trabajando…');
+      html += ORDEN.slice(ORDEN.indexOf(activo) + 1).map((a) => itemAgente('es-espera', 'listo', a, 'En espera')).join('');
+    }
+    return `<ol class="mc-agentes">${html}</ol>`;
+  }
 
   function aviso(texto, tipo = '') {
     const caja = $('#avisos');
@@ -196,7 +182,8 @@
             <p>${esc(m.contexto)}</p>
           </div>
           <div class="mc-fila mc-fila--envuelve">
-            <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="editar-contexto" data-id="${esc(m.id)}">${ico('lapiz')}Corregir contexto</button>
+            ${admin() ? `<button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="editar-contexto" data-id="${esc(m.id)}">${ico('lapiz')}Corregir contexto</button>` : ''}
+            ${m.voz ? `<button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="oir-audio" data-id="c-${esc(m.id)}">${ico('oir')}Oír el contexto</button>` : ''}
             <span class="mc-chico mc-texto-2">${oidas}</span>
           </div>
           ${m.respuesta ? `<div class="respuesta">
@@ -220,7 +207,9 @@
   vistas.enviar = () => {
     if (borrador?.paso === 2) return vistaPreparando();
     if (borrador?.paso === 3) return vistaRevisar();
-    const opciones = E.familia.filter((f) => !f.vetado);
+    // Quien armó la familia puede mandar a nombre de cualquiera (por ejemplo,
+    // la nota de voz que el nieto le pasó). Un familiar sólo a su nombre.
+    const opciones = E.familia.filter((f) => !f.vetado && (admin() || f.id === E.yo));
     return `
       <div class="enviar">
         ${pasosEnviar(1)}
@@ -237,9 +226,9 @@
             <span class="mc-chico">Audio o video corto.</span>
           </label>
           <div class="mc-campo">
-            <label for="texto">¿Qué dice el mensaje?</label>
+            <label for="texto">O escríbelo</label>
             <textarea id="texto" name="texto" rows="3" placeholder="Hola, mami, ¿cómo estás?"></textarea>
-            <span class="mc-campo__ayuda">Por ahora escríbelo: la transcripción automática aún no está conectada.</span>
+            <span class="mc-campo__ayuda">Si subes una nota de voz no hace falta: el agente Escucha la transcribe.</span>
           </div>
           <button class="mc-boton mc-boton--grande mc-boton--ancho">Preparar mensaje</button>
         </form>
@@ -250,7 +239,7 @@
     return `<div class="enviar">${pasosEnviar(2)}
       <section class="mc-tarjeta mc-tarjeta--alta mc-pila">
         <div><h1 class="mc-subtitulo">Preparando tu mensaje</h1><p class="mc-texto-2">Cada agente hace su parte. Tú no tienes que hacer nada.</p></div>
-        ${listaAgentes(borrador.pasos, borrador.avance)}
+        ${listaAgentes(borrador.pasos, true)}
       </section></div>`;
   }
 
@@ -259,14 +248,16 @@
     return `<div class="enviar">${pasosEnviar(3)}
       <form class="mc-tarjeta mc-tarjeta--alta mc-pila" data-form="confirmar">
         <div><h1 class="mc-subtitulo">Así lo verá ${esc(E.persona.nombre)}</h1><p class="mc-texto-2">Primero el contexto, luego tu mensaje.</p></div>
-        ${borrador.alerta ? `<div class="mc-aviso" style="background:var(--mc-veto-fondo);color:var(--mc-veto);box-shadow:none">${ico('escudo')}<span>${esc(borrador.pasos[2].hecho)}</span></div>` : ''}
+        ${borrador.alerta ? `<div class="mc-aviso" style="background:var(--mc-veto-fondo);color:var(--mc-veto);box-shadow:none">${ico('escudo')}<span>${esc(borrador.motivo_alerta || 'Revisa el mensaje antes de enviarlo.')}</span></div>` : ''}
         <div class="mc-fila">${retrato(f, 'mc-retrato--anillo')}<div><div class="mc-persona__nombre">${esc(f.nombre)}</div><div class="mc-persona__lazo">${esc(borrador.archivo || 'Mensaje escrito')}</div></div></div>
         <div class="mc-campo">
           <label for="ctx">Lo que verá primero</label>
           <textarea id="ctx" name="contexto" rows="2" required>${esc(borrador.contexto)}</textarea>
           <span class="mc-campo__ayuda">Puedes corregirlo. Frases cortas y sólo datos ciertos.</span>
         </div>
-        ${borrador.texto ? `<p>«${esc(borrador.texto)}»</p>` : ''}
+        ${borrador.audio
+          ? `<div class="mc-campo"><label for="dice">Lo que dice tu nota de voz</label><textarea id="dice" name="texto" rows="3">${esc(borrador.texto)}</textarea><span class="mc-campo__ayuda">Lo escribió el agente Escucha. Corrígelo si oyó mal: ${esc(E.persona.nombre)} también lo verá escrito.</span></div>`
+          : `<p>«${esc(borrador.texto)}»</p>`}
         <details><summary class="mc-chico" style="font-weight:800;cursor:pointer">Ver cómo se preparó</summary><div style="margin-top:var(--mc-4)">${listaAgentes(borrador.pasos)}</div></details>
         <div class="mc-fila mc-fila--envuelve">
           <button class="mc-boton mc-boton--grande mc-crece">Enviar a ${esc(E.persona.nombre)}</button>
@@ -297,7 +288,21 @@
             <span><b>Que los mensajes suenen solos al llegar</b><br><span class="mc-chico mc-texto-2">Apagado, ${esc(p.nombre)} toca «Oír mensaje». Es lo que recomiendan las guías.</span></span>
           </label>
         </div>
-        <a class="mc-boton mc-boton--chico mc-boton--suave" href="../app/" target="_blank" rel="noopener">${ico('oir')}Abrir su pantalla</a>
+        ${enlaceDe('persona') ? `<a class="mc-boton mc-boton--chico mc-boton--suave" href="${esc(enlaceDe('persona').url)}" target="_blank" rel="noopener">${ico('oir')}Abrir su pantalla</a>` : ''}
+      </section>
+
+      <section class="mc-tarjeta mc-pila">
+        <div><h2 class="mc-encabezado">Enlaces de la familia</h2><p class="mc-chico mc-texto-2">Cada quien entra con su enlace o su código QR, sin cuenta ni contraseña. Quien lo tenga puede entrar: compártelo sólo con esa persona.</p></div>
+        <div class="lista">${(enlaces || []).filter((x) => x.rol !== 'admin').map((x) => `
+          <div class="mc-persona">
+            ${x.rol === 'persona' ? `<span class="mc-retrato mc-retrato--lila" aria-hidden="true">${inicial(x.nombre)}</span>` : retrato(fam(x.quien))}
+            <div class="mc-crece">
+              <div class="mc-persona__nombre">${esc(x.nombre)}</div>
+              <div class="mc-persona__lazo">${x.rol === 'persona' ? 'Su pantalla: aquí oye los mensajes y responde' : 'Manda mensajes y ve las respuestas'}</div>
+            </div>
+            <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="ver-qr" data-llave="${esc(x.llave)}">Ver QR</button>
+            <button class="icono-boton" data-accion="copiar-enlace" data-llave="${esc(x.llave)}" aria-label="Copiar el enlace de ${esc(x.nombre)}">${ico('copiar')}</button>
+          </div>`).join('') || '<p class="mc-texto-2">Cargando enlaces…</p>'}</div>
       </section>
 
       <section>
@@ -339,8 +344,15 @@
         </section>
       </div>
 
-      <p class="mc-mini mc-texto-2" style="text-align:center">Familia de ejemplo. <button data-accion="restaurar" style="border:0;background:none;font:inherit;font-weight:800;color:var(--mc-coral-700);cursor:pointer;text-decoration:underline">Restaurar los datos de ejemplo</button></p>`;
+      ${E.demo ? `<p class="mc-mini mc-texto-2" style="text-align:center">Familia de ejemplo, ficticia y abierta a quien visite el sitio. <button data-accion="restaurar" style="border:0;background:none;font:inherit;font-weight:800;color:var(--mc-coral-700);cursor:pointer;text-decoration:underline">Restaurar los datos de ejemplo</button></p>` : ''}`;
   };
+
+  const enlaceDe = (llaveORol) => (enlaces || []).find((x) => x.llave === llaveORol || x.rol === llaveORol);
+  async function cargarEnlaces() {
+    if (enlaces || !admin()) return;
+    try { enlaces = await api.json('GET', 'enlaces'); } catch { return; }
+    if (ruta().nombre === 'expediente' && !$('#dialogo').open) pintar();
+  }
 
   /* Bitácora: sólo hechos de los últimos 7 días, sin puntajes ni diagnósticos. */
   function semana() {
@@ -508,17 +520,43 @@
       guardar(); pintar();
       dialogoFamiliar(d.fam);
     },
-    descartar: () => { borrador = null; location.hash = '#/inicio'; },
+    descartar: () => {
+      if (borrador?.id) api.json('DELETE', `mensajes/${borrador.id}`).catch(() => {});
+      borrador = null;
+      location.hash = '#/inicio';
+    },
+    'ver-qr': async (b) => {
+      const x = enlaceDe(b.dataset.llave);
+      if (!x) return;
+      // El QR se pide con la llave de quien armó la familia y se muestra como imagen.
+      let imagen = '';
+      try { imagen = URL.createObjectURL(await (await fetchQR(x.llave)).blob()); } catch { aviso('No se pudo generar el código.'); return; }
+      abrir(`<div class="mc-pila" style="text-align:center">
+        <h2 class="mc-subtitulo">${x.rol === 'persona' ? `La pantalla de ${esc(x.nombre)}` : `Enlace de ${esc(x.nombre)}`}</h2>
+        <p class="mc-texto-2">${x.rol === 'persona' ? 'Ábrelo en su tableta o teléfono y déjalo ahí.' : `Que ${esc(x.nombre)} lo escanee con su teléfono.`}</p>
+        <img src="${imagen}" alt="Código QR del enlace de ${esc(x.nombre)}" style="width:min(260px,70vw);margin:0 auto;border-radius:var(--mc-radio-2,16px);background:#fff;padding:8px">
+        <p class="mc-mini mc-texto-2" style="word-break:break-all">${esc(x.url)}</p>
+        <div class="mc-fila" style="justify-content:center"><button class="mc-boton mc-boton--linea" data-accion="cerrar">Cerrar</button><button class="mc-boton" data-accion="copiar-enlace" data-llave="${esc(x.llave)}">${ico('copiar')}Copiar enlace</button></div>
+      </div>`);
+    },
+    'copiar-enlace': async (b) => {
+      const x = enlaceDe(b.dataset.llave);
+      try { await navigator.clipboard.writeText(x.url); aviso(`Enlace de ${x.nombre} copiado.`); }
+      catch { aviso('No se pudo copiar aquí. Abre el QR y copia la dirección.'); }
+    },
     'oir-audio': async (b) => {
-      const blob = await window.MC_AUDIOS.leer(b.dataset.id);
-      if (!blob) { aviso('Ese audio no está en este navegador.'); return; }
+      const blob = await api.audio(b.dataset.id, String(Date.now()));
+      if (!blob) { aviso('Ese audio no está guardado.'); return; }
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audio.onended = () => URL.revokeObjectURL(url);
       audio.play().catch(() => aviso('No se pudo reproducir el audio.'));
     },
     'auto-oir': (b) => { E.ajustes.autoOir = b.checked; guardar(); aviso(b.checked ? 'Los mensajes sonarán solos al llegar.' : 'Los mensajes esperarán a que los abra.'); },
-    restaurar: () => { E = window.MC_SEMILLA(); guardar(); pintar(); aviso('Datos de ejemplo restaurados.'); },
+    restaurar: async () => {
+      try { recibir(await api.json('POST', 'restaurar')); enlaces = null; pintar(); aviso('Datos de ejemplo restaurados.'); }
+      catch (e) { aviso(e.message); }
+    },
     'copiar-resumen': async () => {
       try { await navigator.clipboard.writeText(resumenTexto()); aviso('Resumen copiado.'); }
       catch { aviso('No se pudo copiar aquí. Selecciona el texto de «Lo que se copia».'); }
@@ -526,36 +564,42 @@
   };
 
   const formularios = {
-    enviar: (datos) => {
+    enviar: async (datos) => {
       const texto = String(datos.get('texto') || '').trim();
       const archivo = datos.get('audio');
       const nombreArchivo = archivo && archivo.name ? archivo.name : '';
       if (!texto && !nombreArchivo) { aviso('Sube una nota de voz o escribe el mensaje.'); return; }
-      const armado = armarContexto(datos.get('de'), texto);
-      borrador = { paso: 2, avance: 0, de: datos.get('de'), texto, archivo: nombreArchivo, blob: nombreArchivo ? archivo : null, ...armado };
+      if (!nombreArchivo) datos.delete('audio');
+      let m;
+      try { m = await api.json('POST', 'mensajes', datos); } catch (e) { aviso(e.message); return; }
+      borrador = { ...m, paso: 2, archivo: nombreArchivo };
       pintar();
-      const avanzar = () => {
-        if (!borrador || borrador.paso !== 2) return;
-        borrador.avance += 1;
-        if (borrador.avance >= borrador.pasos.length) borrador.paso = 3;
-        pintar();
-        if (borrador.paso === 2) setTimeout(avanzar, 750);
+      // Los agentes trabajan en el servidor; aquí se pinta cada paso en
+      // cuanto lo escriben.
+      const seguir = async () => {
+        if (!borrador || borrador.id !== m.id || borrador.paso !== 2) return;
+        try {
+          const ahora = await api.json('GET', `mensajes/${m.id}`);
+          if (!borrador || borrador.id !== m.id) return;
+          const cambio = ahora.pasos.length !== borrador.pasos.length || ahora.estado !== borrador.estado;
+          Object.assign(borrador, ahora);
+          if (ahora.estado === 'borrador') borrador.paso = 3;
+          if (cambio) pintar();
+        } catch { /* se intenta otra vez */ }
+        if (borrador?.paso === 2) setTimeout(seguir, 600);
       };
-      setTimeout(avanzar, 750);
+      setTimeout(seguir, 400);
     },
     confirmar: async (datos) => {
-      const m = {
-        id: `m${uid()}`, de: borrador.de, tipo: 'voz', seg: 0, cuando: new Date().toISOString(),
-        estado: 'pendiente', veces: 0, texto: borrador.texto,
-        contexto: String(datos.get('contexto')).trim(), pasos: borrador.pasos,
-      };
-      // El audio se guarda antes que el mensaje, para que la pantalla de la
-      // persona lo encuentre en cuanto el mensaje aparezca.
-      if (borrador.blob) m.audio = await window.MC_AUDIOS.guardar(m.id, borrador.blob);
-      E.mensajes.push(m);
+      const id = borrador.id;
+      try {
+        recibir(await api.json('POST', `mensajes/${id}/enviar`, {
+          contexto: String(datos.get('contexto')).trim(),
+          texto: String(datos.get('texto') || '').trim(),
+        }));
+      } catch (e) { aviso(e.message); return; }
       borrador = null;
-      await guardar();
-      location.hash = `#/mensaje/${m.id}`;
+      location.hash = `#/mensaje/${id}`;
       aviso(`Tu mensaje ya está con ${E.persona.nombre}.`);
     },
     familiar: async (datos, form) => {
@@ -580,11 +624,12 @@
       E.anecdotas.push({ id: `a${uid()}`, titulo: String(datos.get('titulo')).trim(), epoca: String(datos.get('epoca')), texto: String(datos.get('texto')).trim() });
       cerrarYPintar('Anécdota guardada.');
     },
-    contexto: (datos, form) => {
-      const m = E.mensajes.find((x) => x.id === form.dataset.id);
-      m.contexto = String(datos.get('contexto')).trim();
-      m.pasos = [...m.pasos, { agente: 'Familia', tipo: 'hecho', hecho: 'Corrigió el contexto a mano.' }];
-      cerrarYPintar('Contexto corregido.');
+    contexto: async (datos, form) => {
+      try { recibir(await api.json('PATCH', `mensajes/${form.dataset.id}`, { contexto: String(datos.get('contexto')).trim() })); }
+      catch (e) { aviso(e.message); return; }
+      $('#dialogo').close();
+      pintar();
+      aviso('Contexto corregido. La voz se vuelve a grabar.');
     },
     veto: (datos) => { E.vetos.push(String(datos.get('veto')).trim()); guardar(); pintar(); },
     nota: (datos) => { E.notas.push({ id: `n${uid()}`, cuando: new Date().toISOString(), texto: String(datos.get('nota')).trim() }); guardar(); pintar(); aviso('Nota guardada.'); },
@@ -604,27 +649,33 @@
   }
 
   function cerrarYPintar(texto) {
-    guardar();
     $('#dialogo').close();
-    pintar();
+    guardar();
     aviso(texto);
   }
 
+  const fetchQR = (llave) => api.pedir('GET', `qr/${encodeURIComponent(llave)}`);
+
   /* ——— Navegación y pintado ——— */
-  const MENU = [
+  const MENU_TODO = [
     ['inicio', 'casa', 'Inicio'],
     ['mensajes', 'sobre', 'Mensajes'],
     ['expediente', 'libro', 'Expediente'],
     ['bitacora', 'bitacora', 'Bitácora'],
   ];
+  // El expediente y la bitácora son de quien armó la familia.
+  const menu = () => (admin() ? MENU_TODO : MENU_TODO.slice(0, 2));
 
   function ruta() {
     const [, nombre = 'inicio', id] = location.hash.split('/');
-    return { nombre: vistas[nombre] ? nombre : 'inicio', id };
+    const permitida = vistas[nombre] && (admin() || !['expediente', 'bitacora'].includes(nombre));
+    return { nombre: permitida ? nombre : 'inicio', id };
   }
 
   function pintar() {
+    const MENU = menu();
     const r = ruta();
+    if (r.nombre === 'expediente') cargarEnlaces();
     const activa = r.nombre === 'mensaje' ? 'mensajes' : r.nombre;
     const sinOir = E.mensajes.filter((m) => m.estado === 'pendiente').length;
     const actual = (n) => (n === activa ? 'aria-current="page"' : '');
@@ -632,9 +683,9 @@
     $('#menu').innerHTML = MENU.map(([n, i, t]) => `<a href="#/${n}" ${actual(n)}>${ico(i)}${t}${n === 'mensajes' && sinOir ? `<span class="mc-chip mc-chip--pide">${sinOir}</span>` : ''}</a>`).join('')
       + `<a class="mc-boton" href="#/enviar" style="margin-top:var(--mc-4);color:#fff">${ico('mic')}Enviar un mensaje</a>`;
 
-    const [a, b, c, d] = MENU;
     const enlace = ([n, i, t]) => `<a href="#/${n}" ${actual(n)} aria-label="${t}">${ico(i)}</a>`;
-    $('#abajo').innerHTML = `${enlace(a)}${enlace(b)}<a class="mc-redondo" href="#/enviar" aria-label="Enviar un mensaje" style="color:#fff;background:var(--mc-coral-600);width:56px;height:56px">${ico('mic')}</a>${enlace(c)}${enlace(d)}`;
+    const mitad = Math.ceil(MENU.length / 2);
+    $('#abajo').innerHTML = `${MENU.slice(0, mitad).map(enlace).join('')}<a class="mc-redondo" href="#/enviar" aria-label="Enviar un mensaje" style="color:#fff;background:var(--mc-coral-600);width:56px;height:56px">${ico('mic')}</a>${MENU.slice(mitad).map(enlace).join('')}`;
 
     const yo = fam(E.yo);
     $('#pie').innerHTML = yo ? `<div class="mc-persona">${retrato(yo)}<div class="mc-crece"><div class="mc-persona__nombre">${esc(yo.nombre)}</div><div class="mc-persona__lazo">${esc(yo.lazo.charAt(0).toUpperCase() + yo.lazo.slice(1))} de ${esc(E.persona.nombre)}</div></div></div>` : '';
@@ -657,13 +708,17 @@
     formularios[form.dataset.form]?.(new FormData(form), form);
   });
 
-  // La pantalla de la persona escribe en el mismo almacén desde otra pestaña:
-  // cuando escucha o responde, el portal se actualiza solo.
-  window.addEventListener('storage', async (ev) => {
-    if (ev.key !== CLAVE || borrador || $('#dialogo').open) return;
-    const nuevo = await almacen.leer();
-    if (nuevo) { E = nuevo; E.ajustes ??= { autoOir: false }; pintar(); }
-  });
+  // Cuando la persona escucha o responde en su aparato, el portal se entera
+  // solo. No se repinta mientras alguien escribe, para no borrarle el texto.
+  async function refrescar() {
+    if (!E || borrador || $('#dialogo').open) return;
+    try {
+      const nuevo = await api.json('GET', `estado?v=${E.version}`);
+      if (!nuevo || borrador || $('#dialogo').open) return;
+      E = nuevo;
+      if (!document.activeElement?.matches('input, textarea, select')) pintar();
+    } catch { /* sin conexión: se intenta en la siguiente vuelta */ }
+  }
 
   document.addEventListener('change', (ev) => {
     const cambio = ev.target.closest('[data-accion-cambio]');
@@ -675,16 +730,26 @@
   });
 
   window.addEventListener('hashchange', () => {
-    if (ruta().nombre !== 'enviar') borrador = null;
+    if (!E) return;
+    if (ruta().nombre !== 'enviar' && borrador) {
+      // Salió a medio preparar: el borrador no se queda guardado.
+      if (borrador.id) api.json('DELETE', `mensajes/${borrador.id}`).catch(() => {});
+      borrador = null;
+    }
     pintar();
     $('#vista').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   });
 
   (async () => {
-    const guardado = await almacen.leer();
-    E = guardado && guardado.version === 1 ? guardado : window.MC_SEMILLA();
-    E.ajustes ??= { autoOir: false };
+    try {
+      E = await api.entrar(true);
+      if (E.rol === 'persona') { location.replace('../app/'); return; }
+    } catch {
+      $('#vista').innerHTML = '<div class="mc-tarjeta vacio">No hay conexión con el servidor. Recarga la página en un momento.</div>';
+      return;
+    }
     pintar();
+    setInterval(refrescar, 3000);
   })();
 })();
