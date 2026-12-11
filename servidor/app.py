@@ -447,10 +447,21 @@ threading.Thread(target=voz.calentar, daemon=True).start()
 
 @app.middleware("http")
 async def cabeceras(pedido: Request, seguir):
-    r = await seguir(pedido)
+    de_api = pedido.url.path.startswith("/api/")
+    # Un panel de Deska corre en un origen opaco: sólo puede leer respuestas
+    # que acepten cualquier origen. No abre nada: aquí nadie entra por
+    # cookie, toda ruta pide su llave en la cabecera X-Llave.
+    if de_api and pedido.method == "OPTIONS":
+        r = Response(status_code=204)
+    else:
+        r = await seguir(pedido)
     r.headers.setdefault("X-Content-Type-Options", "nosniff")
-    if pedido.url.path.startswith("/api/"):
+    if de_api:
         r.headers.setdefault("Cache-Control", "no-store")
+        r.headers["Access-Control-Allow-Origin"] = "*"
+        r.headers["Access-Control-Allow-Headers"] = "X-Llave, Content-Type"
+        r.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+        r.headers["Access-Control-Max-Age"] = "600"
     return r
 
 
@@ -477,6 +488,33 @@ def entrar(pedido: Request, datos: dict = Body(...)):
     if not cuenta or not hmac.compare_digest(probada, cuenta["clave"]):
         raise HTTPException(401, "El correo o la contraseña no coinciden.")
     return {"llave": A.dar_llave(cuenta["familia"], cuenta["rol"], cuenta["quien"])}
+
+
+# Vincular un panel (Deska) sin escribir la contraseña ahí: quien ya entró al
+# portal pide un código de un solo uso, que vive diez minutos, y lo escribe en
+# el panel. El panel recibe una llave de sesión propia, con el mismo rol.
+_vinculos: dict[str, tuple] = {}
+LETRAS_VINCULO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sin 0/O ni 1/I/L
+
+
+@app.post("/api/vinculo")
+def pedir_vinculo(s: dict = Depends(solo("admin", "familiar"))):
+    ahora = time.time()
+    for k in [k for k, v in _vinculos.items() if v[3] < ahora]:
+        _vinculos.pop(k, None)
+    codigo = "".join(secrets.choice(LETRAS_VINCULO) for _ in range(6))
+    _vinculos[codigo] = (s["familia"], s["rol"], s["quien"], ahora + 600)
+    return {"codigo": codigo, "minutos": 10}
+
+
+@app.post("/api/vinculo/entrar")
+def entrar_con_vinculo(pedido: Request, datos: dict = Body(...)):
+    frenar(pedido)
+    codigo = re.sub(r"[^A-Z0-9]", "", str(datos.get("codigo") or "").upper())[:6]
+    v = _vinculos.pop(codigo, None)
+    if not v or v[3] < time.time():
+        raise HTTPException(404, "Ese código no sirve o ya venció. Pide otro en el portal.")
+    return {"llave": A.llave_fija(v[0], v[1], v[2]) if v[0] == "demo" else A.dar_llave(v[0], v[1], v[2])}
 
 
 @app.post("/api/salir")
