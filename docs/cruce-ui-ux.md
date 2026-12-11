@@ -78,3 +78,18 @@ La familia los cambia en «Expediente», al editar a la persona. Todos apagados 
 - Fotos reales en la familia de ejemplo, con permiso de quien aparezca.
 - Prueba con una persona con memoria deteriorada y su familia.
 - Revisar guías específicas de traumatismo y evento vascular; lo leído es sobre todo de demencia.
+
+## Revisión del 11 de diciembre: memoria y funciones ejecutivas, cualquiera que sea la causa
+
+La memoria deteriorada puede venir de una enfermedad, de un golpe, de una operación o de una temporada difícil, y puede ser pasajera. La pantalla no supone ninguna.
+
+| Dificultad | Qué hace la pantalla de la persona |
+|---|---|
+| Perder la cuenta de los días | Arriba dice qué día es y si es de mañana, tarde o noche. Quieto, sin reloj que corra y sin preguntar |
+| No ubicar cuándo pasó algo | «Te mandó un mensaje hoy en la mañana», «ayer», «el domingo» |
+| Memoria de trabajo corta | Al terminar de oír, lo que dijo se queda escrito junto a «Responderle»: no hace falta acordarse para contestar |
+| Empezar una tarea | Una sola acción principal por pantalla, con icono y palabra |
+| No saber si el toque sirvió | Al tocar «Ya terminé» la pantalla dice «Estoy mandando tu respuesta» hasta que sale |
+| Errores | Se dice qué pasó sin culpa y distinguiendo: no se oyó, o no salió |
+
+En el portal de la familia, que también se usa con cansancio y prisa: cada icono de la barra lleva su palabra, todo toque mide al menos 44 px, la letra mínima es de 14 px y «Sin escuchar» va en ámbar, no en rojo de error.

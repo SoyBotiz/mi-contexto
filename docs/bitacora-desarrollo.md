@@ -53,6 +53,7 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 45 | Paneles de Deska | `deska/mi-contexto` (mensajes, agentes, Cuidados) y `deska/mi-contexto-memoria` (MCP con tres acciones). El servidor acepta origen opaco y vincula el panel con un código de un solo uso | 64 pruebas |
 | 46 | Ajustes, logo e instalación | Pantalla de Ajustes (instalar, avisos en el aparato, pantalla de la persona, acerca de), logo propio, manifiesto para instalar; Cuidados y el inicio sin mensajes pulidos | 65 pruebas |
 | 47 | Paneles de Deska con propósito | El panel de mensajes pasa a ser tablero del día y la semana en hechos contados, con un recuerdo del expediente para escribirle hoy; el MCP suma `resumen_de_la_semana`. Probados dentro de Deska 2.10.0 | 67 pruebas |
+| 48 | Revisión de interfaz con ojos de memoria y funciones ejecutivas | Medidas todas las pantallas a 375 y 1280 px (toques menores a 44 px, letra menor a 14 px). La persona ve qué día es y qué parte del día, cuándo llegó el mensaje, lo dicho se queda escrito al responder y la pantalla dice cuando la respuesta va subiendo. El portal lleva palabra bajo cada icono, toques de 44 px y «Sin escuchar» deja de verse como error | 67 pruebas |
 
 ## Tropiezos y cómo se resolvieron
 
