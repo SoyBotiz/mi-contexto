@@ -569,6 +569,28 @@ class Entrevista(unittest.TestCase):
         self.assertFalse(r["historial"][0]["saltada"])
         self.assertEqual(c.post("/api/entrevista/respuesta", headers=H(self.admin), data={"pregunta": "inventada", "texto": "x"}).status_code, 409)
 
+    def test_se_retoma_con_lo_que_ya_hay(self):
+        for q in ("apodo", "vive", "nacio", "cerca", "recuerdo", "gusto", "cuida", "evitar"):
+            c.post("/api/entrevista/saltar", headers=H(self.admin), json={"pregunta": q})
+        guardar(self.admin, lambda e: e["anecdotas"].append({"id": "a1", "titulo": "El Datsun rojo", "texto": "Iba a Chapala."}))
+        r = c.get("/api/entrevista", headers=H(self.admin)).json()
+        while not r["pregunta"].get("extra"):  # la de cada familiar sin datos
+            r = c.post("/api/entrevista/saltar", headers=H(self.admin), json={"pregunta": r["pregunta"]["id"]}).json()
+        self.assertEqual(r["faltan"], 0)  # lo básico ya pasó, pero se puede seguir
+        q = r["pregunta"]
+        self.assertTrue(q["extra"])
+        self.assertIn("¿Alguien más le va a escribir a Carmen?", q["texto"])
+        _, r = self.contesta("nadie más")  # sin datos: ese tema descansa
+        self.assertIn("Ya tengo «El Datsun rojo»", r["pregunta"]["texto"])
+        _, r = self.contesta("Le gustaba ir al kiosco los domingos.")
+        self.assertEqual(r["estado"]["anecdotas"][-1]["texto"], "Le gustaba ir al kiosco los domingos.")
+        self.assertIn("Otro recuerdo", r["pregunta"]["texto"])  # trajo algo: se vuelve a preguntar, ya con lo nuevo
+        for _ in range(2):
+            r = c.post("/api/entrevista/saltar", headers=H(self.admin), json={"pregunta": r["pregunta"]["id"]}).json()
+        self.assertIsNone(r["pregunta"])
+        r = c.post("/api/entrevista/retomar", headers=H(self.admin)).json()
+        self.assertIn("¿Alguien más", r["pregunta"]["texto"])
+
     def test_el_corrector_solo_cambia_la_ortografia(self):
         corregida = servidor.entrevista.corregida
         self.assertEqual(corregida("vive en cuernabaca con rosa", "vive en Cuernavaca con Rosa"),
