@@ -66,3 +66,14 @@
   .entrada__forma { justify-content: flex-start; padding: var(--mc-6) var(--mc-5); }
 }
 .entrada__forma .mc-marca { color: var(--mc-tinta); text-decoration: none; align-self: flex-start; }
+.entrada__pie { display: flex; flex-wrap: wrap; gap: var(--mc-3) var(--mc-5); margin-top: var(--mc-5); padding-top: var(--mc-4); border-top: 2px solid var(--mc-linea); }
+.entrada__pie .entrada__liga { font-weight: 700; color: var(--mc-tinta-2); font-size: var(--mc-t-chico); }
+
+/* Ayuda */
+.ayuda { max-width: 720px; margin: 0 auto; padding: var(--mc-6) var(--mc-5) var(--mc-8); display: flex; flex-direction: column; gap: var(--mc-4); }
+.ayuda .mc-marca { color: var(--mc-tinta); text-decoration: none; align-self: flex-start; }
+.ayuda details { background: var(--mc-papel); border-radius: var(--mc-r-medio); box-shadow: var(--mc-sombra-1); padding: var(--mc-4) var(--mc-5); }
+.ayuda summary { font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+.ayuda details p, .ayuda details ul { margin: var(--mc-3) 0 0; color: var(--mc-tinta-2); }
+.ayuda details ul { padding-left: 1.2em; }
+.ayuda details li + li { margin-top: var(--mc-1); }

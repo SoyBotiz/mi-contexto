@@ -10,7 +10,9 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ico = (n) => `<svg class="mc-icono" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
-  let modo = 'entrar';   // entrar · codigo · unirse · crear
+  let modo = 'entrar';   // entrar · codigo · unirse · crear · olvide · avisada · nueva
+  let ficha = '';        // viene en el enlace para cambiar la contraseña
+  let hayCorreo = false; // si el servidor puede mandar el enlace por correo
   let familia = null;    // { codigo, persona, libres } cuando el código es válido
   let error = '';
   let ocupado = false;
@@ -32,7 +34,36 @@
         <button class="entrada__liga" data-ir="codigo">Tengo un código de familia</button>
         <button class="entrada__liga" data-ir="crear">Crear una familia</button>
         <button class="entrada__liga" data-ir="ejemplo">Ver una familia de ejemplo</button>
+      </div>
+      <div class="entrada__pie">
+        <button class="entrada__liga" data-ir="olvide">Olvidé mi contraseña</button>
+        <a class="entrada__liga" href="ayuda.html">¿Cómo funciona?</a>
       </div>`,
+
+    olvide: () => `
+      ${volver}
+      <form data-forma="olvide">
+        <h1 class="mc-titulo">Tu correo</h1>
+        ${aviso()}
+        ${campo('correo', 'Correo', 'type="email" autocomplete="email" inputmode="email"')}
+        ${boton('Seguir')}
+      </form>`,
+
+    // Se dice lo mismo exista o no la cuenta, para no revelar quién tiene una.
+    avisada: () => `
+      ${volver}
+      <h1 class="mc-titulo">Listo</h1>
+      <p>${hayCorreo
+        ? 'Si ese correo tiene cuenta, te mandamos un enlace para cambiar tu contraseña. Sirve 30 minutos.'
+        : 'Pídele a quien creó tu familia un enlace para cambiar tu contraseña. Lo saca de tu nombre, en Expediente.'}</p>`,
+
+    nueva: () => `
+      <form data-forma="nueva">
+        <h1 class="mc-titulo">Contraseña nueva</h1>
+        ${aviso()}
+        ${campo('clave', 'Contraseña', 'type="password" minlength="8" autocomplete="new-password"')}
+        ${boton('Guardar y entrar')}
+      </form>`,
 
     codigo: () => `
       ${volver}
@@ -105,6 +136,8 @@
       codigo: familia.codigo, quien: d.get('quien') || '', nombre: d.get('nombre') || '', lazo: d.get('lazo') || '',
       correo: d.get('correo'), clave: d.get('clave'),
     })),
+    olvide: async (d) => { hayCorreo = (await api.abierto('POST', 'clave/olvide', { correo: d.get('correo') })).correo; modo = 'avisada'; },
+    nueva: async (d) => dentro(await api.abierto('POST', 'clave/nueva', { ficha, clave: d.get('clave') })),
     crear: async (d) => dentro(await api.abierto('POST', 'registro/familia', {
       persona: d.get('persona'), nombre: d.get('nombre'), lazo: d.get('lazo'), correo: d.get('correo'), clave: d.get('clave'),
     })),
@@ -139,7 +172,12 @@
   (async () => {
     // Quien llega con el enlace o QR de invitación ya trae el código.
     const invitado = location.hash.match(/^#c=([\w-]+)/);
-    if (invitado) {
+    const repuesto = location.hash.match(/^#r=([\w-]+)/);
+    if (repuesto) {
+      history.replaceState(null, '', location.pathname);
+      ficha = repuesto[1];
+      modo = 'nueva';
+    } else if (invitado) {
       history.replaceState(null, '', location.pathname);
       try {
         const codigo = invitado[1].toUpperCase().replace(/[^A-Z0-9]/g, '');

@@ -59,6 +59,48 @@
   const deHoy = () => E.mensajes.filter((m) => mismoDia(new Date(m.cuando), new Date()));
   const ordenados = () => [...E.mensajes].sort((a, b) => b.cuando.localeCompare(a.cuando));
 
+  /* ——— Grabar con el micrófono ———
+     La nota de voz se graba aquí mismo; no se sube un archivo. `grabando`
+     dice para qué es ('nota' o 'pregunta') mientras el micrófono está abierto. */
+  let grabando = null;
+  let equipo = null;
+  async function grabar(para) {
+    try {
+      const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const trozos = [];
+      const rec = new MediaRecorder(flujo);
+      rec.ondataavailable = (ev) => { if (ev.data.size) trozos.push(ev.data); };
+      equipo = { rec, flujo, trozos, inicio: Date.now() };
+      rec.start();
+      grabando = para;
+    } catch {
+      grabando = null;
+      aviso('No se pudo usar el micrófono. Puedes escribirlo.');
+    }
+    pintar();
+  }
+  function terminarGrabacion() {
+    return new Promise((ok) => {
+      const { rec, flujo, trozos, inicio } = equipo;
+      rec.onstop = () => {
+        flujo.getTracks().forEach((t) => t.stop());
+        equipo = null;
+        grabando = null;
+        ok({ blob: new Blob(trozos, { type: rec.mimeType || 'audio/webm' }), seg: Math.max(1, Math.round((Date.now() - inicio) / 1000)) });
+      };
+      rec.stop();
+    });
+  }
+  function soltarMicrofono() {
+    if (!equipo) return;
+    equipo.rec.onstop = null;
+    try { equipo.rec.stop(); } catch { /* ya estaba detenida */ }
+    equipo.flujo.getTracks().forEach((t) => t.stop());
+    equipo = null;
+    grabando = null;
+  }
+  const onda = `<span class="mc-onda es-viva" aria-hidden="true">${'<i></i>'.repeat(14)}</span>`;
+
   /* ——— Piezas ——— */
   const filaMensaje = (m) => {
     const f = fam(m.de);
@@ -131,7 +173,7 @@
       </section>` : ''}
 
       <div class="lista">${ordenados().map(filaMensaje).join('') || '<div class="mc-tarjeta vacio">Aún no hay mensajes.</div>'}</div>
-      <p class="solo-movil" style="text-align:center"><button class="entrada-salir" data-accion="salir">Salir</button></p>`;
+      <p class="solo-movil" style="text-align:center"><a class="entrada-salir" href="ayuda.html">Ayuda</a><button class="entrada-salir" data-accion="salir">Salir</button></p>`;
   };
 
   // Lo principal a la vista: qué oyó y si respondió. Lo demás, bajo «Más».
@@ -174,30 +216,44 @@
   let borrador = null;
   const pasosEnviar = (n) => `<div class="enviar__pasos"><ol class="mc-pasos" aria-label="Paso ${n} de 3">${[1, 2, 3].map((i) => `<li ${i === n ? 'aria-current="step"' : ''} class="${i < n ? 'es-hecho' : ''}">${i}</li>`).join('')}</ol></div>`;
 
+  let nota = null; // { blob, seg } cuando ya hay una nota grabada
   vistas.enviar = () => {
     if (borrador?.paso === 2) return vistaPreparando();
-    if (borrador?.paso === 3) return vistaRevisar();
+    if (borrador?.paso === 3) return borrador.estado === 'detenido' ? vistaDetenido() : vistaRevisar();
+    const cuerpo = grabando === 'nota'
+      ? `${onda}<p class="mc-texto-2" style="text-align:center">Te escucho.</p>
+         <button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="nota-lista">${ico('listo')}Ya terminé</button>`
+      : nota
+        ? `<p style="text-align:center;font-weight:800">Tu nota de voz · ${dur(nota.seg)}</p>
+           <button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="nota-enviar">Preparar mensaje</button>
+           <button class="mc-boton mc-boton--linea mc-boton--ancho" data-accion="nota-grabar">${ico('otra')}Grabar otra vez</button>`
+        : `<button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="nota-grabar">${ico('mic')}Grabar mensaje</button>
+           <details>
+             <summary class="mc-chico" style="font-weight:800;cursor:pointer">Prefiero escribirlo</summary>
+             <form class="mc-pila" data-form="enviar" style="margin-top:var(--mc-3)">
+               <div class="mc-campo"><label for="texto" class="mc-oculto">Tu mensaje</label><textarea id="texto" name="texto" rows="3" required placeholder="Hola, mami, ¿cómo estás?"></textarea></div>
+               <button class="mc-boton mc-boton--suave">Preparar mensaje</button>
+             </form>
+           </details>`;
     return `
       <div class="enviar">
         ${pasosEnviar(1)}
-        <form class="mc-tarjeta mc-tarjeta--alta mc-pila" data-form="enviar">
+        <section class="mc-tarjeta mc-tarjeta--alta mc-pila">
           <h1 class="mc-subtitulo">Mensaje para ${esc(E.persona.nombre)}</h1>
-          <label class="mc-soltar" id="soltar">
-            <input type="file" name="audio" accept="audio/*,video/*">
-            ${ico('subir')}
-            <b style="color:var(--mc-tinta)" id="soltar-nombre">Elige tu nota de voz</b>
-          </label>
-          <details>
-            <summary class="mc-chico" style="font-weight:800;cursor:pointer">Prefiero escribirlo</summary>
-            <div class="mc-campo" style="margin-top:var(--mc-3)">
-              <label for="texto" class="mc-oculto">Tu mensaje</label>
-              <textarea id="texto" name="texto" rows="3" placeholder="Hola, mami, ¿cómo estás?"></textarea>
-            </div>
-          </details>
-          <button class="mc-boton mc-boton--grande mc-boton--ancho">Preparar mensaje</button>
-        </form>
+          ${cuerpo}
+        </section>
       </div>`;
   };
+
+  // Cuidado detuvo el mensaje: no se envía y se le dice por qué a quien lo mandó.
+  function vistaDetenido() {
+    return `<div class="enviar">${pasosEnviar(3)}
+      <section class="mc-tarjeta mc-tarjeta--alta mc-pila">
+        <h1 class="mc-subtitulo">Este mensaje no se envió</h1>
+        <div class="mc-aviso" style="background:var(--mc-veto-fondo);color:var(--mc-veto);box-shadow:none">${ico('escudo')}<span>${esc(borrador.motivo_alerta || 'Toca algo que la familia pidió no mencionar.')}</span></div>
+        <button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="otro-mensaje">${ico('mic')}Grabar otro</button>
+      </section></div>`;
+  }
 
   function vistaPreparando() {
     return `<div class="enviar">${pasosEnviar(2)}
@@ -307,6 +363,65 @@
     } catch (e) { aviso(e.message); }
   }
 
+  /* Cuidados: para quien cuida a la persona. Preguntas que Memoria contesta
+     sólo con el expediente, y la lista de medicamentos. */
+  let buscando = false;
+  const consulta = (q) => `<div class="mc-contexto">
+      <div class="mc-contexto__rotulo">«${esc(q.pregunta)}»</div>
+      <p style="font-weight:800">${esc(q.respuesta)}</p>
+      ${q.fuentes?.length ? `<p class="mc-mini mc-texto-2" style="margin-top:6px">Del expediente: ${esc(q.fuentes.join(', '))}</p>` : ''}
+    </div>`;
+  vistas.cuidado = () => {
+    const p = esc(E.persona.nombre);
+    const consultas = [...(E.consultas || [])].reverse();
+    const meds = E.medicamentos || [];
+    const accion = buscando
+      ? `<p class="mc-texto-2" style="text-align:center">Buscando en el expediente…</p>`
+      : grabando === 'pregunta'
+        ? `${onda}<button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="pregunta-lista">${ico('listo')}Ya terminé</button>`
+        : `<button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="pregunta-grabar">${ico('mic')}Preguntar</button>
+           <details>
+             <summary class="mc-chico" style="font-weight:800;cursor:pointer">Prefiero escribirla</summary>
+             <form class="en-linea" data-form="pregunta" style="margin-top:var(--mc-3)">
+               <div class="mc-campo"><label for="pregunta" class="mc-oculto">Tu pregunta</label><input id="pregunta" name="texto" required placeholder="${p} me pregunta por su gato"></div>
+               <button class="mc-boton mc-boton--suave" aria-label="Preguntar">${ico('listo')}</button>
+             </form>
+           </details>`;
+    return `
+      <header class="vista__cabeza"><h1 class="mc-titulo">Cuidados</h1></header>
+
+      <section class="mc-tarjeta mc-pila" style="max-width:680px">
+        <h2 class="mc-encabezado">¿Qué te está preguntando ${p}?</h2>
+        ${accion}
+        ${consultas[0] ? consulta(consultas[0]) : ''}
+        ${consultas.length > 1 ? `<details><summary class="mc-chico" style="font-weight:800;cursor:pointer">Preguntas anteriores</summary><div class="mc-pila" style="margin-top:var(--mc-3)">${consultas.slice(1, 8).map(consulta).join('')}</div></details>` : ''}
+      </section>
+
+      <section class="mc-tarjeta mc-pila" style="max-width:680px">
+        <div class="vista__cabeza">
+          <h2 class="mc-encabezado">Medicamentos</h2>
+          <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nuevo-medicamento">${ico('mas')}Agregar</button>
+        </div>
+        ${meds.map((m) => `<div class="veto-fila">
+          <span class="mc-crece"><b>${esc(m.nombre)}</b>${m.dosis ? ` · ${esc(m.dosis)}` : ''}${m.cuando ? `<br><span class="mc-chico mc-texto-2">${esc(m.cuando)}${m.nota ? ` · ${esc(m.nota)}` : ''}</span>` : ''}</span>
+          <button class="icono-boton" data-accion="quitar-medicamento" data-id="${esc(m.id)}" aria-label="Quitar ${esc(m.nombre)}">${ico('quitar')}</button>
+        </div>`).join('') || '<p class="mc-texto-2">Aún no hay medicamentos anotados.</p>'}
+        <p class="mc-mini mc-texto-2">Es la lista de la familia. No sustituye la indicación del médico.</p>
+      </section>`;
+  };
+
+  async function preguntar(datos) {
+    buscando = true;
+    pintar();
+    try { recibir((await api.json('POST', 'cuidado/pregunta', datos)).estado); } catch (e) { aviso(e.message); }
+    buscando = false;
+    pintar();
+  }
+  async function guardarMedicamentos(lista) {
+    try { recibir(await api.json('PUT', 'cuidado/medicamentos', { medicamentos: lista })); } catch (e) { aviso(e.message); }
+    pintar();
+  }
+
   /* Bitácora: sólo hechos de los últimos 7 días, sin puntajes ni diagnósticos. */
   function semana() {
     const dias = [];
@@ -410,7 +525,9 @@
       <div class="mc-campo"><label for="f-datos">Datos para dar contexto</label><textarea id="f-datos" name="datos" rows="3" placeholder="vive en Francia">${esc(f.datos.join('\n'))}</textarea><span class="mc-campo__ayuda">Uno por renglón, como se diría después del nombre: «vive en Francia».</span></div>
       <div class="mc-campo"><label for="f-foto">Foto</label><input id="f-foto" name="foto" type="file" accept="image/*"><span class="mc-campo__ayuda">Clara, de frente y sin recortar la cabeza. ${f.foto ? 'Ya tiene una; elige otra para cambiarla.' : 'Sin foto se muestra su inicial.'}</span></div>
       <div class="mc-campo"><label for="f-tono">Color del retrato</label><select id="f-tono" name="tono">${TONOS.map(([v, t]) => `<option value="${v}" ${v === (f.tono || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="cuida" ${f.cuida ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--mc-coral-600)"><span><b>Cuida a ${esc(E.persona.nombre)}</b><br><span class="mc-chico mc-texto-2">Verá «Cuidados»: preguntas y medicamentos.</span></span></label>
       <label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="vetado" ${f.vetado ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--mc-veto)"><span><b>No se menciona</b><br><span class="mc-chico mc-texto-2">Ningún contexto hablará de esta persona.</span></span></label>
+      ${id && id !== E.yo && !E.demo && (E.conCuenta || []).includes(id) ? `<button type="button" class="entrada-salir" style="align-self:flex-start;padding-left:0" data-accion="enlace-clave" data-id="${esc(id)}">Olvidó su contraseña: copiar enlace para cambiarla</button>` : ''}
       ${pieDialogo('Guardar')}
     </form>`);
   }
@@ -473,6 +590,41 @@
       guardar(); pintar();
       dialogoFamiliar(d.fam);
     },
+    'pregunta-grabar': () => grabar('pregunta'),
+    'pregunta-lista': async () => {
+      const { blob } = await terminarGrabacion();
+      const datos = new FormData();
+      datos.append('audio', blob, 'pregunta');
+      preguntar(datos);
+    },
+    'nuevo-medicamento': () => abrir(`<form data-form="medicamento">
+      <h2 class="mc-subtitulo">Medicamento</h2>
+      <div class="mc-campo"><label for="m-nombre">Nombre</label><input id="m-nombre" name="nombre" required></div>
+      <div class="mc-campo"><label for="m-dosis">Cuánto</label><input id="m-dosis" name="dosis" placeholder="1 tableta"></div>
+      <div class="mc-campo"><label for="m-cuando">Cuándo</label><input id="m-cuando" name="cuando" placeholder="Después del desayuno"></div>
+      <div class="mc-campo"><label for="m-nota">Nota</label><input id="m-nota" name="nota"></div>
+      ${pieDialogo('Guardar')}
+    </form>`),
+    'quitar-medicamento': (b) => guardarMedicamentos((E.medicamentos || []).filter((m) => m.id !== b.dataset.id)),
+    'enlace-clave': async (b) => {
+      try {
+        const r = await api.json('POST', 'clave/enlace', { quien: b.dataset.id });
+        try { await navigator.clipboard.writeText(r.url); aviso(`Enlace copiado. Sirve ${r.minutos} minutos.`); }
+        catch { abrir(`<div class="mc-pila"><h2 class="mc-subtitulo">Enlace para cambiar su contraseña</h2><p class="mc-chico" style="word-break:break-all">${esc(r.url)}</p><div class="mc-fila" style="justify-content:flex-end"><button class="mc-boton" data-accion="cerrar">Cerrar</button></div></div>`); }
+      } catch (e) { aviso(e.message); }
+    },
+    'nota-grabar': () => { nota = null; grabar('nota'); },
+    'nota-lista': async () => { nota = await terminarGrabacion(); pintar(); },
+    'nota-enviar': () => {
+      const datos = new FormData();
+      datos.append('audio', nota.blob, 'nota');
+      prepararMensaje(datos);
+    },
+    'otro-mensaje': () => {
+      if (borrador?.id) api.json('DELETE', `mensajes/${borrador.id}`).catch(() => {});
+      borrador = null;
+      pintar();
+    },
     descartar: () => {
       if (borrador?.id) api.json('DELETE', `mensajes/${borrador.id}`).catch(() => {});
       borrador = null;
@@ -504,32 +656,7 @@
   };
 
   const formularios = {
-    enviar: async (datos) => {
-      const texto = String(datos.get('texto') || '').trim();
-      const archivo = datos.get('audio');
-      const nombreArchivo = archivo && archivo.name ? archivo.name : '';
-      if (!texto && !nombreArchivo) { aviso('Sube una nota de voz o escribe el mensaje.'); return; }
-      if (!nombreArchivo) datos.delete('audio');
-      let m;
-      try { m = await api.json('POST', 'mensajes', datos); } catch (e) { aviso(e.message); return; }
-      borrador = { ...m, paso: 2, archivo: nombreArchivo };
-      pintar();
-      // Los agentes trabajan en el servidor; aquí se pinta cada paso en
-      // cuanto lo escriben.
-      const seguir = async () => {
-        if (!borrador || borrador.id !== m.id || borrador.paso !== 2) return;
-        try {
-          const ahora = await api.json('GET', `mensajes/${m.id}`);
-          if (!borrador || borrador.id !== m.id) return;
-          const cambio = ahora.pasos.length !== borrador.pasos.length || ahora.estado !== borrador.estado;
-          Object.assign(borrador, ahora);
-          if (ahora.estado === 'borrador') borrador.paso = 3;
-          if (cambio) pintar();
-        } catch { /* se intenta otra vez */ }
-        if (borrador?.paso === 2) setTimeout(seguir, 600);
-      };
-      setTimeout(seguir, 400);
-    },
+    enviar: (datos) => prepararMensaje(datos),
     confirmar: async (datos) => {
       const id = borrador.id;
       try {
@@ -551,6 +678,7 @@
         datos: String(datos.get('datos') || '').split('\n').map((x) => x.trim().replace(/\.$/, '')).filter(Boolean),
         tono: String(datos.get('tono') || ''),
         vetado: datos.get('vetado') === 'on',
+        cuida: datos.get('cuida') === 'on',
       };
       const f = form.dataset.id ? fam(form.dataset.id) : null;
       if (f) Object.assign(f, valores); else E.familia.push({ id: `f${uid()}`, ...valores });
@@ -571,6 +699,13 @@
       $('#dialogo').close();
       pintar();
       aviso('Contexto corregido. La voz se vuelve a grabar.');
+    },
+    pregunta: (datos) => preguntar(datos),
+    medicamento: (datos) => {
+      const nuevo = { id: `x${uid()}` };
+      for (const k of ['nombre', 'dosis', 'cuando', 'nota']) nuevo[k] = String(datos.get(k) || '').trim();
+      $('#dialogo').close();
+      guardarMedicamentos([...(E.medicamentos || []), nuevo]);
     },
     veto: (datos) => { E.vetos.push(String(datos.get('veto')).trim()); guardar(); pintar(); },
     nota: (datos) => { E.notas.push({ id: `n${uid()}`, cuando: new Date().toISOString(), texto: String(datos.get('nota')).trim() }); guardar(); pintar(); aviso('Nota guardada.'); },
@@ -595,18 +730,41 @@
     aviso(texto);
   }
 
+  async function prepararMensaje(datos) {
+    let m;
+    try { m = await api.json('POST', 'mensajes', datos); } catch (e) { aviso(e.message); return; }
+    nota = null;
+    borrador = { ...m, paso: 2 };
+    pintar();
+    // Los agentes trabajan en el servidor; aquí se pinta cada paso en cuanto lo escriben.
+    const seguir = async () => {
+      if (!borrador || borrador.id !== m.id || borrador.paso !== 2) return;
+      try {
+        const ahora = await api.json('GET', `mensajes/${m.id}`);
+        if (!borrador || borrador.id !== m.id) return;
+        const cambio = ahora.pasos.length !== borrador.pasos.length || ahora.estado !== borrador.estado;
+        Object.assign(borrador, ahora);
+        if (ahora.estado !== 'preparando') borrador.paso = 3;
+        if (cambio) pintar();
+      } catch { /* se intenta otra vez */ }
+      if (borrador?.paso === 2) setTimeout(seguir, 600);
+    };
+    setTimeout(seguir, 400);
+  }
+
   /* ——— Navegación y pintado ——— */
   const MENU_TODO = [
     ['inicio', 'sobre', 'Mensajes'],
     ['expediente', 'libro', 'Expediente'],
+    ['cuidado', 'cora', 'Cuidados'],
     ['bitacora', 'bitacora', 'Bitácora'],
   ];
   // El expediente y la bitácora son de quien armó la familia.
-  const menu = () => (admin() ? MENU_TODO : MENU_TODO.slice(0, 1));
+  const menu = () => MENU_TODO.filter(([n]) => n === 'inicio' || (n === 'cuidado' ? E.cuido : admin()));
 
   function ruta() {
     const [, nombre = 'inicio', id] = location.hash.split('/');
-    const permitida = vistas[nombre] && (admin() || !['expediente', 'bitacora'].includes(nombre));
+    const permitida = vistas[nombre] && (nombre === 'cuidado' ? E.cuido : admin() || !['expediente', 'bitacora'].includes(nombre));
     return { nombre: permitida ? nombre : 'inicio', id };
   }
 
@@ -626,7 +784,7 @@
 
     const yo = fam(E.yo);
     $('#pie').innerHTML = yo ? `<div class="mc-persona">${retrato(yo)}<div class="mc-crece"><div class="mc-persona__nombre">${esc(yo.nombre)}</div><div class="mc-persona__lazo">${esc(yo.lazo.charAt(0).toUpperCase() + yo.lazo.slice(1))} de ${esc(E.persona.nombre)}</div></div></div>` : '';
-    $('#pie').innerHTML += `<button class="entrada-salir" data-accion="salir">Salir</button>`;
+    $('#pie').innerHTML += `<a class="entrada-salir" href="ayuda.html">Ayuda</a><button class="entrada-salir" data-accion="salir">Salir</button>`;
 
     $('#vista').innerHTML = vistas[r.nombre](r.id);
     document.title = `Mi Contexto — ${r.nombre === 'bitacora' ? 'bitácora' : r.nombre}`;
@@ -649,10 +807,10 @@
   // Cuando la persona escucha o responde en su aparato, el portal se entera
   // solo. No se repinta mientras alguien escribe, para no borrarle el texto.
   async function refrescar() {
-    if (!E || borrador || $('#dialogo').open) return;
+    if (!E || borrador || grabando || buscando || nota || $('#dialogo').open) return;
     try {
       const nuevo = await api.json('GET', `estado?v=${E.version}`);
-      if (!nuevo || borrador || $('#dialogo').open) return;
+      if (!nuevo || borrador || grabando || buscando || nota || $('#dialogo').open) return;
       E = nuevo;
       if (!document.activeElement?.matches('input, textarea, select')) pintar();
     } catch { /* sin conexión: se intenta en la siguiente vuelta */ }
@@ -661,14 +819,12 @@
   document.addEventListener('change', (ev) => {
     const cambio = ev.target.closest('[data-accion-cambio]');
     if (cambio) { acciones[cambio.dataset.accionCambio]?.(cambio); return; }
-    if (ev.target.matches('#soltar input[type="file"]')) {
-      const archivo = ev.target.files[0];
-      if (archivo) $('#soltar-nombre').textContent = archivo.name;
-    }
   });
 
   window.addEventListener('hashchange', () => {
     if (!E) return;
+    soltarMicrofono();
+    if (ruta().nombre !== 'enviar') nota = null;
     if (ruta().nombre !== 'enviar' && borrador) {
       // Salió a medio preparar: el borrador no se queda guardado.
       if (borrador.id) api.json('DELETE', `mensajes/${borrador.id}`).catch(() => {});
