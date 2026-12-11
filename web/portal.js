@@ -369,7 +369,7 @@
         </section>
       </div>
 
-      <p style="text-align:center"><a class="entrada-salir" href="#/entrevista">${E.entrevista?.faltan ? `Contestar preguntas (${E.entrevista.faltan})` : E.entrevista?.hechas ? 'Retomar la entrevista' : 'Platicar para completar'}</a><button class="entrada-salir" data-accion="ia">Conectar otra IA</button></p>
+      <p style="text-align:center"><a class="entrada-salir" href="#/entrevista">${E.entrevista?.faltan ? `Contestar preguntas (${E.entrevista.faltan})` : E.entrevista?.hechas ? 'Retomar la entrevista' : 'Platicar para completar'}</a><button class="entrada-salir" data-accion="ia">Conectar otra IA</button><button class="entrada-salir" data-accion="deska">Abrir en Deska</button></p>
 
       ${E.demo ? `<p class="mc-mini mc-texto-2" style="text-align:center">Familia de ejemplo, ficticia. <button data-accion="restaurar" style="border:0;background:none;font:inherit;font-weight:800;color:var(--mc-coral-700);cursor:pointer;text-decoration:underline">Restaurar</button></p>` : ''}`;
   };
@@ -377,7 +377,9 @@
   // Un diálogo para las dos cosas que se comparten: el código de la familia
   // y la pantalla de la persona.
   /* Memoria abierta: el expediente para otra IA, con una llave que sólo lee. */
+  let conexion = null; // la última conexión mostrada, para bajar el expediente con su llave de lectura
   function dialogoIA(c) {
+    conexion = c;
     const fila = (rotulo, valor) => `<div class="mc-campo"><label>${rotulo}</label><input readonly value="${esc(valor)}" onfocus="this.select()"></div>`;
     abrir(`<div class="mc-pila">
       <h2 class="mc-subtitulo">Conectar otra IA</h2>
@@ -386,6 +388,7 @@
         ? `${fila('Llave de lectura', c.llave)}${fila('Dirección MCP', c.mcp)}${fila('Markdown', c.markdown)}
            <div class="mc-fila" style="justify-content:space-between;flex-wrap:wrap">
              <button class="mc-boton mc-boton--linea" data-accion="ia-quitar">Quitar la llave</button>
+             <button class="mc-boton mc-boton--linea" data-accion="ia-bajar">Descargar el archivo</button>
              <button class="mc-boton" data-accion="cerrar">Listo</button>
            </div>`
         : `<div class="mc-fila" style="justify-content:flex-end"><button class="mc-boton mc-boton--linea" data-accion="cerrar">Cerrar</button><button class="mc-boton" data-accion="ia-crear">Crear llave</button></div>`}
@@ -1039,6 +1042,30 @@
       if (a) pedirFoto({ recuerdo: a.id }, a.titulo, (n) => !!n.anecdotas.find((x) => x.id === a.id)?.foto);
     },
     'ia': () => conexionIA('GET'),
+    // El panel de Deska entra con un código de un solo uso: allá no se escribe la contraseña.
+    deska: async () => {
+      try {
+        const v = await api.json('POST', 'vinculo');
+        abrir(`<div class="mc-pila">
+          <h2 class="mc-subtitulo">Abrir en Deska</h2>
+          <p class="mc-texto-2">Escribe este código en el panel «Mi Contexto» de Deska. Sirve una vez y dura ${v.minutos} minutos.</p>
+          <p class="mc-titulo" style="text-align:center;letter-spacing:0.3em">${esc(v.codigo)}</p>
+          <div class="mc-fila" style="justify-content:flex-end"><button class="mc-boton" data-accion="cerrar">Listo</button></div>
+        </div>`);
+      } catch (e) { aviso(e.message); }
+    },
+    // El mismo expediente que leen otras IA, como archivo: lo usa el panel de Deska que no toca internet.
+    'ia-bajar': async () => {
+      try {
+        const r = await fetch(conexion.json, { headers: { 'X-Llave': conexion.llave } });
+        if (!r.ok) throw new Error('No se pudo descargar.');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(await r.blob());
+        a.download = 'expediente-mi-contexto.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      } catch (e) { aviso(e.message); }
+    },
     'ia-crear': () => conexionIA('POST'),
     'ia-quitar': () => conexionIA('DELETE'),
     'copiar-enlace': async (b) => {
