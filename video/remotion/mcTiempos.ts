@@ -431,7 +431,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "cuidado",
-  "dur": 9.3,
+  "dur": 6.78,
   "clip": "cuidado",
   "lado": "der",
   "cap": [
@@ -470,27 +470,28 @@ export const ESCENAS: Escena[] = [
    [
     10.53,
     16.33,
-    0.734
+    1.078
    ]
   ],
   "subs": [
    [
     1.5,
-    9.25,
-    "Si alguien más la cuida en casa, puede preguntar en voz alta. Recibe solo lo que la familia escribió.",
+    6.73,
+    "Quien la cuida puede preguntar en voz alta. Recibe solo lo que la familia escribió.",
     0
    ]
   ]
  },
  {
-  "id": "ia",
-  "dur": 8.28,
-  "clip": "ia",
+  "id": "deska",
+  "dur": 9.02,
+  "clip": "deska",
+  "ancho": 595,
   "lado": "izq",
   "cap": [
-   "06 · MEMORIA ABIERTA",
-   "Otras IA pueden leerla",
-   "Con permiso de la familia. Sólo lectura."
+   "06 · DENTRO DE DESKA",
+   "Un agente ordena las fotos",
+   "La familia confirma. Nada entra solo."
   ],
   "cam": [
    [
@@ -499,33 +500,38 @@ export const ESCENAS: Escena[] = [
     0.5
    ],
    [
-    0.9,
+    1.2,
     1.0,
     0.5
    ],
    [
-    2.0,
-    1.36,
-    0.6
+    2.4,
+    1.216,
+    0.5
    ],
    [
-    7.579999999999999,
-    1.36,
-    0.6
+    99,
+    1.216,
+    0.5
    ]
   ],
   "tramos": [
    [
-    3.47,
-    10.61,
-    0.862
+    0.2,
+    1.4,
+    1
+   ],
+   [
+    1.6,
+    12.75,
+    1.426
    ]
   ],
   "subs": [
    [
-    0.1,
-    8.23,
-    "El expediente es de la familia. Otras inteligencias artificiales pueden leerlo con su permiso, por un conector MCP.",
+    1.3,
+    8.97,
+    "También vive dentro de Deska. Un agente mira las fotos de una carpeta, y la familia solo confirma quién sale en cada una.",
     0
    ]
   ]

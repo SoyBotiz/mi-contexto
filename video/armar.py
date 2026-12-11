@@ -11,7 +11,7 @@ def dur(nombre):
     return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(D / "voz" / f"{nombre}.wav")], capture_output=True, text=True).stdout)
 
 
-M = {c: dict((q, t) for t, q in json.loads((D / f"{c}.json").read_text())["marcas"]) for c in ["persona", "entrevista", "enviar", "detenido", "persona-foto", "cuidado", "ia"]}
+M = {c: dict((q, t) for t, q in json.loads((D / f"{c}.json").read_text())["marcas"]) for c in ["persona", "entrevista", "enviar", "detenido", "persona-foto", "cuidado", "deska"]}
 N = {k: json.loads((D / "voz" / "textos.json").read_text())[k] for k in json.loads((D / "voz" / "textos.json").read_text())}
 escenas, audio, t = [], [], 0.0
 
@@ -40,7 +40,7 @@ def toma(id_, partes, **mas):
 
 
 d = {k: dur(k) for k in N}
-p, en, ev, de, pf, cu, ia = (M[c] for c in ["persona", "entrevista", "enviar", "detenido", "persona-foto", "cuidado", "ia"])
+p, en, ev, de, pf, cu, dk = (M[c] for c in ["persona", "entrevista", "enviar", "detenido", "persona-foto", "cuidado", "deska"])
 zoom = lambda fy, D_, z=1.3: [[0, 1, 0.5], [0.9, 1, 0.5], [2.0, z, fy], [max(2.1, D_ - 0.7), z, fy]]
 
 toma("intro", [(2.5, None, None, 0)], tipo="video", clip="intro")
@@ -75,13 +75,16 @@ toma("detenido", [(D6 * 0.3, "n06", (de["escrito"] - 2.6, de["prepara"]), 0), (D
 escenas[-1]["subs"][0][1] = round(d["n06"] + 0.3, 2)
 toma("foto", [(d["n07"] + 0.6, "n07", (pf["llega"] - 2.0, pf["oir"] + 2.0), 0), (d["app-ana"] + 0.8, "app-ana", (pf["oir"] + 2.0, pf["fin"] - 1.0), 1)],
      clip="persona-foto", ancho=600, lado="izq", cap=["04 · SU PANTALLA", "Un botón. Su recuerdo, con foto.", "Sin contraseña y sin menús."], cam=[[0, 1, 0.5], [d["n07"], 1, 0.5], [d["n07"] + 1.1, 1.22, 0.45], [99, 1.22, 0.45]])
-D8 = d["n08"] + 3.0
+D8 = d["n08"] + 1.7
 # La pregunta de quien cuida se ve en pantalla pero no se oye: en esta toma sólo habla el narrador.
 C8 = 1.4
 toma("cuidado", [(C8, None, [cu["graba"] + 0.75, cu["graba"] + 0.75 + C8, 1], 0), (D8, "n08", (cu["respuesta"] - 0.8, cu["respuesta"] + 5.0), 0)],
      clip="cuidado", lado="der", cap=["05 · MEMORIA", "Contesta a quien la cuida", "Sólo con lo que la familia escribió."], cam=[[0, 1, 0.3], [C8, 1, 0.3], [C8 + 1.3, 1.25, 0.5], [99, 1.25, 0.5]])
-D9 = d["n09"] + 2.6
-toma("ia", [(D9, "n09", (ia["dialogo"] - 2.4, ia["llave"] + 3.2), 0)], clip="ia", lado="izq", cap=["06 · MEMORIA ABIERTA", "Otras IA pueden leerla", "Con permiso de la familia. Sólo lectura."], cam=zoom(0.6, D9, 1.2))
+# Deska: primero la tarea donde el agente dice qué vio en cada foto, luego el panel
+# donde la familia contesta. Es Deska de verdad, con un agente de verdad.
+E9, D9 = 1.2, d["n09"] + 1.9
+toma("deska", [(E9, None, [0.2, 0.2 + E9, 1], 0), (D9, "n09", (1.6, dk["listas"] + 2.3), 0)],
+     clip="deska", ancho=595, lado="izq", cap=["06 · DENTRO DE DESKA", "Un agente ordena las fotos", "La familia confirma. Nada entra solo."], cam=[[0, 1, 0.5], [E9, 1, 0.5], [E9 + 1.2, 1.12, 0.5], [99, 1.12, 0.5]])
 toma("agentes", [(d["n10"] + 2.2, "n10", None, 0)], tipo="agentes", cambio=0.3)
 toma("final", [(2.6, None, None, 0)], tipo="titulo", sub="Mensajes de la familia, cada uno con su contexto.", pie="micontexto.frontera42.com")
 toma("cierre", [(3.0, None, None, 0)], tipo="video", clip="cierre")
