@@ -60,6 +60,9 @@ BANCO = [
     ("regalo", "Un regalo que le gustó", "¿Qué regalo le ha gustado mucho a {p}?"),
 ]
 LOTE = 5
+# Lo que se dice al terminar. Es igual para todas las familias, así que se
+# graba una sola vez.
+CIERRE = "Listo. Con esta información ya podemos empezar. Cuando quieras seguimos platicando."
 MENUDAS = {"de", "la", "el", "en", "un", "una", "su", "mi", "es", "y", "a", "los", "las", "del", "que", "al", "con", "se", "le", "lo", "tu", "o", "por", "para"}
 
 SIS_ARCHIVISTA = """Eres el agente Archivista de Mi Contexto. Una familia arma el expediente de una persona con memoria deteriorada contestando preguntas. Te dan la pregunta, la respuesta y lo que ya hay. Separa de la respuesta sólo lo que la familia DIJO.

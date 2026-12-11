@@ -872,6 +872,7 @@ def hechas_de(doc: dict) -> int:
 
 
 GRABANDO: set[str] = set()
+COMUN = "_comun"  # audios que sirven a todas las familias; no es una familia
 
 
 def grabar_preguntas(fid: str):
@@ -888,6 +889,10 @@ def grabar_preguntas(fid: str):
                 # Primero la que toca; luego las demás, en orden.
                 cola = [q for q in [entrevista.siguiente(doc)] if q] + entrevista.pendientes(doc)
                 falta = next((q for q in cola if not A.audio(fid, voz_de_pregunta(q["texto"]))), None)
+                # El cierre es de todas las familias: se guarda aparte, una vez.
+                donde = fid
+                if not falta and not A.audio(COMUN, voz_de_pregunta(entrevista.CIERRE)):
+                    falta, donde = {"texto": entrevista.CIERRE}, COMUN
                 if not falta:
                     return
                 # Una sola voz en toda la plática: si hay voz elegida, sólo ésa.
@@ -895,7 +900,7 @@ def grabar_preguntas(fid: str):
                 grabado = voz.remota(falta["texto"], 60) if voz.URL_REMOTA else voz.local(falta["texto"])
                 if not grabado:
                     return
-                A.guardar_audio(fid, voz_de_pregunta(falta["texto"]), "audio/wav", grabado)
+                A.guardar_audio(donde, voz_de_pregunta(falta["texto"]), "audio/wav", grabado)
         finally:
             GRABANDO.discard(fid)
     threading.Thread(target=tarea, daemon=True).start()
@@ -914,7 +919,9 @@ def estado_de_entrevista(fid: str) -> dict:
                  for h in e.get("historial", [])]
     cola = entrevista.pendientes(doc)
     # «faltan» cuenta lo básico; lo de repaso no se acaba, se retoma cuando se quiera.
-    return {"pregunta": q, "faltan": sum(1 for x in cola if not x.get("extra")), "hechas": hechas_de(doc), "historial": historial}
+    cierre = {"texto": entrevista.CIERRE} | ({"voz": voz_de_pregunta(entrevista.CIERRE)} if voz.disponible() else {})
+    return {"pregunta": q, "faltan": sum(1 for x in cola if not x.get("extra")), "hechas": hechas_de(doc), "historial": historial,
+            "cierre": cierre}
 
 
 @app.get("/api/entrevista")
@@ -924,7 +931,7 @@ def ver_entrevista(s: dict = Depends(solo("admin"))):
 
 @app.get("/api/entrevista/voz/{aid}")
 def voz_de_la_pregunta(aid: str, s: dict = Depends(solo("admin"))):
-    fila = A.audio(s["familia"], aid) if re.fullmatch(r"q-[0-9a-f]{20}", aid) else None
+    fila = (A.audio(s["familia"], aid) or A.audio(COMUN, aid)) if re.fullmatch(r"q-[0-9a-f]{20}", aid) else None
     if not fila:
         raise HTTPException(404, "Esa pregunta aún no está grabada.")
     return Response(fila[1], media_type=fila[0], headers={
