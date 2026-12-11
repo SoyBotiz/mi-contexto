@@ -21,7 +21,7 @@ Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay
 | Esperar lo que haga falta | Ninguna pantalla caduca; la grabación no tiene límite | `app/persona.js` | Cumple |
 | Recordar con suavidad tras un rato sin actividad | — | — | Falta |
 | Lo dicho también va escrito | En pantalla van el título («Rosa, tu hija») y el dato («Rosa vive en Francia.»); no se repite la frase completa para no saturar. El texto del mensaje se muestra mientras suena | `app/persona.js` (fase `oyendo`) | Cumple |
-| Voz calmada, clara, con pausas | Voz del navegador a 0.92 de velocidad, provisional | `app/persona.js` (`decir`) | Parcial: falta elegir la voz definitiva |
+| Voz calmada, clara, con pausas | El agente Voz graba el contexto (Supertonic 3, velocidad 0.95). Si no hay grabación, voz del aparato a 0.92 | `servidor/voz.py`, `app/persona.js` | Parcial: falta que la familia elija la voz |
 | Botones de unos 20 mm con 10 mm entre ellos | 88 px de alto y 40 px de separación | `app/persona.css` | Parcial: falta medir en milímetros en el aparato real |
 | Probar con personas que viven con memoria deteriorada | — | — | Falta |
 
@@ -50,7 +50,8 @@ Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay
 ## Pendiente
 
 - Aviso suave tras inactividad.
-- Voz definitiva (natural o conocida).
+- Que la familia elija la voz, o usar una conocida.
+- Lo que llega del servidor nunca interrumpe: se revisó que la pantalla no cambie mientras la persona oye o habla (`recibir` en `app/persona.js`).
 - Medir tamaños en milímetros en la tableta o teléfono real.
 - Fotos reales en la familia de ejemplo, con permiso de quien aparezca.
 - Prueba con una persona con memoria deteriorada y su familia.

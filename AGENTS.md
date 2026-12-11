@@ -13,29 +13,32 @@ Mi Contexto: mensajes de la familia para una persona con memoria deteriorada (de
 | `web/` | Portal de la familia | `index.html`, `portal.js`, `portal.css` |
 | `app/` | Webapp de la persona | `index.html`, `persona.js`, `persona.css` |
 | `kit/` | Estilos y reglas de lenguaje | `mc.css`, `LENGUAJE.md`, `index.html` (guía viva) |
-| `comun/` | Compartido por `web/` y `app/` | `datos.js` (familia de ejemplo), `audios.js` (IndexedDB) |
+| `servidor/` | API, llaves por persona y agentes | `app.py`, `agentes.py`, `contexto.py`, `semilla.py` (familia de ejemplo) |
+| `comun/` | Compartido por `web/` y `app/` | `api.js` (conexión con el servidor) |
 | `docs/` | Investigación y decisiones | `memoria-deteriorada.md`, `cruce-ui-ux.md` |
 
 ## Cómo correrlo y revisarlo
 
 ```bash
-python3 -m http.server 4173
+.venv/bin/uvicorn servidor.app:app --port 4173
 ```
 
 ```bash
-node --check web/portal.js && node --check app/persona.js && node --check comun/datos.js && node --check comun/audios.js
+node --check web/portal.js && node --check app/persona.js && node --check comun/api.js && .venv/bin/python -m py_compile servidor/*.py
 ```
 
 No hay pruebas automáticas todavía. Todo cambio visible se revisa en el navegador: sin errores de consola, sin desborde horizontal a 375 px y a 1280 px.
 
 ## Reglas técnicas
 
-- **Sin compilación ni dependencias.** HTML, CSS y JavaScript planos. No agregar frameworks, paquetes ni CDN.
+- **Frente sin compilación ni dependencias.** HTML, CSS y JavaScript planos. No agregar frameworks, paquetes ni CDN. El servidor es Python con lo que lista `servidor/requirements.txt`; lo pesado (transcripción, voz) es opcional y va en `requirements-voz.txt`.
 - **Nada se carga de internet.** Fuentes e iconos viven en el repo. El portal debe poder correr como panel de Deska, que no permite red sin declarar, ni localStorage, cookies, cámara o micrófono.
 - **Estilos:** usar clases `mc-` de `kit/mc.css` y sus variables `--mc-*`. No escribir colores sueltos. Un componente nuevo que sirva en más de una pantalla va al kit y a su guía viva.
 - **Texto del usuario:** todo lo que se inserta en HTML pasa por `esc()`.
-- **Estado:** un solo objeto guardado bajo la clave `mi-contexto-v1`. `web/` lo guarda con `almacen` (Deska si existe, si no localStorage). `app/` siempre relee antes de escribir (`cambiar`) para no pisar al portal.
-- **Si cambia la forma del estado**, actualizar `comun/datos.js` y dar valor por omisión al cargar (ver `E.ajustes ??=`).
+- **Estado:** vive en el servidor, un documento por familia. Todo cambio pasa por `Almacen.cambiar`, que lee y escribe bajo un candado. El frente no guarda nada más que su llave.
+- **Acceso:** una llave por persona, con rol (`admin`, `familiar`, `persona`). Cada ruta nueva declara quién puede usarla con `solo(...)`, y `vista()` decide qué ve cada rol. La persona nunca recibe el expediente.
+- **Agentes:** el modelo elige por id y la plantilla escribe la frase; nunca dejar que el modelo redacte lo que la persona oye. Lo vetado se revisa además con regla fija. Todo agente tiene salida sin modelo y la dice en su paso.
+- **Si cambia la forma del estado**, actualizar `servidor/semilla.py` y dar valor por omisión al leer.
 - **Nombres en español**, sin acentos en identificadores. Comentarios que expliquen el porqué.
 - **Honestidad en pantalla:** lo que no está conectado (transcripción, voz, servidor) se dice en la interfaz. No simular resultados de IA como si fueran reales.
 
@@ -67,6 +70,6 @@ Ver `kit/LENGUAJE.md`. En corto: decimos «Carmen», «tu mamá», «la persona�
 
 ## Commits
 
-- En español, en imperativo, una parte por commit (`web:`, `app:`, `kit:`, `docs:`, `comun:`).
+- En español, en imperativo, una parte por commit (`web:`, `app:`, `servidor:`, `kit:`, `docs:`, `comun:`).
 - Sin líneas de atribución a herramientas.
 - No hacer push ni publicar sin que lo pida el dueño del repo.

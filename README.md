@@ -10,40 +10,76 @@ Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante
 
 | Carpeta | Qué es |
 |---|---|
-| `web/` | Portal de la familia: mensajes, expediente, bitácora |
+| `web/` | Portal de la familia: mensajes, expediente, enlaces con QR, bitácora |
 | `app/` | Webapp de la persona: una pantalla, a lo mucho dos botones |
+| `servidor/` | Guarda cada familia, reparte los enlaces y corre a los agentes |
 | `kit/` | Lenguaje visual y de voz: `mc.css`, guía viva y reglas |
-| `comun/` | Datos de ejemplo y almacén de audios que comparten `web/` y `app/` |
+| `comun/` | Conexión con el servidor que comparten `web/` y `app/` |
 | `docs/` | Lo estudiado sobre diseño para memoria deteriorada y su cruce con nuestro diseño |
+
+## Los agentes
+
+Cuando alguien manda un mensaje, cuatro agentes lo preparan y dejan escrito lo que hizo cada uno. La familia lo ve en vivo.
+
+| Agente | Qué decide | Con qué |
+|---|---|---|
+| Escucha | Transcribe la nota de voz y juzga su propio resultado: si duda, vuelve a oírla con otro motor; si sigue dudando, pide a la familia que revise | Whisper en tarjeta gráfica, con respaldo en el procesador |
+| Contexto | Qué dato del expediente hace falta para entender el mensaje. Elige por id; no redacta | Modelo de lenguaje con una herramienta |
+| Cuidado | Aprueba, le devuelve el trabajo a Contexto, o avisa a la familia si el mensaje toca algo que no se menciona | Modelo de lenguaje con una herramienta, más una regla fija que el modelo no puede saltarse |
+| Voz | Graba la frase de contexto | Supertonic 3 en el procesador |
+
+Tres decisiones de diseño:
+
+- **El modelo elige, la plantilla habla.** La frase que oye la persona sale de una plantilla fija con datos del expediente. El modelo no puede inventar un recuerdo porque nunca escribe la frase.
+- **A lo vetado ni se le enseña.** Las personas marcadas «no se menciona» no se le muestran a Contexto, y Cuidado las revisa otra vez por nombre con una regla fija.
+- **Si algo falla, se dice.** Sin modelo se usa una regla fija; sin voz grabada, la del aparato. El paso lo cuenta tal cual.
 
 ## Probarlo
 
-No hay compilación ni dependencias.
+En línea: <https://micontexto.frontera42.com> abre una familia de ejemplo, ficticia. En **Expediente → Enlaces de la familia** está el QR de cada quien; el de Carmen abre su pantalla.
+
+En tu máquina (Python 3.12 o más nuevo):
 
 ```bash
-python3 -m http.server 4173
+python3 -m venv .venv && .venv/bin/pip install -r servidor/requirements.txt
+```
+
+```bash
+.venv/bin/uvicorn servidor.app:app --port 4173
 ```
 
 - Portal de la familia: `http://localhost:4173/web/`
-- Pantalla de la persona: `http://localhost:4173/app/`
 - Guía viva del kit: `http://localhost:4173/kit/`
 
-Abre el portal y la pantalla de la persona en dos pestañas del mismo navegador. Manda un mensaje desde el portal: aparece en la otra pestaña. Cuando la persona lo escucha o responde, el portal se actualiza.
+Así corre sin modelo, sin transcripción y sin voz: los agentes usan sus reglas fijas y lo dicen en cada paso. Para prenderlos:
+
+| Qué | Cómo |
+|---|---|
+| Modelo de lenguaje | `DEEPSEEK_API_KEY`, o `MC_MODELO_URL` + `MC_MODELO` + `MC_MODELO_LLAVE` para cualquier servicio compatible con «chat completions» |
+| Transcripción y voz en el procesador | `pip install -r servidor/requirements-voz.txt` |
+| Transcripción con tarjeta gráfica | `MC_ESCUCHA_URL` (ver `servidor/ncc/LEEME.md`) |
+| Dirección pública para enlaces y QR | `MC_BASE` |
+
+El frente no tiene compilación ni dependencias.
 
 ## Estado
 
 **Funciona hoy**
+- Mensajes entre aparatos: la familia manda desde su teléfono, la persona oye y responde en el suyo.
+- Un enlace con QR por persona, sin cuentas ni contraseñas. Un familiar sólo ve sus mensajes.
+- Agentes reales al mandar un mensaje (medido: una nota de voz de 6 s queda lista en unos 10 s).
 - Expediente editable: persona, familia, fotos, anécdotas y temas que no se mencionan.
-- Contexto armado desde el expediente con reglas fijas; nunca inventa.
-- Veto: si un mensaje nombra a alguien que la familia pidió no mencionar, se avisa antes de enviar.
 - Pantalla de la persona: oír, oír otra vez y responder con voz.
 - Bitácora de 7 días en hechos, con resumen para copiar.
 
 **Aún no conectado**
-- Transcripción de la nota de voz (por ahora el mensaje se escribe).
-- Voz definitiva del contexto (por ahora, la voz del navegador).
-- Servidor: los mensajes viajan sólo dentro de un mismo navegador.
-- Panel de Deska y entrevista por voz para crear el expediente.
+- Entrevista para crear el expediente de una familia nueva.
+- Transcripción de la respuesta de la persona.
+- Panel de Deska y acciones para otros agentes.
+
+**Sin probar**
+- Micrófono en un teléfono real y tamaños en un aparato real.
+- Con una persona con memoria deteriorada y su familia.
 
 ## Límites que nos pusimos
 
