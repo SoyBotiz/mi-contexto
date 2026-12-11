@@ -89,3 +89,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Paneles de Deska (0.2.1).** Pasada de copy: la entrada dice «No es un chat», «escuchados / respondidos» en vez de «escuchó / respondió», «hace 1 día» en singular, «← Inicio», y el paso de agentes explica que leen el mensaje para armar su contexto. Sin volver a probar dentro de Deska.
 - **README.** Abre con «No es un chat. Es un generador de contexto humano» y una tabla que lo compara con una mensajería. Dice también lo que aún no hace: entender qué hay en una foto.
 - 70 pruebas.
+
+## Paso 52 — Medidor de voces y video con más zoom (11 de diciembre)
+
+- **Medidor.** `video/calificar.py` mide tono, cierre, ritmo, pausas y cortes de cada audio y dice cuáles regrabar. No detecta IA: mide lo que hace que una voz suene a máquina. Umbrales calibrados con demos calificados de oído.
+- **Voces.** Ocho regrabadas (cinco tomas de cada una, se queda la que pasa el medidor y dice el texto completo). De la frase nueva hicieron falta diez tomas.
+- **Video.** La cámara se acerca 1.8 veces más a cada pantalla, una frase nueva explica de dónde sale el contexto y la parte de otras IA nombra el conector MCP. Dura 116.7 s. Es versión de trabajo: las tomas de pantalla se vuelven a grabar al final.
