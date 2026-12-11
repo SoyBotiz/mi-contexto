@@ -449,6 +449,34 @@
   let fase = '';      // 'pregunta' | 'oyendo' | 'anotando'
   let corrige = null; // id de la pregunta que se está corrigiendo
   let vozPregunta = null;
+  let verHistorial = false;
+  // El círculo del centro dibuja el espectro de lo que suena: la pregunta o
+  // la voz de quien contesta. `espectro` es el analizador de eso mismo.
+  let espectro = null;
+  let ctxAudio = null;
+  let orbeVivo = false;
+  const BARRAS = 28;
+  function audioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    ctxAudio = ctxAudio || new Ctx();
+    if (ctxAudio.state === 'suspended') ctxAudio.resume().catch(() => {});
+    return ctxAudio;
+  }
+  function animarOrbe() {
+    const o = $('#orbe');
+    if (!o) { orbeVivo = false; return; }
+    const barras = o.children;
+    let datos = null;
+    if (espectro) { datos = new Uint8Array(espectro.frequencyBinCount); espectro.getByteFrequencyData(datos); }
+    for (let i = 0; i < barras.length; i++) {
+      // Se dibuja espejeado desde el centro, con las frecuencias de la voz.
+      const lejos = Math.abs(i - (barras.length - 1) / 2) / (barras.length / 2);
+      const v = datos ? datos[2 + Math.round(lejos * 36)] / 255 : 0;
+      barras[i].style.transform = `scaleY(${(0.08 + v * 0.92).toFixed(3)})`;
+    }
+    requestAnimationFrame(animarOrbe);
+  }
   async function entrevistar(metodo, ruta, cuerpo) {
     try {
       const r = await api.json(metodo, ruta, cuerpo);
@@ -470,8 +498,7 @@
     callarPregunta();
     soltarMicrofono();
   }
-  async function decirPregunta(q) {
-    const sigue = () => charla && ent?.pregunta?.id === q.id;
+  async function decirPregunta(q, sigue = () => charla && ent?.pregunta?.id === q.id) {
     // Una sola voz en toda la plática: si el servidor tiene voz, se espera a
     // que la pregunta esté grabada en vez de decirla con la voz del aparato.
     let blob = null;
@@ -484,7 +511,15 @@
       if (blob) {
         const url = URL.createObjectURL(blob);
         vozPregunta = new Audio(url);
-        vozPregunta.onended = vozPregunta.onerror = vozPregunta.onpause = () => { URL.revokeObjectURL(url); ok(); };
+        const c = audioCtx();
+        if (c) {
+          const an = c.createAnalyser();
+          an.fftSize = 256;
+          c.createMediaElementSource(vozPregunta).connect(an);
+          an.connect(c.destination);
+          espectro = an;
+        }
+        vozPregunta.onended = vozPregunta.onerror = vozPregunta.onpause = () => { URL.revokeObjectURL(url); espectro = null; ok(); };
         vozPregunta.play().catch(ok);
       } else if (!q.voz && 'speechSynthesis' in window) {
         // Sin voz en el servidor, la pregunta la dice el aparato.
@@ -501,16 +536,20 @@
   }
   // Avisa cuando quien habla se calla: `hablo` dice si llegó a decir algo.
   function alCallar(flujo, listo) {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return () => {};
-    const ctx = new Ctx();
+    const ctx = audioCtx();
+    if (!ctx) return () => {};
     const an = ctx.createAnalyser();
     an.fftSize = 1024;
-    ctx.createMediaStreamSource(flujo).connect(an);
+    const fuente = ctx.createMediaStreamSource(flujo);
+    fuente.connect(an);
+    const dibujo = ctx.createAnalyser(); // el del círculo, con menos detalle
+    dibujo.fftSize = 256;
+    fuente.connect(dibujo);
+    espectro = dibujo;
     const muestra = new Float32Array(an.fftSize);
     const inicio = Date.now();
     let piso = 0.01, hablo = false, ultima = 0;
-    const parar = () => { clearInterval(reloj); ctx.close().catch(() => {}); };
+    const parar = () => { clearInterval(reloj); fuente.disconnect(); if (espectro === dibujo) espectro = null; };
     const reloj = setInterval(() => {
       an.getFloatTimeDomainData(muestra);
       const fuerza = Math.sqrt(muestra.reduce((t, x) => t + x * x, 0) / muestra.length);
@@ -524,6 +563,12 @@
   }
   async function conversar() {
     const q = ent?.pregunta;
+    if (!q && !corrige && ent?.cierre) {
+      // Se acabaron las preguntas: se despide con la misma voz.
+      fase = 'pregunta';
+      pintar();
+      await decirPregunta(ent.cierre, () => charla && !ent?.pregunta);
+    }
     if (!q || corrige) { pausarCharla(); pintar(); return; }
     fase = 'pregunta';
     pintar();
@@ -540,7 +585,9 @@
   }
   vistas.entrevista = () => {
     if (!ent) { entrevistar('GET', 'entrevista'); return '<div class="charla"><p class="mc-texto-2">Un momento…</p></div>'; }
+    if (!orbeVivo) { orbeVivo = true; requestAnimationFrame(animarOrbe); }
     const q = ent.pregunta;
+    const oyendo = grabando === 'entrevista';
     const pasada = (h) => `<div class="charla__turno">
         <p class="charla__pregunta">${esc(h.pregunta.texto)}</p>
         ${corrige === h.pregunta.id
@@ -556,33 +603,41 @@
                <button class="charla__corregir" data-accion="entrevista-corregir" data-id="${esc(h.pregunta.id)}">${h.saltada ? 'Contestar' : 'Corregir'}</button>
              </div>`}
       </div>`;
-    const ahora = !q
-      ? `<section class="mc-tarjeta mc-tarjeta--alta mc-pila">
-           <h1 class="mc-subtitulo">Listo por ahora</h1>
-           <p class="mc-texto-2">Ya no tengo preguntas por hoy. Puedes retomar cuando quieras: parto de lo que ya está en el expediente.</p>
-           <button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="entrevista-retomar">${ico('mic')}Pregúntame más</button>
-           <a class="mc-boton mc-boton--linea mc-boton--ancho" href="#/expediente">Ver el expediente</a>
-         </section>`
-      : `<section class="mc-tarjeta mc-tarjeta--alta mc-pila" id="charla-ahora">
-           <p class="mc-rotulo">${q.extra ? 'Lo básico ya está. Seguimos con lo que ya sé' : `Faltan ${ent.faltan} ${ent.faltan === 1 ? 'pregunta' : 'preguntas'}`}</p>
-           <h1 class="mc-subtitulo">${esc(q.texto)}</h1>
-           ${fase === 'anotando' ? '<p class="mc-texto-2" role="status">Anotando tu respuesta…</p>'
-            : fase === 'pregunta' ? `<p class="mc-texto-2" role="status">Te pregunto…</p>
-               <button class="mc-boton mc-boton--linea mc-boton--ancho" data-accion="entrevista-pausa">Pausar</button>`
-            : grabando === 'entrevista' ? `${onda}<p class="mc-texto-2" role="status">Te escucho. Cuando te calles, lo anoto.</p>
-               <div class="mc-fila"><button class="mc-boton mc-crece" data-accion="entrevista-lista">${ico('listo')}Ya terminé</button><button class="mc-boton mc-boton--linea" data-accion="entrevista-pausa">Pausar</button></div>`
-            : `<button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="entrevista-platicar">${ico('mic')}${ent.historial.length ? 'Seguir platicando' : 'Empezar a platicar'}</button>
-               <p class="mc-mini mc-texto-2">Te pregunto en voz alta y te escucho. No hay que tocar nada entre preguntas.</p>
-               <details>
-                 <summary class="mc-chico" style="font-weight:800;cursor:pointer">Prefiero escribirla</summary>
-                 <form class="mc-pila" data-form="entrevista-texto" style="margin-top:var(--mc-3)">
-                   <div class="mc-campo"><label for="e-texto" class="mc-oculto">Tu respuesta</label><textarea id="e-texto" name="texto" rows="3" required></textarea></div>
-                   <button class="mc-boton mc-boton--suave">Anotar</button>
-                 </form>
-               </details>`}
-           ${fase === 'anotando' ? '' : '<button class="entrada-salir" style="align-self:center" data-accion="entrevista-saltar">Saltar esta pregunta</button>'}
-         </section>`;
-    return `<div class="charla">${ent.historial.map(pasada).join('')}${ahora}</div>`;
+    // Lo último que se anotó se queda a la vista mientras llega la siguiente.
+    const ultima = ent.historial.at(-1);
+    const recien = ultima && !ultima.saltada
+      ? `<div class="charla__recien"><p>«${esc(ultima.respuesta)}»</p>${ultima.anotado.map((x) => `<p class="charla__anotado">${ico('listo')}${esc(x)}</p>`).join('')
+          }${ultima.pasos.filter((x) => /corrigió/i.test(x)).map((x) => `<p class="mc-mini mc-texto-2">${esc(x)}</p>`).join('')}</div>` : '';
+    const estado = fase === 'anotando' ? 'Anotando tu respuesta…' : fase === 'pregunta' ? (q ? 'Te pregunto' : '') : oyendo ? 'Te escucho. Cuando te calles, lo anoto.' : '';
+    const centro = `<section class="charla__centro">
+        <div class="orbe ${fase === 'anotando' ? 'es-anotando' : fase === 'pregunta' ? 'es-pregunta' : oyendo ? 'es-oyendo' : ''}" aria-hidden="true"><div class="orbe__barras" id="orbe">${'<i></i>'.repeat(BARRAS)}</div></div>
+        ${q ? `<p class="mc-rotulo">${q.extra ? 'Seguimos con lo que ya sé' : `Faltan ${ent.faltan} ${ent.faltan === 1 ? 'pregunta' : 'preguntas'}`}</p>
+               <h1 class="charla__subtitulo">${esc(q.texto)}</h1>`
+            : `<h1 class="charla__subtitulo">${esc(ent.cierre?.texto || 'Listo por ahora.')}</h1>`}
+        <p class="charla__estado" role="status">${estado}</p>
+        ${fase === 'anotando' || !recien ? '' : recien}
+        <div class="charla__botones">
+          ${!q ? (fase === 'pregunta' ? '' : `<button class="mc-boton mc-boton--grande" data-accion="entrevista-retomar">${ico('mic')}Pregúntame más</button>`)
+            : fase === 'anotando' ? ''
+            : oyendo ? `<button class="mc-boton mc-boton--grande" data-accion="entrevista-lista">${ico('listo')}Ya terminé</button><button class="mc-boton mc-boton--linea" data-accion="entrevista-pausa">Pausar</button>`
+            : fase === 'pregunta' ? '<button class="mc-boton mc-boton--linea" data-accion="entrevista-pausa">Pausar</button>'
+            : `<button class="mc-boton mc-boton--grande" data-accion="entrevista-platicar">${ico('mic')}${ent.historial.length ? 'Seguir platicando' : 'Empezar a platicar'}</button>`}
+        </div>
+        ${q && !fase && !oyendo ? `<p class="mc-mini mc-texto-2">Te pregunto en voz alta y te escucho. No hay que tocar nada entre preguntas.</p>
+          <details class="charla__escribir">
+            <summary class="mc-chico">Prefiero escribirla</summary>
+            <form class="mc-pila" data-form="entrevista-texto" style="margin-top:var(--mc-3)">
+              <div class="mc-campo"><label for="e-texto" class="mc-oculto">Tu respuesta</label><textarea id="e-texto" name="texto" rows="3" required></textarea></div>
+              <button class="mc-boton mc-boton--suave">Anotar</button>
+            </form>
+          </details>` : ''}
+        <div class="charla__pie">
+          ${ent.historial.length ? `<button class="entrada-salir" data-accion="entrevista-historial" aria-expanded="${verHistorial}">${ico('libro')}${verHistorial ? 'Ocultar historial' : `Historial (${ent.historial.length})`}</button>` : ''}
+          ${q && fase !== 'anotando' ? '<button class="entrada-salir" data-accion="entrevista-saltar">Saltar esta pregunta</button>' : ''}
+          ${!q ? '<a class="entrada-salir" href="#/expediente">Ver el expediente</a>' : ''}
+        </div>
+      </section>`;
+    return `<div class="charla">${centro}${verHistorial || corrige ? `<section class="charla__historial" id="charla-historial">${ent.historial.map(pasada).join('')}</section>` : ''}</div>`;
   };
   function responderEntrevista(datos) {
     if (!datos.get('pregunta')) datos.append('pregunta', ent.pregunta.id);
@@ -824,10 +879,11 @@
       guardar(); pintar();
       dialogoFamiliar(d.fam);
     },
-    'entrevista-platicar': () => { charla = true; corrige = null; conversar(); },
+    'entrevista-platicar': () => { charla = true; corrige = null; verHistorial = false; audioCtx(); conversar(); },
     'entrevista-pausa': () => { pausarCharla(); pintar(); },
+    'entrevista-historial': () => { verHistorial = !verHistorial; if (verHistorial) pausarCharla(); pintar(); if (verHistorial) $('#charla-historial')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     'entrevista-retomar': () => entrevistar('POST', 'entrevista/retomar'),
-    'entrevista-corregir': (b) => { pausarCharla(); corrige = b.dataset.id; pintar(); $('#c-texto')?.focus(); },
+    'entrevista-corregir': (b) => { pausarCharla(); corrige = b.dataset.id; verHistorial = true; pintar(); $('#c-texto')?.focus(); },
     'entrevista-no-corregir': () => { corrige = null; pintar(); },
     'entrevista-lista': async () => {
       if (grabando !== 'entrevista') return;
@@ -1112,7 +1168,7 @@
     soltarMicrofono();
     if (ruta().nombre !== 'enviar') nota = null;
     sonando?.pause();
-    if (ruta().nombre !== 'entrevista') { pausarCharla(); corrige = null; ent = null; }
+    if (ruta().nombre !== 'entrevista') { pausarCharla(); corrige = null; verHistorial = false; ent = null; }
     if (ruta().nombre !== 'enviar' && borrador) {
       // Salió a medio preparar: el borrador no se queda guardado.
       if (borrador.id) api.json('DELETE', `mensajes/${borrador.id}`).catch(() => {});
