@@ -455,7 +455,6 @@
   let espectro = null;
   let ctxAudio = null;
   let orbeVivo = false;
-  const BARRAS = 28;
   function audioCtx() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
@@ -480,18 +479,52 @@
       o.stop(t + 0.18);
     });
   }
+  // El anillo de voz: varias líneas cerradas que ondulan con lo que se oye
+  // (la pregunta o el micrófono). Sobre fondo oscuro las líneas se suman y brillan.
+  let nivel = 0;
+  let tinta = null;
   function animarOrbe() {
-    const o = $('#orbe');
-    if (!o) { orbeVivo = false; return; }
-    const barras = o.children;
-    let datos = null;
-    if (espectro) { datos = new Uint8Array(espectro.frequencyBinCount); espectro.getByteFrequencyData(datos); }
-    for (let i = 0; i < barras.length; i++) {
-      // Se dibuja espejeado desde el centro, con las frecuencias de la voz.
-      const lejos = Math.abs(i - (barras.length - 1) / 2) / (barras.length / 2);
-      const v = datos ? datos[2 + Math.round(lejos * 36)] / 255 : 0;
-      barras[i].style.transform = `scaleY(${(0.08 + v * 0.92).toFixed(3)})`;
+    const c = $('#orbe');
+    if (!c) { orbeVivo = false; return; }
+    const lado = c.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(lado * dpr)) { c.width = c.height = Math.round(lado * dpr); }
+    const g = c.getContext('2d');
+    if (!tinta) { const e = getComputedStyle(document.documentElement); tinta = ['--mc-coral-300', '--mc-coral-500', '--mc-coral-600'].map((k) => e.getPropertyValue(k).trim()); }
+    const oscuro = c.dataset.fondo !== 'claro';
+    let datos = null, fuerza = 0;
+    if (espectro) {
+      datos = new Uint8Array(espectro.frequencyBinCount);
+      espectro.getByteFrequencyData(datos);
+      for (let i = 2; i < 40; i++) fuerza += datos[i];
+      fuerza /= 38 * 255;
+    } else if (c.dataset.estado === 'anotando') fuerza = 0.18 + 0.12 * Math.sin(performance.now() / 260);
+    nivel += (fuerza - nivel) * 0.25;
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = quieto ? 0 : performance.now() / 1000;
+    const R = c.width * 0.36, alto = c.width * (0.026 + nivel * 0.12), medio = c.width / 2, LINEAS = 22;
+    g.clearRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = oscuro ? 'lighter' : 'source-over';
+    g.lineWidth = dpr * (oscuro ? 1.2 : 1);
+    g.shadowBlur = oscuro ? 14 * dpr : 0;
+    g.shadowColor = tinta[1];
+    for (let k = 0; k < LINEAS; k++) {
+      const d = k / LINEAS;
+      g.strokeStyle = tinta[oscuro ? (k % 3 === 0 ? 0 : 1) : 2];
+      g.globalAlpha = oscuro ? 0.16 + nivel * 0.25 : 0.22;
+      g.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const a = (i / 120) * Math.PI * 2;
+        // La voz deforma el anillo por zonas: cada ángulo toma una frecuencia, espejeada.
+        const voz = datos ? datos[3 + Math.round(Math.abs(Math.sin(a / 2 + d)) * 30)] / 255 : 0;
+        const r = R + alto * (Math.sin(3 * a + t * 0.9 + d * 2.4) * 0.5 + Math.sin(5 * a - t * 0.7 + d * 4) * 0.3 + Math.sin(2 * a + t * 0.4 - d * 3) * 0.35)
+          + voz * c.width * 0.05 * Math.sin(7 * a + d * 6 + t);
+        const x = medio + Math.cos(a) * r, y = medio + Math.sin(a) * r;
+        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      g.closePath();
+      g.stroke();
     }
+    g.globalAlpha = 1;
     requestAnimationFrame(animarOrbe);
   }
   async function entrevistar(metodo, ruta, cuerpo) {
@@ -606,18 +639,18 @@
     });
   }
   vistas.entrevista = () => {
-    if (!ent) { entrevistar('GET', 'entrevista'); return '<div class="charla"><p class="mc-texto-2">Un momento…</p></div>'; }
+    if (!ent) { entrevistar('GET', 'entrevista'); return '<div class="charla"><p class="charla__estado">Un momento…</p></div>'; }
     if (!orbeVivo) { orbeVivo = true; requestAnimationFrame(animarOrbe); }
     const q = ent.pregunta;
     const oyendo = grabando === 'entrevista';
+    const editor = (h) => `<form class="mc-pila charla__editor" data-form="entrevista-corregir">
+        <input type="hidden" name="pregunta" value="${esc(h.pregunta.id)}">
+        <div class="mc-campo"><label for="c-texto" class="mc-oculto">Tu respuesta</label><textarea id="c-texto" name="texto" rows="3" required>${esc(h.respuesta)}</textarea></div>
+        <div class="mc-fila"><button class="mc-boton mc-boton--chico">Guardar</button><button type="button" class="mc-boton mc-boton--chico mc-boton--linea" data-accion="entrevista-no-corregir">Dejar como estaba</button></div>
+      </form>`;
     const pasada = (h) => `<div class="charla__turno">
         <p class="charla__pregunta">${esc(h.pregunta.texto)}</p>
-        ${corrige === h.pregunta.id
-          ? `<form class="mc-pila charla__respuesta" data-form="entrevista-corregir">
-               <input type="hidden" name="pregunta" value="${esc(h.pregunta.id)}">
-               <div class="mc-campo"><label for="c-texto" class="mc-oculto">Tu respuesta</label><textarea id="c-texto" name="texto" rows="3" required>${esc(h.respuesta)}</textarea></div>
-               <div class="mc-fila"><button class="mc-boton mc-boton--chico">Guardar</button><button type="button" class="mc-boton mc-boton--chico mc-boton--linea" data-accion="entrevista-no-corregir">Dejar como estaba</button></div>
-             </form>`
+        ${corrige === h.pregunta.id ? editor(h)
           : `<div class="charla__respuesta">
                <p>${h.saltada ? '<span class="mc-texto-2">Sin contestar</span>' : `«${esc(h.respuesta)}»`}</p>
                ${h.anotado.map((x) => `<p class="charla__anotado">${ico('listo')}${esc(x)}</p>`).join('')}
@@ -625,19 +658,28 @@
                <button class="charla__corregir" data-accion="entrevista-corregir" data-id="${esc(h.pregunta.id)}">${h.saltada ? 'Contestar' : 'Corregir'}</button>
              </div>`}
       </div>`;
-    // Lo último que se anotó se queda a la vista mientras llega la siguiente.
+    // Lo último que se anotó se queda a la vista y se puede corregir ahí mismo,
+    // por si se entendió mal, sin salir de la pregunta que sigue.
     const ultima = ent.historial.at(-1);
-    const recien = ultima && !ultima.saltada
-      ? `<div class="charla__recien"><p>«${esc(ultima.respuesta)}»</p>${ultima.anotado.map((x) => `<p class="charla__anotado">${ico('listo')}${esc(x)}</p>`).join('')
-          }${ultima.pasos.filter((x) => /corrigió/i.test(x)).map((x) => `<p class="mc-mini mc-texto-2">${esc(x)}</p>`).join('')}</div>` : '';
+    const recien = !ultima || ultima.saltada || verHistorial ? ''
+      : corrige === ultima.pregunta.id ? `<div class="charla__recien"><p class="mc-mini">${esc(ultima.pregunta.texto)}</p>${editor(ultima)}</div>`
+      : `<div class="charla__recien"><p class="mc-mini">Anoté tu respuesta anterior</p><p>«${esc(ultima.respuesta)}»</p>${ultima.anotado.map((x) => `<p class="charla__anotado">${ico('listo')}${esc(x)}</p>`).join('')
+          }${ultima.pasos.filter((x) => /corrigió/i.test(x)).map((x) => `<p class="mc-mini">${esc(x)}</p>`).join('')
+          }<button class="charla__corregir" data-accion="entrevista-corregir" data-id="${esc(ultima.pregunta.id)}" data-aqui="1">¿Se entendió mal? Corregir</button></div>`;
     const estado = fase === 'anotando' ? 'Anotando tu respuesta…' : fase === 'pregunta' ? (q ? 'Te pregunto' : '') : oyendo ? 'Te escucho. Cuando te calles, lo anoto.' : '';
-    const centro = `<section class="charla__centro">
-        <div class="orbe ${fase === 'anotando' ? 'es-anotando' : fase === 'pregunta' ? 'es-pregunta' : oyendo ? 'es-oyendo' : ''}" aria-hidden="true"><div class="orbe__barras" id="orbe">${'<i></i>'.repeat(BARRAS)}</div></div>
-        ${q ? `<p class="mc-rotulo">${q.extra ? 'Seguimos con lo que ya sé' : `Faltan ${ent.faltan} ${ent.faltan === 1 ? 'pregunta' : 'preguntas'}`}</p>
-               <h1 class="charla__subtitulo">${esc(q.texto)}</h1>`
-            : `<h1 class="charla__subtitulo">${esc(ent.cierre?.texto || 'Listo por ahora.')}</h1>`}
+    return `<div class="charla ${fase || oyendo ? 'es-viva' : ''}">
+      <header class="charla__barra">
+        <a class="charla__enlace" href="#/expediente" data-accion="entrevista-salir">${ico('atras')}Salir</a>
+        <p class="mc-rotulo">${!q ? 'Entrevista' : q.extra ? 'Seguimos con lo que ya sé' : `Faltan ${ent.faltan} ${ent.faltan === 1 ? 'pregunta' : 'preguntas'}`}</p>
+        ${ent.historial.length ? `<button class="charla__enlace" data-accion="entrevista-historial" aria-expanded="${verHistorial}">${ico('libro')}Respuestas (${ent.historial.length})</button>` : '<span></span>'}
+      </header>
+      <section class="charla__centro">
+        <div class="charla__anillo">
+          <canvas class="orbe" id="orbe" data-estado="${fase === 'anotando' ? 'anotando' : ''}" aria-hidden="true"></canvas>
+          <h1 class="charla__subtitulo">${esc(q ? q.texto : ent.cierre?.texto || 'Listo por ahora.')}</h1>
+        </div>
         <p class="charla__estado" role="status">${estado}</p>
-        ${fase === 'anotando' || !recien ? '' : recien}
+        ${fase === 'anotando' ? '' : recien}
         <div class="charla__botones">
           ${!q ? (fase === 'pregunta' ? '' : `<button class="mc-boton mc-boton--grande" data-accion="entrevista-retomar">${ico('mic')}Pregúntame más</button>`)
             : fase === 'anotando' ? ''
@@ -645,7 +687,7 @@
             : fase === 'pregunta' ? '<button class="mc-boton mc-boton--linea" data-accion="entrevista-pausa">Pausar</button>'
             : `<button class="mc-boton mc-boton--grande" data-accion="entrevista-platicar">${ico('mic')}${ent.historial.length ? 'Seguir platicando' : 'Empezar a platicar'}</button>`}
         </div>
-        ${q && !fase && !oyendo ? `<p class="mc-mini mc-texto-2">Te pregunto en voz alta y te escucho. No hay que tocar nada entre preguntas.</p>
+        ${q && !fase && !oyendo && !corrige ? `<p class="mc-mini">Te pregunto en voz alta y te escucho. No hay que tocar nada entre preguntas.</p>
           <details class="charla__escribir">
             <summary class="mc-chico">Prefiero escribirla</summary>
             <form class="mc-pila" data-form="entrevista-texto" style="margin-top:var(--mc-3)">
@@ -653,13 +695,12 @@
               <button class="mc-boton mc-boton--suave">Anotar</button>
             </form>
           </details>` : ''}
-        <div class="charla__pie">
-          ${ent.historial.length ? `<button class="entrada-salir" data-accion="entrevista-historial" aria-expanded="${verHistorial}">${ico('libro')}${verHistorial ? 'Ocultar historial' : `Historial (${ent.historial.length})`}</button>` : ''}
-          ${q && fase !== 'anotando' ? '<button class="entrada-salir" data-accion="entrevista-saltar">Saltar esta pregunta</button>' : ''}
-          ${!q ? '<a class="entrada-salir" href="#/expediente">Ver el expediente</a>' : ''}
-        </div>
-      </section>`;
-    return `<div class="charla">${centro}${verHistorial || corrige ? `<section class="charla__historial" id="charla-historial">${ent.historial.map(pasada).join('')}</section>` : ''}</div>`;
+        ${q && fase !== 'anotando' ? '<button class="charla__enlace" data-accion="entrevista-saltar">Saltar esta pregunta</button>' : ''}
+      </section>
+      ${verHistorial ? `<section class="charla__historial" id="charla-historial" aria-label="Respuestas anteriores">
+          <div class="mc-fila" style="justify-content:space-between"><h2 class="mc-t-medio">Respuestas anteriores</h2><button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="entrevista-historial">Cerrar</button></div>
+          ${ent.historial.slice().reverse().map(pasada).join('')}</section>` : ''}
+    </div>`;
   };
   function responderEntrevista(datos) {
     if (!datos.get('pregunta')) datos.append('pregunta', ent.pregunta.id);
@@ -707,7 +748,7 @@
 
       <section class="mc-tarjeta mc-tarjeta--alta" style="max-width:680px">
         <div class="charla__centro">
-          <div class="orbe orbe--chica ${buscando ? 'es-anotando' : oyendo ? 'es-oyendo' : ''}" aria-hidden="true"><div class="orbe__barras" id="orbe">${'<i></i>'.repeat(BARRAS)}</div></div>
+          <canvas class="orbe orbe--chica" id="orbe" data-fondo="claro" data-estado="${buscando ? 'anotando' : ''}" aria-hidden="true"></canvas>
           <h2 class="charla__subtitulo">¿Qué te está preguntando ${p}?</h2>
           <p class="mc-chico mc-texto-2">Dilo en voz alta. Te contesto sólo con lo que la familia escribió.</p>
           ${accion}
@@ -917,9 +958,10 @@
     },
     'entrevista-platicar': () => { charla = true; corrige = null; verHistorial = false; audioCtx(); conversar(); },
     'entrevista-pausa': () => { pausarCharla(); pintar(); },
-    'entrevista-historial': () => { verHistorial = !verHistorial; if (verHistorial) pausarCharla(); pintar(); if (verHistorial) $('#charla-historial')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    'entrevista-historial': () => { verHistorial = !verHistorial; if (verHistorial) pausarCharla(); else corrige = null; pintar(); },
     'entrevista-retomar': () => entrevistar('POST', 'entrevista/retomar'),
-    'entrevista-corregir': (b) => { pausarCharla(); corrige = b.dataset.id; verHistorial = true; pintar(); $('#c-texto')?.focus(); },
+    'entrevista-corregir': (b) => { pausarCharla(); corrige = b.dataset.id; verHistorial = !b.dataset.aqui; pintar(); $('#c-texto')?.focus(); },
+    'entrevista-salir': () => { pausarCharla(); corrige = null; verHistorial = false; location.hash = '#/expediente'; },
     'entrevista-no-corregir': () => { corrige = null; pintar(); },
     'entrevista-lista': async () => {
       if (grabando !== 'entrevista') return;
