@@ -362,6 +362,7 @@ body.mc {
 .mc-agente.es-hecho .mc-agente__punto { color: var(--mc-ok); background: var(--mc-ok-fondo); box-shadow: none; }
 .mc-agente.es-activo .mc-agente__punto { color: #fff; background: var(--mc-coral-600); box-shadow: none; animation: mc-pulso 1.6s ease-out infinite; }
 .mc-agente.es-veto .mc-agente__punto { color: var(--mc-veto); background: var(--mc-veto-fondo); box-shadow: none; }
+.mc-agente.es-aviso .mc-agente__punto { color: var(--mc-espera); background: var(--mc-espera-fondo); box-shadow: none; }
 @keyframes mc-pulso { 0% { box-shadow: 0 0 0 0 rgba(242, 72, 75, 0.5); } 100% { box-shadow: 0 0 0 14px rgba(242, 72, 75, 0); } }
 
 /* Dato grande */
