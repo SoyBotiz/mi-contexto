@@ -497,6 +497,7 @@ def crear_familia(pedido: Request, datos: dict = Body(...)):
     A.crear(fid, semilla.familia_nueva(persona, nombre, lazo))
     A.crear_cuenta(correo_, clave, fid, "yo", "admin")
     asegurar_llaves(fid, A.leer(fid)[0])
+    grabar_preguntas(fid)  # para cuando llegue a la entrevista ya están dichas
     return {"llave": A.dar_llave(fid, "admin", "yo")}
 
 
@@ -624,6 +625,7 @@ def restaurar(s: dict = Depends(solo("admin"))):
     if s["familia"] != "demo":
         raise HTTPException(403, "Sólo la familia de ejemplo se puede restaurar.")
     sembrar_demo()
+    grabar_preguntas("demo")
     return vista("demo", s)
 
 
@@ -861,7 +863,7 @@ def audio(aid: str, s: dict = Depends(solo(*GENTE))):
 def voz_de_pregunta(texto: str) -> str:
     """Id del audio de una pregunta. Sale del texto, así una pregunta que
     cambia (otro nombre) no reusa una grabación vieja."""
-    return "q-" + hashlib.sha256(texto.encode()).hexdigest()[:20]
+    return "q-" + hashlib.sha256(("v2 " + texto).encode()).hexdigest()[:20]  # v2: sólo la voz elegida
 
 
 def hechas_de(doc: dict) -> int:
@@ -883,10 +885,14 @@ def grabar_preguntas(fid: str):
         try:
             for _ in range(12):
                 doc, _v = A.leer(fid)
-                falta = next((q for q in entrevista.pendientes(doc) if not A.audio(fid, voz_de_pregunta(q["texto"]))), None)
+                # Primero la que toca; luego las demás, en orden.
+                cola = [q for q in [entrevista.siguiente(doc)] if q] + entrevista.pendientes(doc)
+                falta = next((q for q in cola if not A.audio(fid, voz_de_pregunta(q["texto"]))), None)
                 if not falta:
                     return
-                grabado = voz.decir(falta["texto"])
+                # Una sola voz en toda la plática: si hay voz elegida, sólo ésa.
+                # Si no contesta, la pregunta se queda sin grabar y se reintenta.
+                grabado = voz.remota(falta["texto"], 60) if voz.URL_REMOTA else voz.local(falta["texto"])
                 if not grabado:
                     return
                 A.guardar_audio(fid, voz_de_pregunta(falta["texto"]), "audio/wav", grabado)
@@ -899,7 +905,7 @@ def estado_de_entrevista(fid: str) -> dict:
     doc, _ = A.leer(fid)
     e = doc.get("entrevista", {})
     q = entrevista.siguiente(doc)
-    if q:
+    if q and voz.disponible():
         q = {**q, "voz": voz_de_pregunta(q["texto"])}
     grabar_preguntas(fid)
     # De lo anotado sale sólo el texto; lo demás es para poder deshacerlo.

@@ -603,6 +603,8 @@ class Entrevista(unittest.TestCase):
 
     def test_la_voz_de_la_pregunta_es_de_la_familia(self):
         q = c.get("/api/entrevista", headers=H(self.admin)).json()["pregunta"]
+        self.assertNotIn("voz", q)  # sin voz en el servidor, la dice el aparato
+        q["voz"] = servidor.voz_de_pregunta(q["texto"])
         self.assertRegex(q["voz"], r"^q-[0-9a-f]{20}$")
         fid = estado_fid(self.admin)
         servidor.A.guardar_audio(fid, q["voz"], "audio/wav", b"RIFF-pregunta")
