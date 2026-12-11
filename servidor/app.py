@@ -363,6 +363,8 @@ def con_imagen(doc: dict, m: dict) -> dict:
     """Si el mensaje habla de un recuerdo que tiene foto, la lleva consigo con
     su título. Así la persona la ve sin recibir el expediente."""
     a = next((x for x in agentes.recuerdos_permitidos(doc) if x["id"] == m.get("recuerdo") and x.get("foto")), None)
+    if not saneo.ajustes(doc.get("ajustes"))["fotos"]:
+        a = None  # la familia apagó las fotos de recuerdos
     return {**m, "imagen": {"titulo": a["titulo"], "foto": a["foto"]} if a else None}
 
 
@@ -374,10 +376,10 @@ def vista(fid: str, s: dict) -> dict:
     """Cada rol recibe sólo lo que necesita."""
     doc, version = A.leer(fid)
     comun = {"version": version, "rol": s["rol"], "yo": s["quien"], "demo": doc.get("demo", False),
-             "ajustes": doc.get("ajustes", {"autoOir": False}), "cuido": cuida(s, doc)}
+             "ajustes": saneo.ajustes(doc.get("ajustes")), "cuido": cuida(s, doc)}
     cuidado = {"medicamentos": doc.get("medicamentos", []), "consultas": doc.get("consultas", [])[-20:]}
     if s["rol"] == "admin":
-        return {**doc, **comun, **cuidado, "mensajes": visibles(doc), "conCuenta": A.con_cuenta(fid),
+        return {**doc, **cuidado, **comun, "mensajes": visibles(doc), "conCuenta": A.con_cuenta(fid),
                 "entrevista": {"faltan": len(entrevista.pendientes(doc)), "hechas": len(doc.get("entrevista", {}).get("hechas", []))}}
     gente = [{k: f.get(k) for k in ("id", "nombre", "lazo", "tono", "foto")} | {"datos": [], "vetado": False}
              for f in doc["familia"] if not f.get("vetado")]

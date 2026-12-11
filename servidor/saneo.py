@@ -98,10 +98,19 @@ def expediente(nuevo: dict, actual: dict) -> dict:
         "vetos": [v for v in (texto(x, 120) for x in lista(nuevo.get("vetos", []), 40)) if v],
         "notas": [{"id": identificador(n.get("id")), "cuando": texto(n.get("cuando"), 30), "texto": texto(n.get("texto"), 400)}
                   for n in lista(nuevo.get("notas", []), 300) if isinstance(n, dict)],
-        "ajustes": {"autoOir": isinstance(nuevo.get("ajustes"), dict) and nuevo["ajustes"].get("autoOir") is True},
+        "ajustes": ajustes(nuevo.get("ajustes")),
         # Las dudas sólo se pueden contestar (quitar), no inventar desde afuera.
         "dudas": [d for d in actual.get("dudas", []) if d.get("id") in quedan],
     }
+
+
+def ajustes(valor) -> dict:
+    """Cómo se porta la pantalla de la persona. Lo que falte toma su valor
+    por omisión: todo apagado, menos las fotos de recuerdos."""
+    a = valor if isinstance(valor, dict) else {}
+    return {"autoOir": a.get("autoOir") is True, "letraGrande": a.get("letraGrande") is True,
+            "vozLenta": a.get("vozLenta") is True, "fotos": a.get("fotos") is not False,
+            "silencioNoche": a.get("silencioNoche") is True}
 
 
 def medicamentos(valor) -> list:

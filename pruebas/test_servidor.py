@@ -461,6 +461,23 @@ class FotosDeRecuerdos(unittest.TestCase):
         c.post(f"/api/mensajes/{m['id']}/enviar", headers=H(self.admin), json={"contexto": m["contexto"], "sin_foto": True})
         self.assertIsNone(next(x for x in estado(self.persona)["mensajes"] if x["id"] == m["id"])["imagen"])
 
+    def test_ajustes_de_la_pantalla(self):
+        admin, _ = familia_nueva()
+        persona = pantalla(admin)
+        self.assertEqual(estado(persona)["ajustes"], {"autoOir": False, "letraGrande": False, "vozLenta": False, "fotos": True, "silencioNoche": False})
+        guardar(admin, lambda e: e["ajustes"].update(letraGrande=True, vozLenta=True, silencioNoche=True, fotos=False, raro="x", autoOir="si"))
+        self.assertEqual(estado(persona)["ajustes"], {"autoOir": False, "letraGrande": True, "vozLenta": True, "fotos": False, "silencioNoche": True})
+
+    def test_apagar_las_fotos_las_quita_de_la_pantalla(self):
+        m = preparar(self.beto, "Otro Datsun rojo, abue.")
+        enviar(self.beto, m)
+        ver = lambda: next(x for x in estado(self.persona)["mensajes"] if x["id"] == m["id"])["imagen"]  # noqa: E731
+        self.assertIsNotNone(ver())
+        guardar(self.admin, lambda e: e["ajustes"].update(fotos=False))
+        self.assertIsNone(ver())
+        guardar(self.admin, lambda e: e["ajustes"].update(fotos=True))
+        self.assertIsNotNone(ver())
+
     def test_un_recuerdo_que_nombra_lo_vetado_no_se_usa(self):
         self.assertEqual(servidor.agentes.recuerdo_del_mensaje(servidor.A.leer(estado_fid(self.admin))[0], "Fuimos a la huerta"), "")
 
