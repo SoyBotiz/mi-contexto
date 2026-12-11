@@ -46,6 +46,7 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 39 | Voz por frases | El contexto se graba por frases que se guardan y se reutilizan; lo que no tenía voz se graba al pedirlo | — |
 | 40 | Fotos de ejemplo | La familia de ejemplo deja las ilustraciones y usa fotos de banco libre, con su origen anotado | — |
 | 41 | Timbres de escucha | La entrevista y Cuidados suenan al empezar a escuchar y al terminar | — |
+| 42 | Entrevista a pantalla completa | Anillo de voz que ondula con lo que se oye, la pregunta al centro, corregir ahí mismo lo recién anotado y hoja de respuestas anteriores | — |
 | 32 | Guion del video | `docs/guion-video.md`, con el formato del video de referencia | — |
 
 ## Tropiezos y cómo se resolvieron

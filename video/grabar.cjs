@@ -76,11 +76,12 @@ async function entrarEjemplo(p) {
     await entrarEjemplo(p);
     await p.goto(`${B}/web/#/entrevista`); await p.waitForSelector('[data-accion=entrevista-platicar]'); await espera(1500);
     marca('toca'); await p.click('[data-accion=entrevista-platicar]');
-    await p.waitForSelector('.orbe.es-oyendo', { timeout: 45000 }); marca('escucha');
+    await p.waitForSelector('[data-accion=entrevista-lista]', { timeout: 45000 }); marca('escucha');
     await p.waitForSelector('.charla__recien', { timeout: 40000 }); marca('anotado');
-    await espera(4000); await p.click('[data-accion=entrevista-pausa]').catch(() => {}); await espera(800);
-    await p.click('[data-accion=entrevista-historial]'); marca('historial'); await espera(2500);
-    await p.click('[data-accion=entrevista-corregir]'); marca('corregir'); await espera(2500);
+    await espera(3500);
+    await p.click('[data-aqui]'); marca('corregir'); await espera(3000);
+    await p.click('[data-accion=entrevista-no-corregir]'); await espera(600);
+    await p.click('[data-accion=entrevista-historial]'); marca('historial'); await espera(3000);
   });
 
   await clip('enviar', { mic: 'nota' }, async (p, marca) => {
