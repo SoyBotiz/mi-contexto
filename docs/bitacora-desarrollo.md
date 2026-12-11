@@ -117,3 +117,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Portal.** Expediente → Recuerdos → «Traer fotos» recibe el archivo que guarda el panel y pone cada foto en su persona o su recuerdo; lo que no coincide se queda fuera y se dice. Nada entra solo: un panel con MCP no tiene red.
 - **Probado.** Deska 2.10.0 acepta el panel 0.3.0. El recorrido completo (cuatro fotos, respuestas, archivo, portal a 375 y 1280 px) se probó con un doble del SDK de Deska, no con un agente real: en esta computadora Hermes no arranca y el agente de Deska no tiene sesión.
 
+
+## Paso 56 · Un agente real ordena las fotos en Deska (11 de diciembre)
+
+- **Probado con agente real.** Deska Harness, con un modelo que ve imágenes conectado por llave propia, leyó el expediente por `leer_expediente`, abrió las cuatro fotos de ejemplo y llamó cuatro veces a `proponer_foto`. Describió sin nombres, propuso «El Datsun rojo», «El gato Clementino» y «Leo», y en el retrato de la mujer no propuso nada para no adivinar. La familia contestó en el panel y quedó «Guardar para el portal (4)».
+- **Dos ajustes en la computadora, fuera del repo.** Deska registra todo servicio propio como sólo texto: hubo que declarar en la configuración del agente que el modelo acepta imágenes, y apagar su reducción automática, que fallaba con fotos de menos de 120 KB. Sin eso el agente dice que no ve las fotos y no llama nada, que es lo correcto.
+- **Video.** La toma «Otras IA» sale y entra «Dentro de Deska» (9 s), grabada en Deska: la respuesta del agente y el panel con las preguntas. La toma de quien la cuida baja de 9.3 a 6.8 s. Total 1:56.9.
