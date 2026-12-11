@@ -64,7 +64,7 @@
       try {
         const u = new SpeechSynthesisUtterance(texto);
         u.lang = 'es-MX';
-        u.rate = 0.92;
+        u.rate = E?.ajustes?.vozLenta ? 0.75 : 0.92;
         const voz = speechSynthesis.getVoices().find((v) => v.lang.startsWith('es'));
         if (voz) u.voice = voz;
         u.onend = () => { clearTimeout(tope); cerrar(); };
@@ -74,16 +74,21 @@
     });
   }
 
-  function tocar(blob) {
+  // `lenta` sólo se usa con el contexto: la voz de la familia no se toca.
+  function tocar(blob, lenta = false) {
     return new Promise((ok) => {
       const url = URL.createObjectURL(blob);
       sonando = new Audio(url);
+      if (lenta) { sonando.preservesPitch = true; sonando.playbackRate = 0.82; }
       const cerrar = () => { URL.revokeObjectURL(url); ok(); };
       sonando.onended = cerrar;
       sonando.onerror = cerrar;
       sonando.play().catch(cerrar);
     });
   }
+
+  // De 9 de la noche a 8 de la mañana los mensajes llegan, pero no suenan solos.
+  const deNoche = () => !!E.ajustes?.silencioNoche && (new Date().getHours() >= 21 || new Date().getHours() < 8);
 
   /* ——— Acciones ——— */
   async function oir(id) {
@@ -99,7 +104,7 @@
     api.json('POST', `mensajes/${id}/oido`).then(recibir).catch(() => {});
     const voz = m.voz ? await api.audio(`c-${id}`, m.contexto) : null;
     if (mio !== turno) return;
-    if (voz) await tocar(voz); else await decir(m.contexto);
+    if (voz) await tocar(voz, !!E.ajustes?.vozLenta); else await decir(m.contexto);
     if (mio !== turno) return;
     dicho = true;
     pintar();
@@ -212,6 +217,7 @@
 
   function pintar() {
     const v = pantalla();
+    $('#p').classList.toggle('p--grande', !!E?.ajustes?.letraGrande);
     $('#p').innerHTML = `
       <div class="p__arriba">${v.sinInicio ? '' : `<button class="p__inicio" data-accion="inicio">${ico('casa')}Inicio</button>`}</div>
       <main class="p__centro" aria-live="polite">${v.centro}</main>
@@ -245,7 +251,7 @@
       const sig = pendientes()[0];
       // Para que el contexto suene en cuanto toque «Oír mensaje».
       if (sig?.voz) api.audio(`c-${sig.id}`, sig.contexto);
-      if (sig && sig.id !== antes && E.ajustes?.autoOir) oir(sig.id);
+      if (sig && sig.id !== antes && E.ajustes?.autoOir && !deNoche()) oir(sig.id);
     } catch { /* sin conexión: se intenta en la siguiente vuelta */ }
   }
 
