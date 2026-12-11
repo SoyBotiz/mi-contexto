@@ -32,10 +32,11 @@ def _mensaje(id_, de, seg, cuando, estado, veces, texto, nombre, lazo, dato, res
 
 
 def _imagen(nombre: str) -> str:
-    """Ilustraciones de la familia de ejemplo (servidor/ejemplo). Son dibujos,
-    no fotos de nadie: la familia es ficticia."""
-    crudo = (Path(__file__).parent / "ejemplo" / f"{nombre}.png").read_bytes()
-    return "data:image/png;base64," + base64.b64encode(crudo).decode()
+    """Fotos de la familia de ejemplo (servidor/ejemplo). Son de banco libre:
+    la familia es ficticia y nadie de las fotos tiene que ver con ella.
+    El origen de cada una está en CREDITOS.md."""
+    crudo = (Path(__file__).parent / "ejemplo" / f"{nombre}.jpg").read_bytes()
+    return "data:image/jpeg;base64," + base64.b64encode(crudo).decode()
 
 
 def familia_ejemplo() -> dict:

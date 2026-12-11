@@ -9,3 +9,5 @@ video/*.mp4
 video/*.wav
 video/cuadros-*/
 video/voz/
+video/*.json
+video/*.txt
