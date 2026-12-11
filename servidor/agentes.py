@@ -148,7 +148,7 @@ def revision_fija(doc: dict, texto: str) -> str:
         return f"Tu mensaje nombra a {' y '.join(nombres)}, que la familia pidió no mencionar."
     temas = _toca_tema(doc, texto)
     if temas:
-        return f"Tu mensaje toca un tema que la familia pidió no mencionar: {temas[0].lower()}."
+        return f"Tu mensaje toca un tema que la familia pidió no mencionar: {temas[0][:1].lower() + temas[0][1:]}."
     return ""
 
 
@@ -216,7 +216,7 @@ def agente_cuidado(doc: dict, texto: str, frase: str) -> tuple[str, str]:
     en_mensaje = _nombra_vetado(doc, texto)
     temas = _toca_tema(doc, texto)
     if temas:
-        return "avisar", f"Tu mensaje toca un tema que la familia pidió no mencionar: {temas[0].lower()}."
+        return "avisar", f"Tu mensaje toca un tema que la familia pidió no mencionar: {temas[0][:1].lower() + temas[0][1:]}."
     if modelo.disponible() and texto.strip():
         try:
             vetados = [f"{f['nombre']} ({f['lazo']})" for f in doc["familia"] if f.get("vetado")]
