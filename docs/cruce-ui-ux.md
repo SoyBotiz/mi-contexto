@@ -57,10 +57,22 @@ Cuando el mensaje habla de un recuerdo del expediente que tiene foto, la pantall
 - La familia la ve antes de enviar y puede quitarla.
 - La familia de ejemplo usa ilustraciones, no fotos de personas.
 
+## Ajustes de su pantalla
+
+La familia los cambia en «Expediente», al editar a la persona. Todos apagados por omisión, menos las fotos.
+
+| Ajuste | Qué hace | Regla |
+|---|---|---|
+| Letra más grande | Sube el tamaño de nombres, frases y botones | Sigue habiendo a lo mucho dos botones (2) |
+| Voz más despacio | El contexto se dice más lento; la voz de la familia no cambia | Lo dicho sigue escrito (5) |
+| Mostrar fotos de recuerdos | Apagado, ningún mensaje lleva foto | — |
+| De noche no suenan solos | De 9 p.m. a 8 a.m. no hay reproducción automática aunque esté encendida | Reproducción automática apagada por omisión (8) |
+
 ## Pendiente
 
 - Aviso suave tras inactividad.
 - Que la familia elija la voz, o usar una conocida.
+- Que la familia elija las horas del silencio de noche; hoy son fijas.
 - Lo que llega del servidor nunca interrumpe: se revisó que la pantalla no cambie mientras la persona oye o habla (`recibir` en `app/persona.js`).
 - Medir tamaños en milímetros en la tableta o teléfono real.
 - Fotos reales en la familia de ejemplo, con permiso de quien aparezca.
