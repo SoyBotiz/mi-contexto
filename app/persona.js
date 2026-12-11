@@ -185,7 +185,7 @@
   /* ——— Pintado ——— */
   function retrato(f, chico = false) {
     const foto = f?.foto ? `style="background-image:url('${esc(f.foto)}')"` : '';
-    return `<span class="mc-retrato ${f?.tono ? `mc-retrato--${esc(f.tono)}` : ''} p__retrato ${chico ? 'p__retrato--chico' : ''}" ${foto} role="img" aria-label="${esc(f?.nombre)}">${f?.foto ? '' : esc((f?.nombre || '?').charAt(0).toUpperCase())}</span>`;
+    return `<span class="mc-retrato ${f?.tono ? `mc-retrato--${esc(f.tono)}` : ''} p__retrato ${chico === 'par' ? 'p__retrato--par' : chico ? 'p__retrato--chico' : ''}" ${foto} role="img" aria-label="${esc(f?.nombre)}">${f?.foto ? '' : esc((f?.nombre || '?').charAt(0).toUpperCase())}</span>`;
   }
   const onda = (viva) => `<span class="mc-onda p__onda ${viva ? 'es-viva' : ''}" aria-hidden="true">${'<i></i>'.repeat(14)}</span>`;
   const boton = (accion, icono, texto, segundo = false, id = '') =>
@@ -222,16 +222,20 @@
     // De quién le hablan: su retrato con nombre y lazo, junto a quien manda el mensaje.
     // Una sola imagen extra a la vez: si hay foto de un recuerdo, va esa.
     const n = m.nombrado;
-    const otro = n && !recuerdo && ['oyendo', 'listo'].includes(fase)
-      ? `<figure class="p__nombrado">${retrato(n, true)}<figcaption>${esc(n.nombre)}, tu ${esc(n.lazo)}</figcaption></figure>` : '';
-    const cabeza = `${retrato(f, !!(recuerdo || otro))}<h1 class="p__quien">${esc(quien(f))}</h1>`;
+    // Sólo mientras oye: al responder, la pantalla es para lo dicho y los botones,
+    // que en un teléfono chico no cabrían con otro retrato (y aquí no se desliza).
+    const par = 'par';
+    const otro = n && !recuerdo && fase === 'oyendo'
+      ? `<figure class="p__nombrado">${retrato(n, par)}<figcaption>${esc(n.nombre)}, tu ${esc(n.lazo)}</figcaption></figure>` : '';
+    // Dos retratos juntos van del mismo tamaño, más grandes que junto a una foto.
+    const cabeza = `${retrato(f, otro ? par : !!recuerdo)}<h1 class="p__quien">${esc(quien(f))}</h1>`;
 
     if (fase === 'oyendo') {
       return { centro: `${cabeza}${dato(m)}${recuerdo}${otro}${dicho && m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${onda(true)}`, botones: '' };
     }
     // Lo que dijo se queda escrito: para responder no hace falta acordarse.
     if (fase === 'listo') {
-      return { centro: `${cabeza}${recuerdo}${otro}${m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${frase(`¿Quieres decirle algo a ${f.nombre}?`)}`, botones: boton('grabar', 'mic', 'Sí, decirle algo') + boton('oir', 'otra', 'Oír otra vez', true) };
+      return { centro: `${cabeza}${recuerdo}${m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${frase(`¿Quieres decirle algo a ${f.nombre}?`)}`, botones: boton('grabar', 'mic', 'Sí, decirle algo') + boton('oir', 'otra', 'Oír otra vez', true) };
     }
     if (fase === 'grabando') {
       return { centro: `${cabeza}${frase(`Te escucho. Dile algo a ${f.nombre}.`)}${onda(true)}`, botones: boton('terminar', 'listo', 'Ya terminé') };

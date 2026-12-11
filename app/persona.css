@@ -65,6 +65,8 @@ body.mc { background: var(--mc-coral-50); overflow-x: hidden; }
 
 /* La foto del recuerdo del que habla el mensaje. No se mueve ni se toca. */
 .p__retrato--chico { width: 88px; height: 88px; font-size: 2.2rem; box-shadow: 0 0 0 5px #fff, var(--mc-sombra-1); }
+.p__retrato--par { width: 124px; height: 124px; font-size: 3rem; box-shadow: 0 0 0 6px #fff, var(--mc-sombra-1); }
+@media (max-height: 700px) { .p__retrato--par { width: 96px; height: 96px; font-size: 2.4rem; } }
 .p__nombrado { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--mc-2); }
 .p__nombrado figcaption { font-weight: 800; font-size: 1.2rem; color: var(--mc-tinta-2); }
 .p--grande .p__nombrado figcaption { font-size: 1.45rem; }
