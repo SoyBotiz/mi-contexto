@@ -153,3 +153,16 @@ a.mc-persona:hover { transform: translateY(-2px); box-shadow: var(--mc-sombra-2)
 .anecdota__foto { width: 72px; height: 72px; object-fit: cover; border-radius: var(--mc-r-chico); flex: none; }
 .recuerdo-foto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mc-4); }
 .recuerdo-foto img { width: 120px; height: 90px; object-fit: cover; border-radius: var(--mc-r-chico); }
+
+/* Entrevista como conversación: lo ya dicho arriba, la pregunta de ahora abajo. */
+.charla { display: flex; flex-direction: column; gap: var(--mc-4); max-width: 640px; margin: 0 auto; }
+.charla__turno { display: flex; flex-direction: column; gap: var(--mc-2); }
+.charla__pregunta { align-self: flex-start; max-width: 85%; padding: var(--mc-2) var(--mc-3); border-radius: var(--mc-r-medio); background: var(--mc-suave); font-weight: 700; }
+.charla__respuesta { align-self: flex-end; max-width: 90%; display: flex; flex-direction: column; gap: var(--mc-1); padding: var(--mc-3); border-radius: var(--mc-r-medio); background: var(--mc-papel); border: 1px solid var(--mc-linea); overflow-wrap: anywhere; }
+form.charla__respuesta { width: 90%; }
+.charla__anotado { display: flex; gap: var(--mc-1); align-items: flex-start; font-size: var(--mc-t-chico); font-weight: 700; color: var(--mc-ok); }
+.charla__anotado svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.charla__corregir { align-self: flex-end; border: 0; padding: var(--mc-1) 0; background: none; font: inherit; font-size: var(--mc-t-chico); font-weight: 800; color: var(--mc-coral-700); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* El botón del menú no hereda el hover gris de los enlaces: conserva su contraste. */
+.portal__menu a.mc-boton:hover, .portal__menu a.mc-boton[aria-current="page"] { background: var(--mc-coral-700); color: #fff; }
