@@ -504,13 +504,15 @@
     const R = c.width * 0.36, alto = c.width * (0.026 + nivel * 0.12), medio = c.width / 2, LINEAS = 22;
     g.clearRect(0, 0, c.width, c.height);
     g.globalCompositeOperation = oscuro ? 'lighter' : 'source-over';
-    g.lineWidth = dpr * (oscuro ? 1.2 : 1);
-    g.shadowBlur = oscuro ? 14 * dpr : 0;
     g.shadowColor = tinta[1];
-    for (let k = 0; k < LINEAS; k++) {
-      const d = k / LINEAS;
+    // El halo se pinta sólo en dos líneas gruesas: el brillo en las 22 era lo que frenaba el dibujo.
+    for (let k = -2; k < LINEAS; k++) {
+      const halo = k < 0, d = (halo ? (k + 2) * 11 : k) / LINEAS;
+      g.lineWidth = dpr * (halo ? 7 : oscuro ? 1.2 : 1);
+      g.shadowBlur = halo && oscuro ? 18 * dpr : 0;
+      if (halo && !oscuro) continue;
       g.strokeStyle = tinta[oscuro ? (k % 3 === 0 ? 0 : 1) : 2];
-      g.globalAlpha = oscuro ? 0.16 + nivel * 0.25 : 0.22;
+      g.globalAlpha = halo ? 0.2 + nivel * 0.2 : oscuro ? 0.3 + nivel * 0.3 : 0.22;
       g.beginPath();
       for (let i = 0; i <= 120; i++) {
         const a = (i / 120) * Math.PI * 2;
