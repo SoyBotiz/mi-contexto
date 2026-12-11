@@ -1,0 +1,58 @@
+# Bitácora de desarrollo
+
+Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el detalle está en `git log`.
+
+## Jueves 10 de diciembre de 2026
+
+| # | Paso | Qué quedó | Medido |
+|---|---|---|---|
+| 1 | Base y lenguaje visual | `kit/` con estilos, reglas de lenguaje y guía viva | Sin desborde a 375 y 1280 px |
+| 2 | Investigación | `docs/memoria-deteriorada.md` y su cruce con cada pantalla | — |
+| 3 | Portal y pantalla de la persona | `web/` y `app/` sin compilación | Revisado en navegador |
+| 4 | Alcance | De un diagnóstico a «memoria deteriorada» en todo el texto | — |
+| 5 | Servidor | FastAPI y SQLite; un documento por familia; enlaces con QR | Mensaje entre dos aparatos |
+| 6 | Agentes reales | Escucha, Contexto, Cuidado y Voz con modelo y con respaldo | Nota de 6 s lista en 9.5 s |
+| 7 | Transcripción en tarjeta gráfica | Servicio aparte con túnel al servidor | 2 s por nota |
+| 8 | Portal más simple | Una cosa que ver y una que hacer por pantalla | Sin desborde |
+| 9 | Cuentas | Quien crea la familia ve todo; los demás, lo suyo; registro con código | Roles probados |
+| 10 | Varias voces en un audio | «También te habla Leo, tu nieto.» | Con el modelo real |
+| 11 | Cifrado y saneo | AES-256-GCM, huellas, consultas con parámetros | La base no contiene texto legible |
+| 12 | Contraseña olvidada | Enlace de un solo uso, por correo o por quien creó la familia | Prueba automática |
+| 13 | Temas sensibles | El mensaje se detiene y dice por qué | «ya vendimos la casa» → detenido |
+| 14 | Cuidados | Medicamentos y preguntas por voz al agente Memoria | «su gato» → Clementino |
+| 15 | Pruebas | `pruebas/test_servidor.py` | 35 pruebas |
+| 16 | Grabar ahí mismo | La nota de voz ya no se sube como archivo | Revisado en navegador |
+| 17 | Preguntas frecuentes | `web/ayuda.html` | Sin desborde |
+| 18 | Memoria abierta | JSON, Markdown, paquete y servidor MCP con llave de lectura | 41 pruebas |
+| 19 | Foto del recuerdo | La pantalla de la persona muestra la foto del recuerdo nombrado | «tu carro» → El Datsun rojo |
+| 20 | Foto por QR | Sugerencia «mencionaste…» y página del teléfono para tomarla | 47 pruebas |
+| 21 | Familia de ejemplo | Retratos y recuerdos ilustrados | — |
+| 22 | Alta por entrevista | Entrevistador y Archivista | 2.1 s por respuesta; 52 pruebas |
+| 23 | Ajustes de su pantalla | Letra, voz lenta, fotos y silencio de noche | 54 pruebas |
+| 24 | Voz elegida | Voz clonada de una muestra autorizada, en la tarjeta gráfica | 7 a 8 s por frase; mensaje en 11 s |
+| 25 | Oír antes de enviar | «Oír cómo suena» en la revisión | Reproduce en el sitio |
+| 26 | Documentación | Stack, criterios y esta bitácora; «Olvidé mi contraseña» junto al campo | — |
+
+## Tropiezos y cómo se resolvieron
+
+| Qué pasó | Causa | Arreglo |
+|---|---|---|
+| La primera nota tardó 39 s | Los modelos cargaban al primer uso | Se cargan al arrancar |
+| El servidor no veía a la tarjeta gráfica | Cortafuegos del nodo | Túnel de SSH desde el nodo; no se abrió ningún puerto |
+| Los retratos con color recortaban la foto | El color de fondo borraba el ajuste de la imagen | `background-color` en el kit |
+| El Archivista proponía dos veces a una persona vetada | Salía como familiar y como veto | De quien no se menciona sólo se guarda nombre y lazo |
+| El túnel de voz no levantaba | El puerto ya estaba ocupado en el servidor | Otro puerto |
+| El servicio de voz quería salir a internet | Buscaba el modelo por nombre | Usa la carpeta ya descargada |
+
+## Sin probar todavía
+
+- Micrófono, cámara y tamaños en un teléfono y una tableta reales.
+- Cómo suena la voz elegida; sólo se comprobó que dice el texto palabra por palabra.
+- Un cliente MCP real.
+- Una persona con memoria deteriorada y su familia.
+
+## Falta
+
+- Panel de comunidad en Deska.
+- Video de 2 minutos y descripción.
+- Repositorio público.
