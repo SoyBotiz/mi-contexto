@@ -114,3 +114,14 @@ El expediente también se entrega como memoria que cualquier IA puede leer: un h
 | `POST /api/mcp` | Servidor MCP por HTTP con `buscar_hecho`, `que_no_se_menciona` y `contexto_para` |
 
 La llave va en `X-Llave` o en `Authorization: Bearer`. Sólo lee: no ve mensajes ni audios y no cambia nada. De lo vetado sale el nombre o el tema, nunca el detalle; un hecho que lo nombra no sale. Lo que la familia corrige a mano en un contexto se guarda como hecho con su origen.
+
+## Alta por entrevista
+
+Una familia nueva no llena formularios: contesta preguntas por voz (`#/entrevista` en el portal).
+
+| Agente | Qué hace | Candado |
+|---|---|---|
+| Entrevistador | Decide qué preguntar según lo que falta en el expediente | Las preguntas son plantillas; el modelo sólo elige cuál sigue, por id |
+| Archivista | Separa de la respuesta personas, lazos, datos, recuerdos y lo que no se menciona | Cada dato debe estar hecho con palabras de la respuesta (regla fija) y la familia lo acepta antes de guardarse |
+
+Sin modelo, la respuesta se guarda tal cual donde la pregunta lo permite, y la pantalla lo dice. Código en `servidor/entrevista.py`.

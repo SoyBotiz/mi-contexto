@@ -13,7 +13,7 @@ Mi Contexto: mensajes de la familia para una persona con memoria deteriorada (de
 | `web/` | Portal de la familia y su entrada | `index.html`, `portal.js`, `portal.css`; `entrar.html`, `entrar.js`, `entrar.css` |
 | `app/` | Webapp de la persona | `index.html`, `persona.js`, `persona.css` |
 | `kit/` | Estilos y reglas de lenguaje | `mc.css`, `LENGUAJE.md`, `index.html` (guía viva) |
-| `servidor/` | API, llaves por persona y agentes | `app.py`, `agentes.py`, `contexto.py`, `memoria.py` (expediente para otras IA y MCP), `semilla.py` (familia de ejemplo) |
+| `servidor/` | API, llaves por persona y agentes | `app.py`, `agentes.py`, `contexto.py`, `entrevista.py` (alta por preguntas), `memoria.py` (expediente para otras IA y MCP), `semilla.py` (familia de ejemplo) |
 | `comun/` | Compartido por `web/` y `app/` | `api.js` (conexión con el servidor) |
 | `pruebas/` | Pruebas del servidor | `test_servidor.py` |
 | `docs/` | Investigación y decisiones | `memoria-deteriorada.md`, `cruce-ui-ux.md` |
