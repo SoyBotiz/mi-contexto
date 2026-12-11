@@ -130,7 +130,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "entrevista",
-  "dur": 19.87,
+  "dur": 20.19,
   "clip": "entrevista",
   "cap": [
    "01 · ENTREVISTADOR Y ARCHIVISTA",
@@ -151,7 +151,7 @@ export const ESCENAS: Escena[] = [
    ],
    [
     90.50999999999999,
-    95.95,
+    96.27,
     1
    ],
    [
@@ -180,13 +180,13 @@ export const ESCENAS: Escena[] = [
    ],
    [
     8.57,
-    13.86,
+    14.18,
     "«También le va a escribir su sobrina, Marisol, que vive en Cuernavaca.»",
     1
    ],
    [
-    16.41,
-    19.82,
+    16.73,
+    20.14,
     "Si algo se entendió mal, lo corriges ahí mismo.",
     0
    ]
@@ -208,12 +208,12 @@ export const ESCENAS: Escena[] = [
     0.42
    ],
    [
-    15.370000000000001,
+    15.690000000000001,
     1.396,
     0.42
    ],
    [
-    16.470000000000002,
+    16.790000000000003,
     1.54,
     0.62
    ],
@@ -226,7 +226,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "enviar",
-  "dur": 18.42,
+  "dur": 19.38,
   "clip": "enviar",
   "lado": "izq",
   "cap": [
@@ -237,7 +237,7 @@ export const ESCENAS: Escena[] = [
   "tramos": [
    [
     5.77,
-    9.809999999999999,
+    10.77,
     1
    ],
    [
@@ -254,42 +254,42 @@ export const ESCENAS: Escena[] = [
   "subs": [
    [
     0.1,
-    3.99,
+    4.95,
     "«Mami, hoy vi a Leo en su partido y metió un gol.»",
     1
    ],
    [
-    4.14,
-    11.01,
+    5.1,
+    11.97,
     "Grabas tu nota como siempre. Cuatro agentes la transcriben, eligen el dato que hace falta, revisan que no lastime y lo graban en voz.",
     0
    ],
    [
-    11.16,
-    18.37,
+    12.12,
+    19.33,
     "El contexto no se inventa. Los agentes leen tu mensaje y eligen, del expediente que dictó la familia, el dato que lo explica.",
     0
    ]
   ],
   "chips": [
    [
-    6.31,
+    7.27,
     0,
     "transcribe"
    ],
    [
-    7.45,
+    8.41,
     0,
     "elige el dato"
    ],
    [
-    8.73,
+    9.69,
     0,
     "revisa"
    ],
    [
-    9.93,
-    11.41,
+    10.89,
+    12.37,
     "lo dice"
    ]
   ],
@@ -300,12 +300,12 @@ export const ESCENAS: Escena[] = [
     0.5
    ],
    [
-    4.29,
+    5.25,
     1.0,
     0.5
    ],
    [
-    5.49,
+    6.45,
     1.45,
     0.38
    ],
