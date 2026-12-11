@@ -18,8 +18,11 @@
   let ocupado = false;
 
   const campo = (id, rotulo, extra = '') => `<div class="mc-campo"><label for="${id}">${rotulo}</label><input id="${id}" name="${id}" required ${extra}></div>`;
+  // Al crear una contraseña se escribe dos veces: nadie la ve mientras la teclea.
+  const repetir = campo('clave2', 'Repite la contraseña', 'type="password" minlength="8" autocomplete="new-password"');
   const cuenta = (nueva) => campo('correo', 'Correo', 'type="email" autocomplete="email" inputmode="email"')
-    + campo('clave', 'Contraseña', `type="password" minlength="8" autocomplete="${nueva ? 'new-password' : 'current-password'}"`);
+    + campo('clave', 'Contraseña', `type="password" minlength="8" autocomplete="${nueva ? 'new-password' : 'current-password'}"`)
+    + (nueva ? repetir : '');
   const boton = (texto) => `<button class="mc-boton mc-boton--grande mc-boton--ancho" ${ocupado ? 'disabled' : ''}>${texto}</button>`;
   const volver = `<button type="button" class="entrada__volver" data-ir="entrar">${ico('atras')}Volver</button>`;
   const aviso = () => (error ? `<p class="entrada__error" role="alert">${esc(error)}</p>` : '');
@@ -63,6 +66,7 @@
         <h1 class="mc-titulo">Contraseña nueva</h1>
         ${aviso()}
         ${campo('clave', 'Contraseña', 'type="password" minlength="8" autocomplete="new-password"')}
+        ${repetir}
         ${boton('Guardar y entrar')}
       </form>`,
 
@@ -149,6 +153,13 @@
     if (!f || ocupado) return;
     ev.preventDefault();
     const datos = new FormData(f);
+    if (f.clave2 && datos.get('clave') !== datos.get('clave2')) {
+      // Se avisa en el campo, sin borrar lo ya escrito.
+      f.clave2.setCustomValidity('Las dos contraseñas no son iguales.');
+      f.clave2.reportValidity();
+      return;
+    }
+    datos.delete('clave2');
     ocupado = true;
     error = '';
     try { await formas[f.dataset.forma](datos); } catch (e) { error = e.message; }
@@ -169,6 +180,7 @@
   });
 
   document.addEventListener('change', (ev) => { if (ev.target.name === 'quien') ajustarNuevo(); });
+  document.addEventListener('input', (ev) => { if (/^clave/.test(ev.target.name) && ev.target.form?.clave2) ev.target.form.clave2.setCustomValidity(''); });
 
   (async () => {
     // Quien llega con el enlace o QR de invitación ya trae el código.
