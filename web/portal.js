@@ -349,7 +349,10 @@
         <section class="mc-tarjeta">
           <div class="vista__cabeza" style="margin-bottom:var(--mc-4)">
             <h2 class="mc-encabezado">Recuerdos</h2>
-            <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nueva-anecdota">${ico('mas')}Agregar</button>
+            <div class="mc-fila">
+              ${admin() ? `<label class="mc-boton mc-boton--chico mc-boton--linea" style="cursor:pointer">Traer fotos<input type="file" accept=".json,application/json" data-accion-cambio="traer-fotos" hidden></label>` : ''}
+              <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nueva-anecdota">${ico('mas')}Agregar</button>
+            </div>
           </div>
           ${E.anecdotas.map((a) => `<article class="anecdota">
             <div class="mc-crece">
@@ -1043,6 +1046,34 @@
     'editar-familiar': (b) => dialogoFamiliar(b.dataset.id),
     'editar-persona': () => dialogoPersona(),
     'nueva-anecdota': () => dialogoAnecdota(),
+    // Fotos que un agente ordenó en Deska y la familia ya nombró ahí. Aquí sólo
+    // se ponen en su lugar: el retrato de alguien o la foto de un recuerdo.
+    'traer-fotos': async (entrada) => {
+      const archivo = entrada.files[0];
+      entrada.value = '';
+      if (!archivo) return;
+      let d = null;
+      try { d = JSON.parse(await archivo.text()); } catch { /* se avisa abajo */ }
+      if (d?.formato !== 'mi-contexto/fotos/1' || !Array.isArray(d.fotos)) { aviso('Ese archivo no trae fotos de Mi Contexto.'); return; }
+      const llano = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+      const vetado = (t) => E.familia.some((x) => x.vetado && llano(t).includes(llano(x.nombre))) || E.vetos.some((v) => llano(v) === llano(t));
+      let puestas = 0, fuera = 0;
+      for (const f of d.fotos.slice(0, 40)) {
+        const titulo = String(f.titulo ?? '').trim().slice(0, 80);
+        const foto = typeof f.foto === 'string' && f.foto.length < 200000 && /^data:image\/(jpeg|png|webp);base64,/.test(f.foto) ? f.foto : null;
+        const quien = f.tipo === 'familiar' ? E.familia.find((x) => !x.vetado && llano(x.nombre) === llano(titulo)) : null;
+        let rec = f.tipo === 'anecdota' ? E.anecdotas.find((x) => llano(x.titulo) === llano(titulo)) : null;
+        if (!foto || !titulo || vetado(titulo) || (f.tipo === 'familiar' && !quien) || !['familiar', 'anecdota'].includes(f.tipo)) { fuera += 1; continue; }
+        if (f.tipo === 'anecdota' && !rec) {
+          rec = { id: `a${uid()}`, titulo, epoca: '', texto: 'La familia trajo esta foto.' };
+          E.anecdotas.push(rec);
+        }
+        (quien || rec).foto = foto;
+        puestas += 1;
+      }
+      guardar(); pintar();
+      aviso(`${puestas === 1 ? 'Se puso 1 foto' : `Se pusieron ${puestas} fotos`}.${fuera ? ` ${fuera === 1 ? '1 no entró' : `${fuera} no entraron`}: no coinciden con nadie del expediente o tocan algo que no se menciona.` : ''}`);
+    },
     'editar-anecdota': (b) => dialogoAnecdota(b.dataset.id),
     'quitar-anecdota': (b) => {
       const a = E.anecdotas.find((x) => x.id === b.dataset.id);
