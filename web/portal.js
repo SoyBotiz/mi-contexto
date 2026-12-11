@@ -109,11 +109,10 @@
   /* ——— Vistas ——— */
   const vistas = {};
 
+  // Inicio es la lista de mensajes: una sola cosa que ver y una que hacer.
   vistas.inicio = () => {
     const hoy = deHoy();
     const oyo = hoy.filter((m) => m.estado !== 'pendiente').length;
-    const respondio = hoy.filter((m) => m.estado === 'respondio').length;
-    const sinOir = E.mensajes.filter((m) => m.estado === 'pendiente').length;
     const p = E.persona;
     const titular = hoy.length
       ? `Hoy ${esc(p.nombre)} escuchó ${oyo} de ${hoy.length} ${hoy.length === 1 ? 'mensaje' : 'mensajes'}`
@@ -121,83 +120,54 @@
     const duda = E.dudas[0];
     return `
       <section class="mc-heroe saludo">
-        <div>
-          <p class="mc-rotulo">Familia de ${esc(p.nombre)}</p>
-          <h1 class="mc-titulo">${titular}</h1>
-          <div class="saludo__datos">
-            <div><div class="mc-dato__numero">${respondio}</div><div class="mc-dato__que">${respondio === 1 ? 'respuesta hoy' : 'respuestas hoy'}</div></div>
-            <div><div class="mc-dato__numero">${sinOir}</div><div class="mc-dato__que">sin escuchar</div></div>
-            <div><div class="mc-dato__numero">${E.familia.filter((f) => !f.vetado).length}</div><div class="mc-dato__que">personas en el expediente</div></div>
-          </div>
-        </div>
-        <a class="mc-boton mc-boton--claro mc-boton--grande" href="#/enviar">${ico('mic')}Enviar un mensaje</a>
+        <h1 class="mc-titulo">${titular}</h1>
       </section>
 
       ${duda ? `<section class="mc-tarjeta duda">
-        <span class="duda__icono">${ico('duda')}</span>
-        <div class="mc-crece">
-          <span class="mc-chip mc-chip--espera">Falta un dato</span>
-          <p style="margin-top:6px;font-weight:800">${esc(duda.pregunta)}</p>
-        </div>
+        <div class="mc-crece"><p style="font-weight:800">${esc(duda.pregunta)}</p></div>
         <div class="mc-fila">
           <button class="mc-boton mc-boton--chico" data-accion="duda-si" data-id="${esc(duda.id)}">Sí</button>
-          <button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="duda-no" data-id="${esc(duda.id)}">No, lo corrijo</button>
+          <button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="duda-no" data-id="${esc(duda.id)}">No</button>
         </div>
       </section>` : ''}
 
-      <section>
-        <div class="vista__cabeza" style="margin-bottom:var(--mc-3)">
-          <h2 class="mc-encabezado">Lo más reciente</h2>
-          <a class="vista__volver" href="#/mensajes">Ver todos</a>
-        </div>
-        <div class="lista">${ordenados().slice(0, 4).map(filaMensaje).join('')}</div>
-      </section>`;
+      <div class="lista">${ordenados().map(filaMensaje).join('') || '<div class="mc-tarjeta vacio">Aún no hay mensajes.</div>'}</div>`;
   };
 
-  vistas.mensajes = () => `
-    <header class="vista__cabeza">
-      <div><h1 class="mc-titulo">Mensajes</h1><p class="mc-texto-2">Todo lo que la familia le ha mandado a ${esc(E.persona.nombre)}.</p></div>
-      <a class="mc-boton" href="#/enviar">${ico('mic')}Enviar un mensaje</a>
-    </header>
-    <div class="lista">${ordenados().map(filaMensaje).join('') || '<div class="mc-tarjeta vacio">Aún no hay mensajes.</div>'}</div>`;
-
+  // Lo principal a la vista: qué oyó y si respondió. Lo demás, bajo «Más».
   vistas.mensaje = (id) => {
     const m = E.mensajes.find((x) => x.id === id);
-    if (!m) return `<div class="mc-tarjeta vacio">Ese mensaje ya no existe. <a href="#/mensajes">Ver mensajes</a></div>`;
+    if (!m) return `<div class="mc-tarjeta vacio">Ese mensaje ya no existe. <a href="#/inicio">Ver mensajes</a></div>`;
     const f = fam(m.de);
     const oidas = m.veces === 0 ? 'Aún no lo escucha' : m.veces === 1 ? 'Lo escuchó 1 vez' : `Lo escuchó ${m.veces} veces`;
     return `
-      <a class="vista__volver" href="#/mensajes">${ico('atras')}Mensajes</a>
-      <div class="dos">
-        <section class="mc-tarjeta mc-mensaje">
-          <div class="mc-fila">
-            ${retrato(f, 'mc-retrato--anillo')}
-            <div class="mc-crece"><div class="mc-persona__nombre">${esc(f?.nombre)}</div><div class="mc-persona__lazo">${esc(cuando(m.cuando))}${durOpc(m.seg)}</div></div>
-            ${chipEstado(m)}
+      <a class="vista__volver" href="#/inicio">${ico('atras')}Mensajes</a>
+      <section class="mc-tarjeta mc-mensaje" style="max-width:680px">
+        <div class="mc-fila">
+          ${retrato(f, 'mc-retrato--anillo')}
+          <div class="mc-crece"><div class="mc-persona__nombre">${esc(f?.nombre)}</div><div class="mc-persona__lazo">${esc(cuando(m.cuando))} · ${oidas}</div></div>
+          ${chipEstado(m)}
+        </div>
+        <div class="mc-contexto" id="contexto"><p>${esc(m.contexto)}</p></div>
+        <p>«${esc(m.texto || 'Nota de voz')}»</p>
+        ${m.respuesta ? `<div class="respuesta">
+          <p class="mc-rotulo">${esc(E.persona.nombre)} respondió · ${esc(cuando(m.respuesta.cuando))}</p>
+          ${m.respuesta.texto
+            ? `<p style="margin-top:6px">«${esc(m.respuesta.texto)}»</p>`
+            : `<button class="mc-boton" data-accion="oir-audio" data-id="r-${esc(m.id)}" style="margin-top:var(--mc-2)">${ico('oir')}Oír su respuesta</button>`}
+        </div>` : ''}
+        <details>
+          <summary class="mc-chico" style="font-weight:800;cursor:pointer">Cómo se preparó</summary>
+          <div class="mc-pila" style="margin-top:var(--mc-4)">
+            ${listaAgentes(m.pasos)}
+            <div class="mc-fila mc-fila--envuelve">
+              ${m.audio ? `<button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="oir-audio" data-id="${esc(m.id)}">${ico('oir')}Oír la nota</button>` : ''}
+              ${m.voz ? `<button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="oir-audio" data-id="c-${esc(m.id)}">${ico('oir')}Oír el contexto</button>` : ''}
+              ${admin() ? `<button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="editar-contexto" data-id="${esc(m.id)}">${ico('lapiz')}Corregir</button>` : ''}
+            </div>
           </div>
-          <p>«${esc(m.texto || 'Nota de voz sin transcribir')}»</p>
-          ${m.audio ? `<button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="oir-audio" data-id="${esc(m.id)}" style="align-self:flex-start">${ico('oir')}Oír la nota de voz</button>` : ''}
-          <div class="mc-contexto" id="contexto">
-            <div class="mc-contexto__rotulo">Lo que ${esc(E.persona.nombre)} ve primero</div>
-            <p>${esc(m.contexto)}</p>
-          </div>
-          <div class="mc-fila mc-fila--envuelve">
-            ${admin() ? `<button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="editar-contexto" data-id="${esc(m.id)}">${ico('lapiz')}Corregir contexto</button>` : ''}
-            ${m.voz ? `<button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="oir-audio" data-id="c-${esc(m.id)}">${ico('oir')}Oír el contexto</button>` : ''}
-            <span class="mc-chico mc-texto-2">${oidas}</span>
-          </div>
-          ${m.respuesta ? `<div class="respuesta">
-            <p class="mc-rotulo">Respuesta de ${esc(E.persona.nombre)} · ${esc(cuando(m.respuesta.cuando))} · ${dur(m.respuesta.seg)}</p>
-            ${m.respuesta.texto
-              ? `<p style="margin-top:6px">«${esc(m.respuesta.texto)}»</p>`
-              : `<button class="mc-boton mc-boton--chico" data-accion="oir-audio" data-id="r-${esc(m.id)}" style="margin-top:var(--mc-2)">${ico('oir')}Oír su respuesta</button>`}
-          </div>` : ''}
-        </section>
-        <section class="mc-tarjeta">
-          <p class="mc-rotulo" style="margin-bottom:var(--mc-4)">Así se preparó</p>
-          ${listaAgentes(m.pasos)}
-        </section>
-      </div>`;
+        </details>
+      </section>`;
   };
 
   /* Enviar: 1 quién y qué · 2 se prepara · 3 revisar y enviar */
@@ -214,22 +184,23 @@
       <div class="enviar">
         ${pasosEnviar(1)}
         <form class="mc-tarjeta mc-tarjeta--alta mc-pila" data-form="enviar">
-          <div><h1 class="mc-subtitulo">Mensaje para ${esc(E.persona.nombre)}</h1><p class="mc-texto-2">Sube tu nota de voz. Nosotros preparamos el contexto.</p></div>
-          <fieldset style="border:0;padding:0;margin:0">
+          <h1 class="mc-subtitulo">Mensaje para ${esc(E.persona.nombre)}</h1>
+          ${opciones.length > 1 ? `<fieldset style="border:0;padding:0;margin:0">
             <legend class="mc-rotulo" style="margin-bottom:var(--mc-2)">¿Quién lo manda?</legend>
             <div class="quien">${opciones.map((f) => `<label><input type="radio" name="de" value="${esc(f.id)}" ${f.id === E.yo ? 'checked' : ''} required><span class="opcion">${retrato(f, 'mc-retrato--chico')}${esc(f.nombre)}</span></label>`).join('')}</div>
-          </fieldset>
+          </fieldset>` : `<input type="hidden" name="de" value="${esc(opciones[0]?.id)}">`}
           <label class="mc-soltar" id="soltar">
             <input type="file" name="audio" accept="audio/*,video/*">
             ${ico('subir')}
-            <b style="color:var(--mc-tinta)" id="soltar-nombre">Elige o suelta aquí tu nota de voz</b>
-            <span class="mc-chico">Audio o video corto.</span>
+            <b style="color:var(--mc-tinta)" id="soltar-nombre">Elige tu nota de voz</b>
           </label>
-          <div class="mc-campo">
-            <label for="texto">O escríbelo</label>
-            <textarea id="texto" name="texto" rows="3" placeholder="Hola, mami, ¿cómo estás?"></textarea>
-            <span class="mc-campo__ayuda">Si subes una nota de voz no hace falta: el agente Escucha la transcribe.</span>
-          </div>
+          <details>
+            <summary class="mc-chico" style="font-weight:800;cursor:pointer">Prefiero escribirlo</summary>
+            <div class="mc-campo" style="margin-top:var(--mc-3)">
+              <label for="texto" class="mc-oculto">Tu mensaje</label>
+              <textarea id="texto" name="texto" rows="3" placeholder="Hola, mami, ¿cómo estás?"></textarea>
+            </div>
+          </details>
           <button class="mc-boton mc-boton--grande mc-boton--ancho">Preparar mensaje</button>
         </form>
       </div>`;
@@ -238,86 +209,62 @@
   function vistaPreparando() {
     return `<div class="enviar">${pasosEnviar(2)}
       <section class="mc-tarjeta mc-tarjeta--alta mc-pila">
-        <div><h1 class="mc-subtitulo">Preparando tu mensaje</h1><p class="mc-texto-2">Cada agente hace su parte. Tú no tienes que hacer nada.</p></div>
+        <h1 class="mc-subtitulo">Preparando tu mensaje</h1>
         ${listaAgentes(borrador.pasos, true)}
       </section></div>`;
   }
 
   function vistaRevisar() {
-    const f = fam(borrador.de);
     return `<div class="enviar">${pasosEnviar(3)}
       <form class="mc-tarjeta mc-tarjeta--alta mc-pila" data-form="confirmar">
-        <div><h1 class="mc-subtitulo">Así lo verá ${esc(E.persona.nombre)}</h1><p class="mc-texto-2">Primero el contexto, luego tu mensaje.</p></div>
+        <h1 class="mc-subtitulo">Así lo oirá ${esc(E.persona.nombre)}</h1>
         ${borrador.alerta ? `<div class="mc-aviso" style="background:var(--mc-veto-fondo);color:var(--mc-veto);box-shadow:none">${ico('escudo')}<span>${esc(borrador.motivo_alerta || 'Revisa el mensaje antes de enviarlo.')}</span></div>` : ''}
-        <div class="mc-fila">${retrato(f, 'mc-retrato--anillo')}<div><div class="mc-persona__nombre">${esc(f.nombre)}</div><div class="mc-persona__lazo">${esc(borrador.archivo || 'Mensaje escrito')}</div></div></div>
         <div class="mc-campo">
-          <label for="ctx">Lo que verá primero</label>
+          <label for="ctx">Primero</label>
           <textarea id="ctx" name="contexto" rows="2" required>${esc(borrador.contexto)}</textarea>
-          <span class="mc-campo__ayuda">Puedes corregirlo. Frases cortas y sólo datos ciertos.</span>
         </div>
         ${borrador.audio
-          ? `<div class="mc-campo"><label for="dice">Lo que dice tu nota de voz</label><textarea id="dice" name="texto" rows="3">${esc(borrador.texto)}</textarea><span class="mc-campo__ayuda">Lo escribió el agente Escucha. Corrígelo si oyó mal: ${esc(E.persona.nombre)} también lo verá escrito.</span></div>`
-          : `<p>«${esc(borrador.texto)}»</p>`}
-        <details><summary class="mc-chico" style="font-weight:800;cursor:pointer">Ver cómo se preparó</summary><div style="margin-top:var(--mc-4)">${listaAgentes(borrador.pasos)}</div></details>
+          ? `<div class="mc-campo"><label for="dice">Luego, tu nota de voz</label><textarea id="dice" name="texto" rows="3">${esc(borrador.texto)}</textarea></div>`
+          : `<div><p class="mc-rotulo">Luego, tu mensaje</p><p style="margin-top:6px">«${esc(borrador.texto)}»</p></div>`}
         <div class="mc-fila mc-fila--envuelve">
-          <button class="mc-boton mc-boton--grande mc-crece">Enviar a ${esc(E.persona.nombre)}</button>
+          <button class="mc-boton mc-boton--grande mc-crece">Enviar</button>
           <button type="button" class="mc-boton mc-boton--linea" data-accion="descartar">Descartar</button>
         </div>
       </form></div>`;
   }
 
+  // Una fila por persona: tocar el lápiz la edita, «QR» le da su entrada.
   vistas.expediente = () => {
     const p = E.persona;
+    const suPantalla = enlaceDe('persona');
+    const datosDe = [p.apodo && `Le dicen ${p.apodo}`, p.nacio && `nació en ${p.nacio}`, p.vive && `vive en ${p.vive}`].filter(Boolean).join(', ');
     return `
-      <header class="vista__cabeza"><div><h1 class="mc-titulo">Expediente</h1><p class="mc-texto-2">Lo que sabemos de ${esc(p.nombre)} y de su gente. De aquí sale cada contexto.</p></div></header>
+      <header class="vista__cabeza"><h1 class="mc-titulo">Expediente</h1></header>
 
       <section class="mc-tarjeta ficha">
         <span class="mc-retrato mc-retrato--lila mc-retrato--grande" aria-hidden="true">${inicial(p.nombre)}</span>
         <div class="mc-crece">
           <h2 class="mc-subtitulo">${esc(p.nombre)}</h2>
-          <p class="mc-texto-2">En casa le dicen ${esc(p.apodo)}. Nació en ${esc(p.nacio)} en ${esc(p.anio)}. Vive en ${esc(p.vive)}.</p>
+          ${datosDe ? `<p class="mc-texto-2">${esc(datosDe)}.</p>` : ''}
         </div>
-        <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="editar-persona">${ico('lapiz')}Editar</button>
-      </section>
-
-      <section class="mc-tarjeta mc-tarjeta--plana ficha">
-        <div class="mc-crece">
-          <h2 class="mc-encabezado">La pantalla de ${esc(p.nombre)}</h2>
-          <label class="mc-fila" style="cursor:pointer;margin-top:var(--mc-2)">
-            <input type="checkbox" data-accion-cambio="auto-oir" ${E.ajustes.autoOir ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--mc-coral-600)">
-            <span><b>Que los mensajes suenen solos al llegar</b><br><span class="mc-chico mc-texto-2">Apagado, ${esc(p.nombre)} toca «Oír mensaje». Es lo que recomiendan las guías.</span></span>
-          </label>
-        </div>
-        ${enlaceDe('persona') ? `<a class="mc-boton mc-boton--chico mc-boton--suave" href="${esc(enlaceDe('persona').url)}" target="_blank" rel="noopener">${ico('oir')}Abrir su pantalla</a>` : ''}
-      </section>
-
-      <section class="mc-tarjeta mc-pila">
-        <div><h2 class="mc-encabezado">Enlaces de la familia</h2><p class="mc-chico mc-texto-2">Cada quien entra con su enlace o su código QR, sin cuenta ni contraseña. Quien lo tenga puede entrar: compártelo sólo con esa persona.</p></div>
-        <div class="lista">${(enlaces || []).filter((x) => x.rol !== 'admin').map((x) => `
-          <div class="mc-persona">
-            ${x.rol === 'persona' ? `<span class="mc-retrato mc-retrato--lila" aria-hidden="true">${inicial(x.nombre)}</span>` : retrato(fam(x.quien))}
-            <div class="mc-crece">
-              <div class="mc-persona__nombre">${esc(x.nombre)}</div>
-              <div class="mc-persona__lazo">${x.rol === 'persona' ? 'Su pantalla: aquí oye los mensajes y responde' : 'Manda mensajes y ve las respuestas'}</div>
-            </div>
-            <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="ver-qr" data-llave="${esc(x.llave)}">Ver QR</button>
-            <button class="icono-boton" data-accion="copiar-enlace" data-llave="${esc(x.llave)}" aria-label="Copiar el enlace de ${esc(x.nombre)}">${ico('copiar')}</button>
-          </div>`).join('') || '<p class="mc-texto-2">Cargando enlaces…</p>'}</div>
+        ${suPantalla ? `<button class="mc-boton mc-boton--chico" data-accion="ver-qr" data-llave="${esc(suPantalla.llave)}">Su pantalla</button>` : ''}
+        <button class="icono-boton" data-accion="editar-persona" aria-label="Editar a ${esc(p.nombre)}">${ico('lapiz')}</button>
       </section>
 
       <section>
         <div class="vista__cabeza" style="margin-bottom:var(--mc-3)">
-          <h2 class="mc-encabezado">Quién es quién</h2>
-          <button class="mc-boton mc-boton--chico" data-accion="nuevo-familiar">${ico('mas')}Agregar</button>
+          <h2 class="mc-encabezado">Familia</h2>
+          <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nuevo-familiar">${ico('mas')}Agregar</button>
         </div>
         <div class="lista">${E.familia.map((f) => `
           <div class="mc-persona">
             ${retrato(f)}
             <div class="mc-crece">
               <div class="mc-persona__nombre">${esc(f.nombre)}</div>
-              <div class="mc-persona__lazo">${esc(f.lazo.charAt(0).toUpperCase() + f.lazo.slice(1))} de ${esc(p.nombre)}${f.datos.length ? ` · ${esc(f.datos.join(' · '))}` : ''}</div>
+              <div class="mc-persona__lazo">${esc(f.lazo.charAt(0).toUpperCase() + f.lazo.slice(1))}${f.datos.length ? ` · ${esc(f.datos.join(' · '))}` : ''}</div>
             </div>
-            ${f.vetado ? '<span class="mc-chip mc-chip--veto">No se menciona</span>' : f.falta ? '<span class="mc-chip mc-chip--espera">Falta un dato</span>' : ''}
+            ${f.vetado ? '<span class="mc-chip mc-chip--veto">No se menciona</span>' : ''}
+            ${enlaceFam(f.id) ? `<button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="ver-qr" data-llave="${esc(enlaceFam(f.id).llave)}" aria-label="Código QR de ${esc(f.nombre)}">QR</button>` : ''}
             <button class="icono-boton" data-accion="editar-familiar" data-id="${esc(f.id)}" aria-label="Editar a ${esc(f.nombre)}">${ico('lapiz')}</button>
           </div>`).join('')}</div>
       </section>
@@ -329,24 +276,25 @@
             <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nueva-anecdota">${ico('mas')}Agregar</button>
           </div>
           ${E.anecdotas.map((a) => `<article class="anecdota">
-            <div class="mc-fila mc-fila--entre"><h3 style="font-weight:800">${esc(a.titulo)}</h3><span class="mc-chip mc-chip--neutro">${esc(a.epoca)}</span></div>
+            <h3 style="font-weight:800">${esc(a.titulo)}</h3>
             <p class="mc-texto-2 mc-chico" style="margin-top:4px">${esc(a.texto)}</p>
           </article>`).join('') || '<p class="mc-texto-2">Aún no hay anécdotas.</p>'}
         </section>
 
         <section class="mc-tarjeta mc-pila">
-          <div><h2 class="mc-encabezado">No se menciona</h2><p class="mc-chico mc-texto-2">Temas que ningún contexto va a tocar.</p></div>
+          <h2 class="mc-encabezado">No se menciona</h2>
           <div class="mc-pila mc-pila--junta">${E.vetos.map((v, i) => `<div class="veto-fila">${ico('escudo')}<span>${esc(v)}</span><button class="icono-boton" data-accion="quitar-veto" data-i="${i}" aria-label="Quitar: ${esc(v)}">${ico('quitar')}</button></div>`).join('')}</div>
           <form class="en-linea" data-form="veto">
-            <div class="mc-campo"><label for="veto">Agregar un tema</label><input id="veto" name="veto" required placeholder="Por ejemplo: su operación"></div>
+            <div class="mc-campo"><label for="veto" class="mc-oculto">Agregar un tema</label><input id="veto" name="veto" required placeholder="Agregar un tema"></div>
             <button class="mc-boton mc-boton--suave" aria-label="Agregar tema">${ico('mas')}</button>
           </form>
         </section>
       </div>
 
-      ${E.demo ? `<p class="mc-mini mc-texto-2" style="text-align:center">Familia de ejemplo, ficticia y abierta a quien visite el sitio. <button data-accion="restaurar" style="border:0;background:none;font:inherit;font-weight:800;color:var(--mc-coral-700);cursor:pointer;text-decoration:underline">Restaurar los datos de ejemplo</button></p>` : ''}`;
+      ${E.demo ? `<p class="mc-mini mc-texto-2" style="text-align:center">Familia de ejemplo, ficticia. <button data-accion="restaurar" style="border:0;background:none;font:inherit;font-weight:800;color:var(--mc-coral-700);cursor:pointer;text-decoration:underline">Restaurar</button></p>` : ''}`;
   };
 
+  const enlaceFam = (id) => (enlaces || []).find((x) => x.rol === 'familiar' && x.quien === id);
   const enlaceDe = (llaveORol) => (enlaces || []).find((x) => x.llave === llaveORol || x.rol === llaveORol);
   async function cargarEnlaces() {
     if (enlaces || !admin()) return;
@@ -401,7 +349,7 @@
     const tope = Math.max(1, ...s.dias.map((d) => d.enviados));
     return `
       <header class="vista__cabeza">
-        <div><h1 class="mc-titulo">Bitácora</h1><p class="mc-texto-2">Los últimos 7 días, en hechos. Para llevarla a la consulta.</p></div>
+        <div><h1 class="mc-titulo">Bitácora</h1><p class="mc-texto-2">Los últimos 7 días.</p></div>
         <button class="mc-boton" data-accion="copiar-resumen">${ico('copiar')}Copiar para el médico</button>
       </header>
 
@@ -424,20 +372,19 @@
           </div>`).join('')}</div>
       </section>
 
-      <div class="dos">
-        <section class="mc-tarjeta mc-pila">
-          <h2 class="mc-encabezado">Notas de la familia</h2>
-          <form class="en-linea" data-form="nota">
-            <div class="mc-campo"><label for="nota">¿Cómo estuvo hoy?</label><input id="nota" name="nota" required placeholder="Por ejemplo: comió bien y salió al patio"></div>
-            <button class="mc-boton mc-boton--suave" aria-label="Guardar nota">${ico('mas')}</button>
-          </form>
-          ${[...E.notas].sort((a, b) => b.cuando.localeCompare(a.cuando)).map((n) => `<div><p class="mc-rotulo">${esc(cuando(n.cuando))}</p><p>${esc(n.texto)}</p></div>`).join('')}
-        </section>
-        <section class="mc-tarjeta mc-tarjeta--plana mc-pila">
-          <h2 class="mc-encabezado">Lo que se copia</h2>
-          <pre class="resumen">${esc(resumenTexto())}</pre>
-        </section>
-      </div>`;
+      <section class="mc-tarjeta mc-pila">
+        <h2 class="mc-encabezado">Notas de la familia</h2>
+        <form class="en-linea" data-form="nota">
+          <div class="mc-campo"><label for="nota" class="mc-oculto">¿Cómo estuvo hoy?</label><input id="nota" name="nota" required placeholder="¿Cómo estuvo hoy?"></div>
+          <button class="mc-boton mc-boton--suave" aria-label="Guardar nota">${ico('mas')}</button>
+        </form>
+        ${[...E.notas].sort((a, b) => b.cuando.localeCompare(a.cuando)).map((n) => `<div><p class="mc-rotulo">${esc(cuando(n.cuando))}</p><p>${esc(n.texto)}</p></div>`).join('')}
+      </section>
+
+      <details>
+        <summary class="mc-chico" style="font-weight:800;cursor:pointer">Ver lo que se copia</summary>
+        <pre class="resumen" style="margin-top:var(--mc-3)">${esc(resumenTexto())}</pre>
+      </details>`;
   };
 
   /* ——— Diálogos ——— */
@@ -472,6 +419,7 @@
       <div class="mc-campo"><label for="p-nacio">¿Dónde nació?</label><input id="p-nacio" name="nacio" value="${esc(p.nacio)}"></div>
       <div class="mc-campo"><label for="p-anio">¿En qué año?</label><input id="p-anio" name="anio" inputmode="numeric" value="${esc(p.anio)}"></div>
       <div class="mc-campo"><label for="p-vive">¿Dónde vive?</label><input id="p-vive" name="vive" value="${esc(p.vive)}"></div>
+      <label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="autoOir" ${E.ajustes.autoOir ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--mc-coral-600)"><span><b>Que los mensajes suenen solos al llegar</b><br><span class="mc-chico mc-texto-2">Apagado, ${esc(p.nombre)} toca «Oír mensaje». Es lo recomendado.</span></span></label>
       ${pieDialogo('Guardar')}
     </form>`);
   }
@@ -535,7 +483,7 @@
         <h2 class="mc-subtitulo">${x.rol === 'persona' ? `La pantalla de ${esc(x.nombre)}` : `Enlace de ${esc(x.nombre)}`}</h2>
         <p class="mc-texto-2">${x.rol === 'persona' ? 'Ábrelo en su tableta o teléfono y déjalo ahí.' : `Que ${esc(x.nombre)} lo escanee con su teléfono.`}</p>
         <img src="${imagen}" alt="Código QR del enlace de ${esc(x.nombre)}" style="width:min(260px,70vw);margin:0 auto;border-radius:var(--mc-radio-2,16px);background:#fff;padding:8px">
-        <p class="mc-mini mc-texto-2" style="word-break:break-all">${esc(x.url)}</p>
+        <a class="mc-mini" href="${esc(x.url)}" target="_blank" rel="noopener" style="word-break:break-all;color:var(--mc-coral-700);font-weight:800">Abrir en este aparato</a>
         <div class="mc-fila" style="justify-content:center"><button class="mc-boton mc-boton--linea" data-accion="cerrar">Cerrar</button><button class="mc-boton" data-accion="copiar-enlace" data-llave="${esc(x.llave)}">${ico('copiar')}Copiar enlace</button></div>
       </div>`);
     },
@@ -552,14 +500,13 @@
       audio.onended = () => URL.revokeObjectURL(url);
       audio.play().catch(() => aviso('No se pudo reproducir el audio.'));
     },
-    'auto-oir': (b) => { E.ajustes.autoOir = b.checked; guardar(); aviso(b.checked ? 'Los mensajes sonarán solos al llegar.' : 'Los mensajes esperarán a que los abra.'); },
     restaurar: async () => {
       try { recibir(await api.json('POST', 'restaurar')); enlaces = null; pintar(); aviso('Datos de ejemplo restaurados.'); }
       catch (e) { aviso(e.message); }
     },
     'copiar-resumen': async () => {
       try { await navigator.clipboard.writeText(resumenTexto()); aviso('Resumen copiado.'); }
-      catch { aviso('No se pudo copiar aquí. Selecciona el texto de «Lo que se copia».'); }
+      catch { aviso('No se pudo copiar aquí. Abre «Ver lo que se copia» y selecciona el texto.'); }
     },
   };
 
@@ -618,6 +565,7 @@
     },
     persona: (datos) => {
       for (const k of ['nombre', 'apodo', 'nacio', 'anio', 'vive']) E.persona[k] = String(datos.get(k) || '').trim();
+      E.ajustes.autoOir = datos.get('autoOir') === 'on';
       cerrarYPintar('Datos guardados.');
     },
     anecdota: (datos) => {
@@ -658,13 +606,12 @@
 
   /* ——— Navegación y pintado ——— */
   const MENU_TODO = [
-    ['inicio', 'casa', 'Inicio'],
-    ['mensajes', 'sobre', 'Mensajes'],
+    ['inicio', 'sobre', 'Mensajes'],
     ['expediente', 'libro', 'Expediente'],
     ['bitacora', 'bitacora', 'Bitácora'],
   ];
   // El expediente y la bitácora son de quien armó la familia.
-  const menu = () => (admin() ? MENU_TODO : MENU_TODO.slice(0, 2));
+  const menu = () => (admin() ? MENU_TODO : MENU_TODO.slice(0, 1));
 
   function ruta() {
     const [, nombre = 'inicio', id] = location.hash.split('/');
@@ -676,11 +623,11 @@
     const MENU = menu();
     const r = ruta();
     if (r.nombre === 'expediente') cargarEnlaces();
-    const activa = r.nombre === 'mensaje' ? 'mensajes' : r.nombre;
+    const activa = r.nombre === 'mensaje' ? 'inicio' : r.nombre;
     const sinOir = E.mensajes.filter((m) => m.estado === 'pendiente').length;
     const actual = (n) => (n === activa ? 'aria-current="page"' : '');
 
-    $('#menu').innerHTML = MENU.map(([n, i, t]) => `<a href="#/${n}" ${actual(n)}>${ico(i)}${t}${n === 'mensajes' && sinOir ? `<span class="mc-chip mc-chip--pide">${sinOir}</span>` : ''}</a>`).join('')
+    $('#menu').innerHTML = MENU.map(([n, i, t]) => `<a href="#/${n}" ${actual(n)}>${ico(i)}${t}${n === 'inicio' && sinOir ? `<span class="mc-chip mc-chip--pide">${sinOir}</span>` : ''}</a>`).join('')
       + `<a class="mc-boton" href="#/enviar" style="margin-top:var(--mc-4);color:#fff">${ico('mic')}Enviar un mensaje</a>`;
 
     const enlace = ([n, i, t]) => `<a href="#/${n}" ${actual(n)} aria-label="${t}">${ico(i)}</a>`;
