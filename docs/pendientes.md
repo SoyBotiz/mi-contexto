@@ -30,3 +30,10 @@ Lo que falta, anotado el 11 de diciembre de 2026 después de la pasada de copy. 
 - Descripción de la entrega y `docs/guion-video.md`.
 - Mandar los paneles a revisión en Deska y hacer público el repositorio, cuando lo diga el dueño.
 - Anotar quién autorizó cada voz.
+
+## Agregado el 11 de diciembre por la tarde
+
+- Probar la foto de la entrevista en un teléfono real: que «Tomar foto» abra la cámara y que la de enfrente salga cuando la foto es de quien contesta.
+- La pregunta de la foto va escrita, no dicha en voz: decidir si se graba.
+- Volver a abrir los dos paneles (0.2.1) dentro de Deska después de la pasada de copy.
+- Entender qué hay en una foto (hoy se une al mensaje por el recuerdo del que habla). Haría falta un modelo que vea imágenes.

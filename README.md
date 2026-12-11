@@ -1,8 +1,21 @@
 # Mi Contexto
 
-Cada mensaje llega con su contexto.
+**No es un chat. Es un generador de contexto humano.**
 
-Una persona con memoria deteriorada (por demencia, por un traumatismo o por otra causa) recibe una nota de voz de su hija y no siempre sabe quién le habla. Mi Contexto antepone a cada mensaje lo que necesita para entenderlo: «Este mensaje te lo manda Rosa, tu hija. Rosa vive en Francia.» Luego lo reproduce y le deja responder con su voz.
+Una persona con memoria deteriorada (por una enfermedad, un traumatismo, la edad o algo temporal) recibe una nota de voz de su hija y no siempre sabe quién le habla ni de qué. El mensaje llega; lo que falta es el contexto.
+
+Mi Contexto lo genera. Siete agentes escuchan cada mensaje, lo leen y arman lo que esa persona necesita oír antes: quién le habla, qué es de ella y el dato del expediente que ayuda a entender *ese* mensaje. Ana escribe «Encontré una foto de tu gato Clementino»; Carmen oye primero «Este mensaje te lo manda Ana, tu hija. Ana vive en Guadalajara.», después la voz de Ana, y junto al mensaje ve la foto de Clementino que la familia guardó. Luego puede contestar con su voz.
+
+| Una mensajería | Mi Contexto |
+|---|---|
+| Entrega el mensaje tal cual | Lo escucha, lo transcribe y lo lee antes de entregarlo |
+| Supone que sabes quién escribe | Dice quién es y qué lazo tiene, cada vez, sin preguntar «¿te acuerdas?» |
+| El tema lo entiende quien recuerda | Elige del expediente el dato que ayuda a entender ese mensaje y reconoce de qué recuerdo habla |
+| La foto la manda quien escribe | Pone la foto del recuerdo del que habla el mensaje, y si no hay, se la pide a la familia |
+| Todo pasa | Detiene lo que toca un tema que la familia pidió no mencionar, y dice por qué |
+| Hay que llenar un perfil | La familia platica: una entrevista por voz arma el expediente y pide las fotos en el momento |
+
+El contexto nunca lo inventa un modelo: sale del expediente que la familia dictó, y el modelo sólo elige qué dato usar. Funciona hoy, en línea, en teléfono y en computadora.
 
 Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante el evento.
 
@@ -27,7 +40,7 @@ Cuando alguien manda un mensaje, cuatro agentes lo preparan y dejan escrito lo q
 | Escucha | Transcribe la nota de voz y juzga su propio resultado: si duda, vuelve a oírla con otro motor; si sigue dudando, pide a la familia que revise | Whisper en tarjeta gráfica, con respaldo en el procesador |
 | Contexto | Qué dato del expediente hace falta para entender el mensaje. Elige por id; no redacta | Modelo de lenguaje con una herramienta |
 | Cuidado | Aprueba, le devuelve el trabajo a Contexto, o avisa a la familia si el mensaje toca algo que no se menciona | Modelo de lenguaje con una herramienta, más una regla fija que el modelo no puede saltarse |
-| Voz | Graba la frase de contexto | Supertonic 3 en el procesador |
+| Voz | Graba la frase de contexto | Qwen3-TTS en tarjeta gráfica, con una voz clonada con permiso; respaldo en el procesador |
 
 Tres decisiones de diseño:
 
@@ -79,11 +92,11 @@ El frente no tiene compilación ni dependencias.
 - Mensajes entre aparatos con siete agentes reales; un mensaje queda listo en unos 11 s.
 - Mensajes que tocan un tema sensible se detienen y dicen por qué.
 - Contexto dicho con una voz elegida, y se puede oír antes de enviar.
-- Foto del recuerdo junto al mensaje; se sube desde el teléfono con un QR.
+- Foto del recuerdo junto al mensaje. La entrevista la pide en cuanto se habla de alguien o de algo («¿Tienes una foto de Clementino?») y abre la cámara del teléfono; también se sube con un QR.
 - Cuidados: medicamentos y preguntas por voz que se contestan sólo con el expediente.
 - Expediente como memoria abierta para otras IA, con servidor MCP.
-- Base de datos cifrada y 67 pruebas automáticas.
-- Dos paneles de Deska (`deska/`): mensajes con sus agentes, y el expediente como MCP para tus agentes.
+- Base de datos cifrada y 70 pruebas automáticas.
+- Dos paneles de Deska (`deska/`): el día y la semana en hechos contados con los mensajes y sus agentes, y el expediente como MCP para tus agentes.
 - Ajustes: instalar como aplicación, avisos en el aparato y acerca de.
 
 **Aún no**
@@ -91,6 +104,7 @@ El frente no tiene compilación ni dependencias.
 - Avisos con la aplicación cerrada.
 - Transcripción de la respuesta de la persona.
 - Distinguir voces por su sonido.
+- Entender qué hay en una foto: hoy la foto se une al mensaje por el recuerdo del que habla, no por lo que se ve en ella.
 
 **Sin probar**
 - Micrófono, cámara y tamaños en un teléfono y una tableta reales.
@@ -140,5 +154,7 @@ Una familia nueva no llena formularios: platica (`#/entrevista` en el portal). S
 | Escucha | Transcribe y corrige nombres mal escritos («cuernabaca» → «Cuernavaca») | La corrección sólo pasa si son las mismas palabras, en el mismo orden y casi con las mismas letras |
 | Archivista | Separa de la respuesta personas, lazos, datos, recuerdos y lo que no se menciona | Cada dato debe estar hecho con palabras de la respuesta (regla fija) |
 | Voz | Dice las preguntas | Se graban de antemano, mientras se contesta la anterior; si aún no está, la dice el aparato |
+
+Cuando una respuesta deja a una persona o un recuerdo nuevo, la entrevista pide su foto ahí mismo: «Tomar foto» abre la cámara del teléfono (la de enfrente si la foto es de quien contesta), «Elegir una» abre las fotos guardadas y «Ahora no» sigue con la plática sin volver a pedirla.
 
 Además de lo básico hay un banco de 24 preguntas que sirven para casi cualquier persona (música, comida, oficio, mascotas, lo que le da calma); salen de cinco en cinco y cada una deja un recuerdo. Si ya hay familia pero ningún recuerdo, se empieza por los recuerdos. La entrevista se retoma cuando sea desde Expediente: no empieza de cero, pregunta a partir de lo que ya hay («Ya tengo a Rosa y Leo. ¿Alguien más le va a escribir?»). Todo lo dicho queda en pantalla como historial, con lo que se anotó de cada respuesta y un botón «Corregir» que deshace exactamente lo que esa respuesta puso. Sin modelo, la respuesta se guarda tal cual donde la pregunta lo permite, y la pantalla lo dice. Código en `servidor/entrevista.py`.

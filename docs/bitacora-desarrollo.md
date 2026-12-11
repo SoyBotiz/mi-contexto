@@ -82,3 +82,10 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - Panel de comunidad en Deska.
 - Video de 2 minutos y descripción.
 - Repositorio público.
+
+## Paso 51 — Foto en la entrevista, copy de los paneles y README (11 de diciembre)
+
+- **Foto en la entrevista.** Cuando una respuesta deja a una persona o un recuerdo nuevo, la entrevista pregunta por su foto antes de seguir: «Tomar foto» abre la cámara del teléfono (la de enfrente si es de quien contesta), «Elegir una» abre las fotos guardadas y «Ahora no» sigue sin volver a pedirla. A quien no se menciona no se le pide foto. Ruta `POST /api/entrevista/foto` (sólo quien creó la familia; sólo vale para lo que anotó la última respuesta). Medido en 375 y 1280 px con un recuerdo: sin desborde, la foto quedó guardada y la plática siguió. Sin probar en un teléfono real: ahí se sabrá si la cámara abre directo.
+- **Paneles de Deska (0.2.1).** Pasada de copy: la entrada dice «No es un chat», «escuchados / respondidos» en vez de «escuchó / respondió», «hace 1 día» en singular, «← Inicio», y el paso de agentes explica que leen el mensaje para armar su contexto. Sin volver a probar dentro de Deska.
+- **README.** Abre con «No es un chat. Es un generador de contexto humano» y una tabla que lo compara con una mensajería. Dice también lo que aún no hace: entender qué hay en una foto.
+- 70 pruebas.
