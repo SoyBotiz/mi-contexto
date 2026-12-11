@@ -7,6 +7,8 @@ const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let llave = null;      // la sesión de este panel; vive en deska.storage
+let B = null;          // la semana en hechos contados (sólo quien armó la familia)
+let tema = '';         // el recuerdo elegido para escribirle hoy
 let E = null;          // el estado de la familia, como lo da el servidor
 let vista = 'inicio';  // inicio | escribir | cuidado
 let borrador = null;   // el mensaje que se está preparando
@@ -54,17 +56,49 @@ function entrada() {
     <p class="error" role="alert">${esc(error)}</p>`;
 }
 
+// El tablero: cómo va su día y su semana, en hechos contados. Escribirle queda a un toque.
+const DIAS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+function semana() {
+  if (!B) return '';
+  const tope = Math.max(1, ...B.dias.map((d) => d.recibidos));
+  const barras = B.dias.map((d) => { const dia = new Date(d.dia + 'T12:00:00');
+    return `<div class="dia" title="${d.recibidos} recibidos, ${d.escuchados} escuchados, ${d.respondidos} respondidos">
+      <div class="dia__barra"><span class="dia__recibidos" style="height:${Math.round(d.recibidos / tope * 100)}%"><span class="dia__oidos" style="height:${d.recibidos ? Math.round(d.escuchados / d.recibidos * 100) : 0}%"></span></span></div>
+      <span class="mini ${d.dia === B.hasta ? 'hoy' : 'tenue'}">${DIAS[dia.getDay()]}</span></div>`; }).join('');
+  const callados = B.sin_escribir.map((x) => `<li><strong>${esc(x.nombre)}</strong> <span class="tenue">${x.dias === null ? 'aún no le escribe' : `hace ${x.dias} días`}</span></li>`).join('');
+  const q = B.preguntas;
+  return `<div class="caja"><h2>Su semana</h2>
+      <div class="semana" role="img" aria-label="Mensajes de los últimos siete días">${barras}</div>
+      <p class="mini"><span class="punto"></span>${B.recibidos} recibidos · <span class="punto ok"></span>${B.escuchados} escuchó · ${B.respondidos} respondió</p>
+      ${B.oyo_otra_vez ? `<p class="mini tenue">Volvió a oír ${B.oyo_otra_vez} ${B.oyo_otra_vez === 1 ? 'mensaje' : 'mensajes'}.${B.responde_mas ? ` Responde más ${esc(B.responde_mas)}.` : ''}</p>` : ''}</div>
+    <div class="caja"><h2>Quién no le ha escrito</h2>${callados ? `<ul class="lista">${callados}</ul>` : '<p class="mini tenue">Todos le escribieron en los últimos dos días.</p>'}</div>
+    <div class="caja"><h2>De qué pregunta</h2>${q.total ? `${q.temas.length ? `<ul class="lista">${q.temas.map((t) => `<li><strong>${esc(t.tema)}</strong> <span class="tenue">${t.veces} ${t.veces === 1 ? 'vez' : 'veces'}</span></li>`).join('')}</ul>` : ''}
+      ${q.sin_respuesta ? `<p class="mini">${q.sin_respuesta} ${q.sin_respuesta === 1 ? 'pregunta no estaba' : 'preguntas no estaban'} en el expediente.</p>` : ''}` : '<p class="mini tenue">Esta semana nadie consultó el expediente desde Cuidados.</p>'}</div>`;
+}
+// Un recuerdo del expediente por día, por turno: para no quedarse sin saber qué contarle.
+function recuerdoDeHoy() {
+  const vetados = E.familia.filter((f) => f.vetado).map((f) => f.nombre.toLowerCase());
+  const temas = (E.vetos || []).map((v) => v.toLowerCase());
+  const libres = (E.anecdotas || []).filter((a) => { const t = `${a.titulo} ${a.texto}`.toLowerCase(); return !vetados.some((n) => t.includes(n)) && !temas.some((v) => t.includes(v)); });
+  return libres.length ? libres[Math.floor(Date.now() / 864e5) % libres.length] : null;
+}
 function inicio() {
   const hoy = new Date().toDateString();
   const delDia = E.mensajes.filter((m) => new Date(m.cuando).toDateString() === hoy && ESTADO[m.estado]);
   const oidos = delDia.filter((m) => m.estado !== 'pendiente').length;
+  const mio = delDia.some((m) => m.de === E.yo);
   const lista = [...E.mensajes].filter((m) => ESTADO[m.estado]).sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, 6);
-  return `<div class="fila entre"><h1>Hoy ${esc(E.persona.nombre)} escuchó ${oidos} de ${delDia.length}</h1><button class="enlace mini" data-a="salir">Salir</button></div>
-    <div class="fila"><button class="principal" data-a="escribir">Escribirle un mensaje</button><button data-a="cuidado">Preguntar al expediente</button></div>
-    <div class="caja">${lista.map((m) => { const f = fam(m.de); return `<div class="mensaje">
+  const r = recuerdoDeHoy();
+  return `<div class="fila entre"><h1>${delDia.length ? `Hoy ${esc(E.persona.nombre)} escuchó ${oidos} de ${delDia.length}` : `Hoy ${esc(E.persona.nombre)} no ha recibido mensajes`}</h1><button class="enlace mini" data-a="salir">Salir</button></div>
+    <p class="${mio ? 'tenue' : 'pendiente'}">${mio ? 'Ya le escribiste hoy.' : 'Hoy no le has escrito.'}</p>
+    ${r && !mio ? `<div class="caja hoy"><p class="mini tenue">Para hoy, del expediente</p><p><strong>Cuéntale de «${esc(r.titulo)}»</strong></p><button class="principal" data-a="escribir" data-tema="${esc(r.titulo)}">Escribirle sobre esto</button></div>` : ''}
+    <div class="fila"><button ${r && !mio ? '' : 'class="principal"'} data-a="escribir">Escribirle un mensaje</button><button data-a="cuidado">Preguntar al expediente</button></div>
+    ${semana()}
+    <details class="caja"><summary><strong>Últimos mensajes</strong></summary>${lista.map((m) => { const f = fam(m.de); return `<div class="mensaje">
         ${f.foto ? `<img src="${esc(f.foto)}" alt="">` : `<span class="inicial">${esc(f.nombre[0])}</span>`}
         <div><strong>${esc(f.nombre)}</strong><p class="mini tenue">${esc(m.texto)}</p>${m.respuesta ? `<p class="mini">↩ ${esc(m.respuesta.texto)}</p>` : ''}</div>
-        <span class="chip ${ESTADO[m.estado][0]}">${ESTADO[m.estado][1]}</span></div>`; }).join('') || '<p class="tenue">Aún no hay mensajes.</p>'}</div>
+        <span class="chip ${ESTADO[m.estado][0]}">${ESTADO[m.estado][1]}</span></div>`; }).join('') || '<p class="tenue">Aún no hay mensajes.</p>'}</details>
+    ${B ? `<p class="mini tenue">${esc(B.nota)}</p>` : ''}
     <button class="enlace mini" data-a="sitio">Abrir el sitio para grabar con voz</button>
     <p class="error" role="alert">${esc(error)}</p>`;
 }
@@ -72,6 +106,7 @@ function inicio() {
 function escribir() {
   const volver = '<button class="enlace mini" data-a="inicio">← Mensajes</button>';
   if (!borrador) return `${volver}<h1>Mensaje para ${esc(E.persona.nombre)}</h1>
+    ${tema ? `<p class="tenue">Sobre «${esc(tema)}». Con tus palabras.</p>` : ''}
     <form id="mensaje" class="caja"><textarea name="texto" rows="4" maxlength="2000" required placeholder="Escríbelo como se lo dirías."></textarea>
       <p class="mini tenue">Cuatro agentes lo preparan: le agregan quién le habla, revisan que no toque lo que la familia pidió no mencionar y lo dicen en voz.</p>
       <button class="principal">Preparar mensaje</button></form><p class="error" role="alert">${esc(error)}</p>`;
@@ -122,8 +157,9 @@ function avisar(nuevo) {
 async function cargar() {
   const nuevo = await pedir('GET', 'estado');
   avisar(nuevo); E = nuevo;
+  B = nuevo.rol === 'admin' ? await pedir('GET', 'bitacora').catch(() => null) : null;
 }
-async function salir() { llave = null; E = null; vistos = null; borrador = null; await deska.storage.set('llave', null).catch(() => {}); }
+async function salir() { llave = null; E = null; B = null; vistos = null; borrador = null; await deska.storage.set('llave', null).catch(() => {}); }
 async function entrar(nueva) { llave = nueva; await deska.storage.set('llave', nueva).catch(() => {}); await cargar(); vista = 'inicio'; }
 
 async function seguir(id) {
@@ -140,7 +176,7 @@ const acciones = {
   ejemplo: async () => entrar((await pedir('GET', 'demo')).llave),
   salir: async () => { await pedir('POST', 'salir').catch(() => {}); await salir(); },
   inicio: async () => { vista = 'inicio'; borrador = null; await cargar(); },
-  escribir: () => { vista = 'escribir'; borrador = null; },
+  escribir: (b) => { vista = 'escribir'; borrador = null; tema = b?.dataset.tema || ''; },
   otro: () => { borrador = null; },
   cuidado: () => { vista = 'cuidado'; },
   sitio: () => deska.openUrl('https://micontexto.frontera42.com/web/'),
@@ -169,7 +205,7 @@ document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-a]');
   if (!b) return;
   error = ''; b.disabled = true;
-  try { await acciones[b.dataset.a](); } catch (e) { error = e.message; }
+  try { await acciones[b.dataset.a](b); } catch (e) { error = e.message; }
   pintar();
 });
 document.addEventListener('submit', async (ev) => {

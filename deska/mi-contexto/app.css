@@ -34,3 +34,18 @@ input.codigo { text-transform: uppercase; letter-spacing: 0.3em; text-align: cen
 .contexto { font-weight: 700; }
 .aviso { padding: 10px 12px; border-radius: var(--deska-radius-small, 8px); border: 1px solid var(--veto); color: var(--veto); font-weight: 700; }
 .error { color: var(--coral); font-weight: 700; min-height: 1.3em; }
+
+/* Tablero de la semana */
+.pendiente { color: var(--coral); font-weight: 700; }
+.hoy { border-color: var(--coral); }
+.hoy button { align-self: flex-start; }
+.semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; }
+.dia { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dia__barra { width: 100%; height: 64px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--deska-border); }
+.dia__recibidos { width: 100%; min-height: 0; display: flex; align-items: flex-end; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--coral) 28%, transparent); }
+.dia__oidos { width: 100%; border-radius: 4px 4px 0 0; background: var(--ok); }
+.dia .hoy { font-weight: 800; border: 0; }
+.punto { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; background: color-mix(in srgb, var(--coral) 28%, transparent); }
+.punto.ok { background: var(--ok); }
+.lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+details.caja summary { cursor: pointer; }

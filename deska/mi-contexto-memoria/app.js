@@ -30,15 +30,33 @@ function buscar(consulta) {
     .filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 5).map((x) => ({ titulo: corta(x.h.titulo, 120), texto: corta(x.h.texto, 700) }));
 }
 
+// De la bitácora se guardan sólo números y nombres, recortados.
+const entero = (v) => Math.max(0, Math.min(100000, Math.round(Number(v) || 0)));
+function bitacoraLimpia(b) {
+  if (!b || !Array.isArray(b.dias)) return null;
+  return { desde: corta(b.desde, 10), hasta: corta(b.hasta, 10), recibidos: entero(b.recibidos), escuchados: entero(b.escuchados), respondidos: entero(b.respondidos),
+    oyo_otra_vez: entero(b.oyo_otra_vez), responde_mas: corta(b.responde_mas, 40),
+    sin_escribir: (b.sin_escribir || []).slice(0, 8).map((x) => ({ nombre: corta(x.nombre, 60), dias: x.dias === null ? -1 : entero(x.dias) })),
+    temas: ((b.preguntas || {}).temas || []).slice(0, 5).map((t) => ({ tema: corta(t.tema, 120), veces: entero(t.veces) })),
+    nota: corta(b.nota, 160) };
+}
+
 async function accion(nombre, input) {
   if (!M) return nombre === 'proponer_mensaje' ? { ok: false, error: 'not_found' }
     : nombre === 'buscar_hecho' ? { esta: false, vetado: false, hechos: [] }
+    : nombre === 'resumen_de_la_semana' ? { hay: false, nota: 'Aún no hay expediente en este panel.' }
     : { persona: '', instrucciones: 'Aún no hay expediente en este panel. La familia tiene que traerlo.', hechos: [], no_se_menciona: [] };
   if (nombre === 'leer_expediente') return {
     persona: corta(M.persona, 80), instrucciones: corta(M.instrucciones, 600),
     hechos: M.hechos.slice(0, 100).map((h) => ({ titulo: corta(h.titulo, 120), texto: corta(h.texto, 700) })),
     no_se_menciona: M.no_se_menciona.slice(0, 50).map((v) => corta(v.texto, 160)),
   };
+  if (nombre === 'resumen_de_la_semana') {
+    const b = M.bitacora;
+    if (!b) return { hay: false, nota: 'El archivo que trajo la familia no incluye la bitácora. Hay que descargarlo de nuevo.' };
+    return { hay: true, desde: b.desde, hasta: b.hasta, recibidos: b.recibidos, escuchados: b.escuchados, respondidos: b.respondidos,
+      oyo_otra_vez: b.oyo_otra_vez, responde_mas: b.responde_mas, sin_escribir: b.sin_escribir, temas_preguntados: b.temas, nota: b.nota };
+  }
   if (nombre === 'buscar_hecho') {
     if (vetoTocado(input.consulta)) return { esta: false, vetado: true, hechos: [] };
     const hechos = buscar(input.consulta);
@@ -62,6 +80,7 @@ function pintar() {
   $('#vista').innerHTML = `<h1>Memoria${M ? ` de ${esc(M.persona)}` : ''}</h1>
     ${mcpApagado ? '<p class="aviso">Tus agentes no pueden usar este panel: su MCP está apagado en Deska.</p>' : ''}
     ${M ? `<div class="caja"><p><strong>${M.hechos.length}</strong> hechos que escribió la familia · <strong>${M.no_se_menciona.length}</strong> temas que no se mencionan</p>
+        ${M.bitacora ? `<p>Su semana: <strong>${M.bitacora.recibidos}</strong> mensajes recibidos · <strong>${M.bitacora.escuchados}</strong> escuchó · <strong>${M.bitacora.respondidos}</strong> respondió</p>` : ''}
         <p class="mini tenue">Tus agentes pueden leerlos, buscar en ellos y proponer mensajes. No pueden cambiar el expediente.</p>
         <div class="fila"><button data-a="traer">Traer otro archivo</button><button class="enlace mini" data-a="quitar">Quitar el expediente</button></div></div>`
       : `<div class="caja"><p>Trae aquí el expediente para que tus agentes lo usen.</p>
@@ -73,7 +92,7 @@ function pintar() {
     <div class="caja">${borradores.length ? borradores.slice().reverse().map((b) => `<div class="mensaje" style="grid-template-columns:1fr auto">
         <div><strong>${esc(b.de)}</strong><p>${esc(b.texto)}</p></div>
         <div class="fila"><button data-a="copiar" data-id="${esc(b.id)}">Copiar</button><button class="enlace mini" data-a="borrar" data-id="${esc(b.id)}">Quitar</button></div></div>`).join('')
-      : '<p class="tenue mini">Pídele a un agente: «propón un mensaje de Rosa para Carmen sobre su gato». Aparecerá aquí para que lo revises; nada se envía solo.</p>'}</div>`;
+      : '<p class="tenue mini">Pídele a un agente: «¿cómo estuvo la semana de Carmen?» o «propón el mensaje de hoy de Rosa». Aparecerá aquí para que lo revises; nada se envía solo.</p>'}</div>`;
 }
 
 const acciones = {
@@ -97,7 +116,8 @@ document.addEventListener('change', async (ev) => {
     // Sólo se guarda lo que se usa, recortado: el archivo puede venir de cualquier lado.
     M = { persona: corta(d.persona, 80), instrucciones: corta(d.instrucciones, 600),
       hechos: d.hechos.slice(0, 200).map((h) => ({ titulo: corta(h.titulo, 120), texto: corta(h.texto, 700) })),
-      no_se_menciona: (d.no_se_menciona || []).slice(0, 50).map((v) => ({ texto: corta(v.texto, 160) })) };
+      no_se_menciona: (d.no_se_menciona || []).slice(0, 50).map((v) => ({ texto: corta(v.texto, 160) })),
+      bitacora: bitacoraLimpia(d.bitacora) };
     await deska.storage.set('memoria', M);
     aviso = '';
   } catch { aviso = 'Ese archivo no es un expediente de Mi Contexto.'; }

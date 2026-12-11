@@ -2,55 +2,237 @@
   "schema": 1,
   "id": "mi-contexto-memoria",
   "name": "Mi Contexto: Memoria",
-  "version": "0.1.0",
-  "description": "El expediente de tu familiar, para tus agentes: lo leen, buscan en él y proponen mensajes sin tocar lo vetado.",
+  "version": "0.2.0",
+  "description": "Datos de la familia para tus agentes, con permiso: el expediente y la semana en hechos. Proponen mensajes sin tocar lo vetado.",
   "author": "Frontera42",
   "icon": "icon.svg",
   "color": "#d6363b",
   "category": "productivity",
-  "permissions": ["agent", "clipboard-write"],
+  "permissions": [
+    "agent",
+    "clipboard-write"
+  ],
   "sdk": 8,
   "contributes": {
-    "panel": { "entry": "index.html", "scope": "workspace", "size": { "width": 380, "height": 560 } }
+    "panel": {
+      "entry": "index.html",
+      "scope": "workspace",
+      "size": {
+        "width": 380,
+        "height": 560
+      }
+    }
   },
   "agent": {
-    "summary": "Guarda el expediente que la familia escribió. Tus agentes lo leen, buscan en él y proponen mensajes.",
+    "summary": "Guarda el expediente y la bitácora de la semana que la familia trajo. Tus agentes los leen y proponen mensajes.",
     "actions": [
       {
         "name": "leer_expediente",
         "description": "Lee los hechos que la familia escribió sobre la persona y la lista de lo que no se le menciona.",
         "kind": "read",
-        "input": { "type": "object" },
+        "input": {
+          "type": "object"
+        },
         "output": {
           "type": "object",
           "properties": {
-            "persona": { "type": "string", "maxLength": 80 },
-            "instrucciones": { "type": "string", "maxLength": 600 },
-            "hechos": {
-              "type": "array", "maxItems": 100,
-              "items": { "type": "object", "properties": { "titulo": { "type": "string", "maxLength": 120 }, "texto": { "type": "string", "maxLength": 700 } }, "required": ["titulo", "texto"] }
+            "persona": {
+              "type": "string",
+              "maxLength": 80
             },
-            "no_se_menciona": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 160 } }
+            "instrucciones": {
+              "type": "string",
+              "maxLength": 600
+            },
+            "hechos": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "titulo": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "texto": {
+                    "type": "string",
+                    "maxLength": 700
+                  }
+                },
+                "required": [
+                  "titulo",
+                  "texto"
+                ]
+              }
+            },
+            "no_se_menciona": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "maxLength": 160
+              }
+            }
           },
-          "required": ["persona", "hechos", "no_se_menciona"]
+          "required": [
+            "persona",
+            "hechos",
+            "no_se_menciona"
+          ]
         }
       },
       {
         "name": "buscar_hecho",
         "description": "Busca en el expediente los hechos que hablan de algo. Si no hay ninguno, lo dice; nunca inventa.",
         "kind": "read",
-        "input": { "type": "object", "properties": { "consulta": { "type": "string", "maxLength": 200 } }, "required": ["consulta"] },
+        "input": {
+          "type": "object",
+          "properties": {
+            "consulta": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "consulta"
+          ]
+        },
         "output": {
           "type": "object",
           "properties": {
-            "esta": { "type": "boolean" },
-            "vetado": { "type": "boolean" },
+            "esta": {
+              "type": "boolean"
+            },
+            "vetado": {
+              "type": "boolean"
+            },
             "hechos": {
-              "type": "array", "maxItems": 5,
-              "items": { "type": "object", "properties": { "titulo": { "type": "string", "maxLength": 120 }, "texto": { "type": "string", "maxLength": 700 } }, "required": ["titulo", "texto"] }
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "titulo": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "texto": {
+                    "type": "string",
+                    "maxLength": 700
+                  }
+                },
+                "required": [
+                  "titulo",
+                  "texto"
+                ]
+              }
             }
           },
-          "required": ["esta", "vetado", "hechos"]
+          "required": [
+            "esta",
+            "vetado",
+            "hechos"
+          ]
+        }
+      },
+      {
+        "name": "resumen_de_la_semana",
+        "description": "Los últimos siete días en hechos contados: mensajes recibidos, escuchados y respondidos, quién no le ha escrito y de qué pregunta. No es una evaluación.",
+        "kind": "read",
+        "input": {
+          "type": "object"
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "hay": {
+              "type": "boolean"
+            },
+            "desde": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "hasta": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "recibidos": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "escuchados": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "respondidos": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "oyo_otra_vez": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "responde_mas": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "sin_escribir": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "dias": {
+                    "type": "integer",
+                    "minimum": -1,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "nombre",
+                  "dias"
+                ]
+              }
+            },
+            "temas_preguntados": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tema": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "veces": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "tema",
+                  "veces"
+                ]
+              }
+            },
+            "nota": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          "required": [
+            "hay",
+            "nota"
+          ]
         }
       },
       {
@@ -59,8 +241,20 @@
         "kind": "write",
         "input": {
           "type": "object",
-          "properties": { "de": { "type": "string", "maxLength": 60 }, "texto": { "type": "string", "maxLength": 600 } },
-          "required": ["de", "texto"]
+          "properties": {
+            "de": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "texto": {
+              "type": "string",
+              "maxLength": 600
+            }
+          },
+          "required": [
+            "de",
+            "texto"
+          ]
         }
       }
     ]
