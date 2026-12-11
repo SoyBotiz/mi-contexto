@@ -15,6 +15,7 @@ Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante
 | `servidor/` | Cuentas, familias y los agentes |
 | `kit/` | Lenguaje visual y de voz: `mc.css`, guía viva y reglas |
 | `comun/` | Conexión con el servidor que comparten `web/` y `app/` |
+| `deska/` | Dos paneles de comunidad para Deska; ver `deska/LEEME.md` |
 | `docs/` | Lo estudiado sobre diseño para memoria deteriorada y su cruce con nuestro diseño |
 
 ## Los agentes
@@ -81,10 +82,13 @@ El frente no tiene compilación ni dependencias.
 - Foto del recuerdo junto al mensaje; se sube desde el teléfono con un QR.
 - Cuidados: medicamentos y preguntas por voz que se contestan sólo con el expediente.
 - Expediente como memoria abierta para otras IA, con servidor MCP.
-- Base de datos cifrada y 60 pruebas automáticas.
+- Base de datos cifrada y 65 pruebas automáticas.
+- Dos paneles de Deska (`deska/`): mensajes con sus agentes, y el expediente como MCP para tus agentes.
+- Ajustes: instalar como aplicación, avisos en el aparato y acerca de.
 
 **Aún no**
-- Panel de Deska.
+- Probar los paneles dentro de la aplicación Deska.
+- Avisos con la aplicación cerrada.
 - Transcripción de la respuesta de la persona.
 - Distinguir voces por su sonido.
 

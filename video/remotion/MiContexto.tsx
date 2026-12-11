@@ -86,7 +86,7 @@ const Telefono: React.FC<{ e: Escena; f: number; dur: number }> = ({ e, f, dur }
             const ultimo = i === (e.tramos || []).length - 1;
             return (
               <Sequence key={i} from={desde} durationInFrames={ultimo ? dur : d} layout="none">
-                <OffthreadVideo src={staticFile(`mc/${e.clip}.mp4`)} startFrom={Math.round(a * FPS)} endAt={Math.round(b * FPS)} playbackRate={v} muted
+                <OffthreadVideo src={staticFile(`mc/${e.clip}.mp4`)} startFrom={Math.round(a * FPS)} playbackRate={v} muted
                   style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
               </Sequence>
             );
@@ -187,14 +187,17 @@ const Agentes: React.FC<{ e: Escena; f: number; dur: number }> = ({ e, f, dur })
   );
 };
 
-const Subtitulo: React.FC<{ subs: (number | string)[][]; seg: number }> = ({ subs, seg }) => {
+// El subtítulo va en la columna del texto, nunca sobre el teléfono.
+const Subtitulo: React.FC<{ subs: (number | string)[][]; seg: number; lado?: string }> = ({ subs, seg, lado }) => {
   const a = subs.find((x) => seg >= (x[0] as number) && seg < (x[1] as number));
   if (!a) return null;
   const o = Math.min(interpolate(seg, [a[0] as number, (a[0] as number) + 0.18], [0, 1], cl), interpolate(seg, [(a[1] as number) - 0.18, a[1] as number], [1, 0], cl));
+  const centro = lado === 'centro';
   return (
-    <AbsoluteFill style={{ justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 58 }}>
-      <div style={{ maxWidth: 1250, textAlign: 'center', fontFamily: F, fontWeight: a[3] ? 800 : 600, fontSize: 38, lineHeight: 1.3, color: a[3] ? '#ffd9d7' : PAPEL, opacity: o, textShadow: '0 2px 14px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.6)' }}>{a[2]}</div>
-    </AbsoluteFill>
+    <div style={{ position: 'absolute', left: centro ? 335 : lado === 'izq' ? 1020 : 140, width: centro ? 1250 : 780, bottom: 84, textAlign: centro ? 'center' : 'left',
+      fontFamily: F, fontWeight: a[3] ? 800 : 600, fontSize: 34, lineHeight: 1.32, color: a[3] ? '#ffd9d7' : 'rgba(255,255,255,.92)', opacity: o, textShadow: '0 2px 14px rgba(0,0,0,.8)' }}>
+      {a[3] ? <div style={{ fontSize: 20, letterSpacing: '0.14em', color: CORAL3, marginBottom: 6 }}>SE OYE EN LA APP</div> : null}{a[2]}
+    </div>
   );
 };
 
@@ -209,7 +212,7 @@ const Toma: React.FC<{ e: Escena }> = ({ e }) => {
       {e.clip && <Telefono e={e} f={f} dur={dur} />}
       {e.tipo === 'gancho' && <Gancho e={e} f={f} dur={dur} />}
       {e.cap && <Capitulo e={e} f={f} dur={dur} />}
-      {e.subs && <Subtitulo subs={e.subs} seg={f / FPS} />}
+      {e.subs && <Subtitulo subs={e.subs} seg={f / FPS} lado={e.clip ? e.lado || 'der' : 'centro'} />}
     </AbsoluteFill>
   );
 };

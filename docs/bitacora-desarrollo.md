@@ -48,6 +48,10 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 41 | Timbres de escucha | La entrevista y Cuidados suenan al empezar a escuchar y al terminar | — |
 | 42 | Entrevista a pantalla completa | Anillo de voz que ondula con lo que se oye, la pregunta al centro, corregir ahí mismo lo recién anotado y hoja de respuestas anteriores | — |
 | 32 | Guion del video | `docs/guion-video.md`, con el formato del video de referencia | — |
+| 43 | Video en Remotion | Rehecho en la fábrica de videos: teléfono en 3D con los clips reales, tiempos sacados de la narración, intro y outro de Frontera42; 1:36 | — |
+| 44 | Voz más viva y más limpia | Narración del video con entonación 1.05; la voz de la app usa otro extracto de la misma grabación y entonación 0.9 (`MC_VOZ_TEMPERATURA`) | — |
+| 45 | Paneles de Deska | `deska/mi-contexto` (mensajes, agentes, Cuidados) y `deska/mi-contexto-memoria` (MCP con tres acciones). El servidor acepta origen opaco y vincula el panel con un código de un solo uso | 64 pruebas |
+| 46 | Ajustes, logo e instalación | Pantalla de Ajustes (instalar, avisos en el aparato, pantalla de la persona, acerca de), logo propio, manifiesto para instalar; Cuidados y el inicio sin mensajes pulidos | 65 pruebas |
 
 ## Tropiezos y cómo se resolvieron
 

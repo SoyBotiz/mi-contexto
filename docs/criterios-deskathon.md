@@ -11,7 +11,7 @@ Estado al 10 de diciembre. Lo que aún no existe se dice tal cual.
 | Para el consumidor | 20 | Cumplido; falta prueba con una familia real |
 | Originalidad | 15 | Cumplido |
 | Video y descripción | 10 | Pendiente |
-| Extra: panel de comunidad en Deska | +7 | Pendiente |
+| Extra: panel de comunidad en Deska | +7 | Hecho; falta probarlo dentro de Deska |
 | Extra: acciones para otros agentes | +3 | Cumplido: servidor MCP |
 
 ## 1. Funciona de punta a punta (30)
@@ -102,7 +102,11 @@ Pendiente.
 
 ## Extra: panel de comunidad en Deska (+7)
 
-Pendiente. El portal ya se escribió para poder correr como panel: sin compilación, sin dependencias y sin cargar nada de internet.
+Hecho, sin probar aún dentro de la aplicación Deska. Ver `deska/LEEME.md`.
+
+- `deska/mi-contexto`: escribir un mensaje, ver a los cuatro agentes prepararlo, oír la voz, enviarlo; ver qué escuchó la persona; preguntar al expediente. Entra con la familia de ejemplo o con un código de un solo uso; nunca pide contraseña.
+- `deska/mi-contexto-memoria`: el expediente como MCP del panel (`leer_expediente`, `buscar_hecho`, `proponer_mensaje`), sin red.
+- Probado con las herramientas de `deska-panel-examples` y su vista previa contra el servidor en línea.
 
 ## Extra: acciones para otros agentes (+3)
 

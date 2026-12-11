@@ -148,3 +148,13 @@ Unas 5,500 líneas entre servidor, frente, estilos y pruebas. Sin frameworks de 
 ## Con qué se construyó
 
 El código se escribió con Claude Code como agente de programación, dirigido por una sola persona. Cada cambio visible se revisó en el navegador y el servidor tiene 60 pruebas automáticas.
+
+## Agregado el 10 de diciembre por la noche
+
+| Pieza | Qué se usa | Por qué |
+|---|---|---|
+| Video de entrega | Remotion 4 en la tarjeta gráfica, clips grabados de la app real con Playwright, mezcla con ffmpeg | Tiempos exactos sacados de la narración; `video/armar.py` falla si pasa de 2:00 |
+| Paneles de Deska | HTML, CSS y JS planos con el SDK de Deska; uno con red declarada, otro con MCP y sin red | Deska no permite MCP y red en el mismo panel |
+| Vínculo del panel | Código de seis letras, un solo uso, diez minutos (`/api/vinculo`) | En un panel no se escribe la contraseña |
+| Instalación | `web/manifest.json` e iconos en `kit/iconos/`, sin service worker | Basta para «Instalar»; los avisos con la app cerrada no están conectados y la pantalla lo dice |
+| Avisos | `Notification` del navegador mientras el portal está abierto; la preferencia va por cuenta en el servidor | Sin servicio de push de terceros |
