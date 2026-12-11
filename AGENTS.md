@@ -16,7 +16,7 @@ Mi Contexto: mensajes de la familia para una persona con memoria deteriorada (de
 | `servidor/` | API, llaves por persona y agentes | `app.py`, `agentes.py`, `contexto.py`, `entrevista.py` (alta por preguntas), `memoria.py` (expediente para otras IA y MCP), `semilla.py` (familia de ejemplo) |
 | `comun/` | Compartido por `web/` y `app/` | `api.js` (conexión con el servidor) |
 | `pruebas/` | Pruebas del servidor | `test_servidor.py` |
-| `docs/` | Investigación y decisiones | `memoria-deteriorada.md`, `cruce-ui-ux.md` |
+| `docs/` | Investigación, decisiones y entrega | `memoria-deteriorada.md`, `cruce-ui-ux.md`, `stack.md`, `criterios-deskathon.md`, `bitacora-desarrollo.md` |
 
 ## Cómo correrlo y revisarlo
 
@@ -59,7 +59,7 @@ Vienen de `docs/memoria-deteriorada.md`. Aplican a `app/` y a todo texto que la 
 9. Azul no se usa en controles importantes.
 10. No prometer tratamiento, diagnóstico ni mejoría. La bitácora sólo cuenta hechos.
 
-Si un cambio toca `app/`, actualizar `docs/cruce-ui-ux.md`.
+Si un cambio toca `app/`, actualizar `docs/cruce-ui-ux.md`. Todo paso terminado se anota en `docs/bitacora-desarrollo.md`; si cambia una pieza del stack, en `docs/stack.md`; si cambia cómo se cumple un criterio, en `docs/criterios-deskathon.md`.
 
 ## Voz y palabras
 

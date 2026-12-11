@@ -72,24 +72,35 @@ El frente no tiene compilación ni dependencias.
 
 ## Estado
 
-**Funciona hoy**
-- Mensajes entre aparatos: la familia manda desde su teléfono, la persona oye y responde en el suyo.
-- Cuentas: quien crea la familia ve todo y comparte un código; cada familiar se registra con él y sólo ve sus mensajes. La persona entra con un QR, sin contraseña.
-- Si en una nota de voz también habla otra persona del expediente, el contexto lo dice («También te habla Leo, tu nieto»). Se deduce de lo que se dice, no del sonido de las voces.
-- Agentes reales al mandar un mensaje (medido: una nota de voz de 6 s queda lista en unos 10 s).
-- Expediente editable: persona, familia, fotos, anécdotas y temas que no se mencionan.
-- Pantalla de la persona: oír, oír otra vez y responder con voz.
-- Bitácora de 7 días en hechos, con resumen para copiar.
+**Funciona hoy, en línea**
+- Alta por entrevista: la familia contesta por voz y los agentes arman el expediente.
+- Cuentas con código de familia, recuperación de contraseña y roles: quien crea la familia ve todo; cada familiar, lo suyo. La persona entra con un QR, sin contraseña.
+- Mensajes entre aparatos con siete agentes reales; un mensaje queda listo en unos 11 s.
+- Mensajes que tocan un tema sensible se detienen y dicen por qué.
+- Contexto dicho con una voz elegida, y se puede oír antes de enviar.
+- Foto del recuerdo junto al mensaje; se sube desde el teléfono con un QR.
+- Cuidados: medicamentos y preguntas por voz que se contestan sólo con el expediente.
+- Expediente como memoria abierta para otras IA, con servidor MCP.
+- Base de datos cifrada y 54 pruebas automáticas.
 
-**Aún no conectado**
-- Entrevista para crear el expediente de una familia nueva.
+**Aún no**
+- Panel de Deska.
 - Transcripción de la respuesta de la persona.
-- Recuperar una contraseña olvidada y distinguir voces por su sonido.
-- Panel de Deska y acciones para otros agentes.
+- Distinguir voces por su sonido.
 
 **Sin probar**
-- Micrófono en un teléfono real y tamaños en un aparato real.
+- Micrófono, cámara y tamaños en un teléfono y una tableta reales.
 - Con una persona con memoria deteriorada y su familia.
+
+## Más documentación
+
+| Documento | Qué explica |
+|---|---|
+| [docs/criterios-deskathon.md](docs/criterios-deskathon.md) | Cada criterio del Deskathon y cómo se cumple |
+| [docs/stack.md](docs/stack.md) | El stack completo: frente, servidor, base, agentes, máquinas y seguridad |
+| [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md) | Qué se hizo paso a paso y qué se midió |
+| [docs/memoria-deteriorada.md](docs/memoria-deteriorada.md) | La investigación de diseño |
+| [docs/cruce-ui-ux.md](docs/cruce-ui-ux.md) | Esa investigación cruzada con cada pantalla |
 
 ## Límites que nos pusimos
 
