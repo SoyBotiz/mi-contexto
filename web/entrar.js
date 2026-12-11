@@ -28,7 +28,9 @@
     entrar: () => `
       <form data-forma="entrar">
         <h1 class="mc-titulo">Hola</h1>
-        ${aviso()}${cuenta(false)}${boton('Entrar')}
+        ${aviso()}${cuenta(false)}
+        <button type="button" class="entrada__liga entrada__olvide" data-ir="olvide">Olvidé mi contraseña</button>
+        ${boton('Entrar')}
       </form>
       <div class="entrada__otros">
         <button class="entrada__liga" data-ir="codigo">Tengo un código de familia</button>
@@ -36,7 +38,6 @@
         <button class="entrada__liga" data-ir="ejemplo">Ver una familia de ejemplo</button>
       </div>
       <div class="entrada__pie">
-        <button class="entrada__liga" data-ir="olvide">Olvidé mi contraseña</button>
         <a class="entrada__liga" href="ayuda.html">¿Cómo funciona?</a>
       </div>`,
 
