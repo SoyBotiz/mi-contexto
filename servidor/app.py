@@ -1008,7 +1008,13 @@ def retomar_entrevista(s: dict = Depends(solo("admin"))):
     """Otra vuelta: los temas que ya descansaban se vuelven a preguntar,
     partiendo de lo que hoy hay en el expediente."""
     fid = s["familia"]
-    A.cambiar(fid, lambda d: d.setdefault("entrevista", {}).update(vuelta=int(d.get("entrevista", {}).get("vuelta", 0)) + 1))
+    def otra_vuelta(d):
+        e = d.setdefault("entrevista", {})
+        e["vuelta"] = int(e.get("vuelta", 0)) + 1
+        # Otras cinco del banco, contadas desde las que ya pasaron.
+        pasadas = sum(1 for h in e.get("historial", []) if h["pregunta"]["id"].startswith("banco."))
+        e["lote"] = pasadas + entrevista.LOTE
+    A.cambiar(fid, otra_vuelta)
     return estado_de_entrevista(fid)
 
 

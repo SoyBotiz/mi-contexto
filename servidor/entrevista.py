@@ -29,6 +29,37 @@ PREGUNTAS = [
     ("evitar", "tema", "¿Hay alguna persona o tema que sea mejor no mencionarle a {p}?"),
 ]
 TITULOS = {"recuerdo": "Un recuerdo que disfruta", "gusto": "Lo que le gusta hacer"}
+
+# Banco de preguntas: sirven para casi cualquier persona y cada una deja un
+# recuerdo. Se ofrecen de cinco en cinco; al retomar la entrevista salen las
+# siguientes. Ninguna examina a la persona: se le preguntan a su familia.
+BANCO = [
+    ("musica", "La música que le gusta", "¿Qué música o qué canción le gusta oír a {p}?"),
+    ("comida", "Su comida favorita", "¿Cuál es la comida favorita de {p}? ¿Quién se la preparaba o a quién se la preparaba?"),
+    ("trabajo", "A qué se dedicó", "¿A qué se dedicó {p}? Cuéntame de su trabajo u oficio."),
+    ("infancia", "Donde creció", "¿Cómo era el lugar donde creció {p}?"),
+    ("mascota", "Sus mascotas", "¿{p} tuvo alguna mascota que quisiera mucho? ¿Cómo se llamaba?"),
+    ("lugar", "Un lugar que le gusta", "¿A qué lugar le gustaba ir a {p}: un parque, una playa, un pueblo?"),
+    ("fiesta", "Las fiestas de la familia", "¿Qué fiesta o reunión de la familia disfruta más {p}?"),
+    ("orgullo", "De lo que está orgullosa su familia", "¿Qué logró {p} que a la familia le da orgullo?"),
+    ("pareja", "Cómo conoció a su pareja", "¿Cómo conoció {p} a su pareja?"),
+    ("amistades", "Sus amistades", "¿Quiénes han sido las amistades más cercanas de {p}?"),
+    ("manos", "Lo que hace con las manos", "¿Qué le gusta hacer con las manos a {p}: cocinar, coser, arreglar cosas, sembrar?"),
+    ("frase", "Lo que siempre dice", "¿Hay alguna frase o dicho que {p} repita mucho?"),
+    ("calma", "Lo que le da calma", "Cuando {p} se inquieta, ¿qué le ayuda a estar en calma?"),
+    ("risa", "Lo que le hace reír", "¿Qué hace reír a {p}?"),
+    ("casa", "Una casa que recuerda", "¿Hay alguna casa donde {p} vivió y que recuerde con cariño?"),
+    ("viaje", "Un viaje", "¿Qué viaje o paseo le gusta recordar a {p}?"),
+    ("tele", "Lo que le gusta ver", "¿Qué programa, película o deporte le gusta ver a {p}?"),
+    ("escuela", "Su escuela", "¿Qué cuenta {p} de su escuela o de sus maestros?"),
+    ("hermanos", "Sus hermanos", "¿{p} tuvo hermanos? ¿Cómo se llevaba con ellos?"),
+    ("papas", "Sus papás", "¿Qué cuenta {p} de su mamá y de su papá?"),
+    ("fe", "Sus costumbres", "¿{p} tiene alguna costumbre o devoción que le importe?"),
+    ("objeto", "Algo que guarda con cariño", "¿Hay algún objeto que {p} guarde con cariño: una foto, una joya, una herramienta?"),
+    ("manana", "Cómo le gustan las mañanas", "¿Cómo le gusta empezar el día a {p}?"),
+    ("regalo", "Un regalo que le gustó", "¿Qué regalo le ha gustado mucho a {p}?"),
+]
+LOTE = 5
 MENUDAS = {"de", "la", "el", "en", "un", "una", "su", "mi", "es", "y", "a", "los", "las", "del", "que", "al", "con", "se", "le", "lo", "tu", "o", "por", "para"}
 
 SIS_ARCHIVISTA = """Eres el agente Archivista de Mi Contexto. Una familia arma el expediente de una persona con memoria deteriorada contestando preguntas. Te dan la pregunta, la respuesta y lo que ya hay. Separa de la respuesta sólo lo que la familia DIJO.
@@ -107,6 +138,18 @@ def pendientes(doc: dict) -> list[dict]:
              "cuida": any(f.get("cuida") for f in doc["familia"])}
     lista = [{"id": qid, "texto": plantilla.format(p=p["nombre"])}
              for qid, _, plantilla in PREGUNTAS if qid not in hechas and not sobra.get(qid)]
+    # Del banco, las que tocan en esta vuelta.
+    tocadas = sum(1 for h in hechas if h.startswith("banco."))
+    cupo = max(0, int(e.get("lote", LOTE)) - tocadas)
+    banco = [{"id": f"banco.{b}", "texto": texto.format(p=p["nombre"])}
+             for b, _, texto in BANCO if f"banco.{b}" not in hechas][:cupo]
+    if doc.get("anecdotas") or len(doc["familia"]) < 2:
+        lista += banco
+    else:
+        # Ya hay familia pero ningún recuerdo: se empieza por ahí, que es lo
+        # que da contexto. (Una familia recién creada empieza por lo básico.)
+        de_recuerdo = [q for q in lista if q["id"] in ("recuerdo", "gusto")]
+        lista = de_recuerdo + banco + [q for q in lista if q not in de_recuerdo]
     # Una pregunta por cada familiar del que todavía no se sabe nada.
     for f in doc["familia"]:
         qid = f"dato.{f['id']}"
@@ -228,13 +271,15 @@ def sin_modelo(doc: dict, qid: str, respuesta: str) -> list[dict]:
     que = next((anota for q, anota, _ in PREGUNTAS if q == qid), "")
     if qid.startswith("mas."):
         que = {"recuerdo": "recuerdo", "evitar": "tema"}.get(qid.split(".")[1], "")
+    if qid.startswith("banco."):
+        que = "recuerdo"
     corta = " ".join(respuesta.split())[:60].strip(" .")
     p = "p" + secrets.token_hex(3)
     if que in ("apodo", "vive", "nacio") and corta:
         rotulo = {"apodo": "Le dicen", "vive": "Vive en", "nacio": "Nació en"}[que]
         return [{"id": p, "tipo": "persona", "texto": f"{rotulo} {corta}", "campo": que, "valor": corta}]
     if que == "recuerdo":
-        titulo = TITULOS.get(qid, "Otro recuerdo")
+        titulo = TITULOS.get(qid) or next((t for b, t, _ in BANCO if qid == f"banco.{b}"), "Otro recuerdo")
         return [{"id": p, "tipo": "recuerdo", "texto": f"Recuerdo: {titulo}", "titulo": titulo, "cuerpo": respuesta[:600]}]
     if que == "tema" and corta and contexto.llano(corta) not in ("no", "nada", "ninguno", "ninguna"):
         return [{"id": p, "tipo": "veto_tema", "texto": f"No mencionar: {corta}", "tema": corta[:1].upper() + corta[1:]}]
