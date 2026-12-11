@@ -550,6 +550,24 @@ class Entrevista(unittest.TestCase):
         self.assertEqual((h["pregunta"]["id"], h["respuesta"], h["anotado"]), ("apodo", "Carmelita", ["Le dicen Carmelita"]))
         self.assertIn("sin modelo", h["pasos"][-1])
 
+    def test_la_entrevista_pide_la_foto_de_lo_que_acaba_de_anotar(self):
+        _, r = self.contesta("Le encantaba ir a Chapala en su Datsun rojo.", "recuerdo")
+        pedida = r["foto"]
+        self.assertEqual(pedida["tipo"], "recuerdo")
+        foto = "data:image/jpeg;base64," + "A" * 40
+        r = c.post("/api/entrevista/foto", headers=H(self.admin), json={"id": pedida["id"], "foto": foto}).json()
+        self.assertIsNone(r["foto"])
+        self.assertEqual(r["estado"]["anecdotas"][0]["foto"], foto)
+        # Una foto para algo que la entrevista no pidió no entra.
+        r = c.post("/api/entrevista/foto", headers=H(self.admin), json={"id": "otro", "foto": foto})
+        self.assertEqual(r.status_code, 200)
+
+    def test_dejar_la_foto_para_despues_no_la_vuelve_a_pedir(self):
+        _, r = self.contesta("Le encantaba ir a Chapala en su Datsun rojo.", "recuerdo")
+        r = c.post("/api/entrevista/foto", headers=H(self.admin), json={"ids": r["fotos_de_la_respuesta"]}).json()
+        self.assertIsNone(r["foto"])
+        self.assertFalse(r["estado"]["anecdotas"][0].get("foto"))
+
     def test_corregir_deshace_lo_que_esa_respuesta_puso(self):
         self.contesta("Carmelita")
         self.contesta("Le encantaba ir a Chapala en su Datsun rojo.", "recuerdo")
