@@ -1,4 +1,7 @@
 .claude/
 demos-voz/
+datos/
+.venv/
+__pycache__/
 *.log
 .DS_Store
