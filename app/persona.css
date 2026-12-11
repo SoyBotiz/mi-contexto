@@ -15,7 +15,12 @@ body.mc { background: var(--mc-coral-50); overflow-x: hidden; }
   gap: var(--mc-4);
 }
 
-.p__arriba { min-height: 60px; display: flex; align-items: center; }
+.p__arriba { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: var(--mc-3); }
+/* Qué día es: quieto, sin reloj que corra. */
+.p__hoy { margin: 0 0 0 auto; font-size: 1.125rem; font-weight: 800; line-height: 1.25; color: var(--mc-tinta-2); text-align: right; }
+.p__hoy span { display: block; white-space: nowrap; }
+.p__hoy span + span { font-weight: 700; }
+.p--grande .p__hoy { font-size: 1.3rem; }
 .p__inicio {
   display: inline-flex;
   align-items: center;
@@ -76,3 +81,4 @@ body.mc { background: var(--mc-coral-50); overflow-x: hidden; }
   .p--grande .p__frase { font-size: 1.75rem; }
   .p--grande .p__boton { font-size: 1.7rem; }
 }
+@media (max-width: 360px) { .p__hoy { font-size: 1rem; } .p__hoy span { white-space: normal; } }

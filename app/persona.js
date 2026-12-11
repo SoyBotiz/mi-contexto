@@ -14,7 +14,8 @@
   const ico = (n) => `<svg class="mc-icono" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
   let E = null;        // lo que el servidor le muestra a la persona
-  let fase = 'inicio'; // inicio · oyendo · listo · grabando · enviada · fallo
+  let fase = 'inicio'; // inicio · oyendo · listo · grabando · enviando · enviada · fallo
+  let porque = '';     // por qué falló: 'oir' (micrófono) o 'mandar' (conexión)
   let actual = null;   // id del mensaje en curso
   let dicho = false;   // ya terminó el contexto y suena el mensaje
   let turno = 0;       // invalida audio pendiente al cambiar de pantalla
@@ -32,6 +33,24 @@
     const resto = m.contexto.replace(/^Este mensaje te lo manda [^.]*\.\s*/, '');
     return resto === m.contexto ? m.contexto : resto;
   };
+
+  // Orientación sin preguntar: qué día es y qué parte del día, siempre a la vista.
+  // Sirve igual a quien perdió la cuenta de los días por una enfermedad, un golpe o una temporada difícil.
+  const parte = (h) => (h < 12 ? 'la mañana' : h < 19 ? 'la tarde' : 'la noche');
+  function hoyEs() {
+    const d = new Date();
+    const dia = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+    return [`${dia.charAt(0).toUpperCase()}${dia.slice(1)}`, `Es de ${parte(d.getHours()).replace('la ', '')}`];
+  }
+  // Cuándo llegó el mensaje, dicho como se dice en casa.
+  function llego(iso) {
+    const t = new Date(iso), hoy = new Date();
+    const dias = Math.round((new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
+    if (dias === 0) return `hoy en ${parte(t.getHours())}`;
+    if (dias === 1) return 'ayer';
+    if (dias < 7) return `el ${t.toLocaleDateString('es-MX', { weekday: 'long' })}`;
+    return 'hace unos días';
+  }
 
   /* ——— Sonido ——— */
   let ctxAudio;
@@ -133,18 +152,21 @@
         const datos = new FormData();
         datos.append('seg', String(seg));
         datos.append('audio', new Blob(trozos, { type: tipo }), 'respuesta');
+        // Mientras sube, la pantalla lo dice: sin esto parece que el botón no hizo nada.
+        fase = 'enviando';
+        pintar();
         try {
           recibir(await api.json('POST', `mensajes/${id}/respuesta`, datos));
           fase = 'enviada';
         } catch {
-          fase = 'fallo';
+          fase = 'fallo'; porque = 'mandar';
         }
         pintar();
       };
       grabadora.start();
       fase = 'grabando';
     } catch {
-      fase = 'fallo';
+      fase = 'fallo'; porque = 'oir';
     }
     pintar();
   }
@@ -178,7 +200,7 @@
       const sig = pendientes()[0];
       if (sig) {
         const f = fam(sig.de);
-        return { centro: `${retrato(f)}<h1 class="p__quien">${esc(quien(f))}</h1>${frase('Te mandó un mensaje.')}`, botones: boton('oir', 'oir', 'Oír mensaje', false, sig.id) };
+        return { centro: `${retrato(f)}<h1 class="p__quien">${esc(quien(f))}</h1>${frase(`Te mandó un mensaje ${llego(sig.cuando)}.`)}`, botones: boton('oir', 'oir', 'Oír mensaje', false, sig.id) };
       }
       const ult = ultimoOido();
       return {
@@ -198,11 +220,15 @@
     if (fase === 'oyendo') {
       return { centro: `${cabeza}${dato(m)}${recuerdo}${dicho && m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${onda(true)}`, botones: '' };
     }
+    // Lo que dijo se queda escrito: para responder no hace falta acordarse.
     if (fase === 'listo') {
-      return { centro: `${cabeza}${dato(m)}${recuerdo}`, botones: boton('grabar', 'mic', 'Responderle') + boton('oir', 'otra', 'Oír otra vez', true) };
+      return { centro: `${cabeza}${dato(m)}${recuerdo}${m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}`, botones: boton('grabar', 'mic', 'Responderle') + boton('oir', 'otra', 'Oír otra vez', true) };
     }
     if (fase === 'grabando') {
       return { centro: `${cabeza}${frase(`Te escucho. Dile algo a ${f.nombre}.`)}${onda(true)}`, botones: boton('terminar', 'listo', 'Ya terminé') };
+    }
+    if (fase === 'enviando') {
+      return { centro: `${cabeza}${frase(`Estoy mandando tu respuesta a ${f.nombre}.`)}`, botones: '' };
     }
     if (fase === 'enviada') {
       const sig = pendientes()[0];
@@ -212,14 +238,14 @@
       };
     }
     // fallo: sin culpa y con salida
-    return { centro: `${cabeza}${frase('No pude escucharte. Vamos a intentarlo otra vez.')}`, botones: boton('grabar', 'mic', 'Intentar otra vez') + boton('oir', 'otra', 'Oír el mensaje', true) };
+    return { centro: `${cabeza}${frase(porque === 'mandar' ? 'Tu respuesta no salió. Vamos a intentarlo otra vez.' : 'No pude escucharte. Vamos a intentarlo otra vez.')}`, botones: boton('grabar', 'mic', 'Intentar otra vez') + boton('oir', 'otra', 'Oír el mensaje', true) };
   }
 
   function pintar() {
     const v = pantalla();
     $('#p').classList.toggle('p--grande', !!E?.ajustes?.letraGrande);
     $('#p').innerHTML = `
-      <div class="p__arriba">${v.sinInicio ? '' : `<button class="p__inicio" data-accion="inicio">${ico('casa')}Inicio</button>`}</div>
+      <div class="p__arriba">${v.sinInicio ? '' : `<button class="p__inicio" data-accion="inicio">${ico('casa')}Inicio</button>`}${E ? `<p class="p__hoy">${hoyEs().map((t) => `<span>${esc(t)}</span>`).join('')}</p>` : ''}</div>
       <main class="p__centro" aria-live="polite">${v.centro}</main>
       <div class="p__botones">${v.botones}</div>`;
   }
