@@ -10,9 +10,9 @@ Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante
 
 | Carpeta | Qué es |
 |---|---|
-| `web/` | Portal de la familia: mensajes, expediente, enlaces con QR, bitácora |
+| `web/` | Portal de la familia: entrada, mensajes, expediente, bitácora |
 | `app/` | Webapp de la persona: una pantalla, a lo mucho dos botones |
-| `servidor/` | Guarda cada familia, reparte los enlaces y corre a los agentes |
+| `servidor/` | Cuentas, familias y los agentes |
 | `kit/` | Lenguaje visual y de voz: `mc.css`, guía viva y reglas |
 | `comun/` | Conexión con el servidor que comparten `web/` y `app/` |
 | `docs/` | Lo estudiado sobre diseño para memoria deteriorada y su cruce con nuestro diseño |
@@ -36,7 +36,15 @@ Tres decisiones de diseño:
 
 ## Probarlo
 
-En línea: <https://micontexto.frontera42.com> abre una familia de ejemplo, ficticia. En **Expediente → Enlaces de la familia** está el QR de cada quien; el de Carmen abre su pantalla.
+En línea: <https://micontexto.frontera42.com>. En la entrada, **Ver una familia de ejemplo** abre una familia ficticia sin registrarte. En **Expediente → Su pantalla** está el QR que abre la pantalla de Carmen en otro aparato.
+
+Quién ve qué:
+
+| Quién | Cómo entra | Qué ve |
+|---|---|---|
+| Quien crea la familia | Correo y contraseña | Todo: mensajes de todos, expediente, bitácora |
+| Los demás familiares | Se registran con el código de la familia | Sólo sus mensajes y las respuestas a ellos |
+| La persona | Un enlace o QR, sin cuenta | Su pantalla de una cosa a la vez |
 
 En tu máquina (Python 3.12 o más nuevo):
 
@@ -66,7 +74,8 @@ El frente no tiene compilación ni dependencias.
 
 **Funciona hoy**
 - Mensajes entre aparatos: la familia manda desde su teléfono, la persona oye y responde en el suyo.
-- Un enlace con QR por persona, sin cuentas ni contraseñas. Un familiar sólo ve sus mensajes.
+- Cuentas: quien crea la familia ve todo y comparte un código; cada familiar se registra con él y sólo ve sus mensajes. La persona entra con un QR, sin contraseña.
+- Si en una nota de voz también habla otra persona del expediente, el contexto lo dice («También te habla Leo, tu nieto»). Se deduce de lo que se dice, no del sonido de las voces.
 - Agentes reales al mandar un mensaje (medido: una nota de voz de 6 s queda lista en unos 10 s).
 - Expediente editable: persona, familia, fotos, anécdotas y temas que no se mencionan.
 - Pantalla de la persona: oír, oír otra vez y responder con voz.
@@ -75,6 +84,7 @@ El frente no tiene compilación ni dependencias.
 **Aún no conectado**
 - Entrevista para crear el expediente de una familia nueva.
 - Transcripción de la respuesta de la persona.
+- Recuperar una contraseña olvidada y distinguir voces por su sonido.
 - Panel de Deska y acciones para otros agentes.
 
 **Sin probar**
