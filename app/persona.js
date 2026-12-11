@@ -2,36 +2,18 @@
    Una cosa a la vez: llega un mensaje, se dice quién lo manda, se oye,
    y se ofrecen dos acciones. Reglas en docs/memoria-deteriorada.md.
 
-   Lo que aún no está conectado: la voz del contexto usa por ahora la voz
-   del navegador, y los mensajes viajan sólo dentro de este navegador
-   (mismo almacén que el portal). */
+   Se abre con el enlace o QR que la familia genera en el portal. Los
+   mensajes llegan del servidor. El contexto suena con la voz que grabó el
+   agente Voz; si no la hay, con la voz del aparato. */
 (() => {
   'use strict';
 
-  const CLAVE = 'mi-contexto-v1';
+  const api = window.MC_API('app');
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ico = (n) => `<svg class="mc-icono" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
-  /* ——— Estado compartido con el portal ——— */
-  const leer = () => {
-    try {
-      const t = localStorage.getItem(CLAVE);
-      if (t) return JSON.parse(t);
-    } catch { /* sigue */ }
-    const semilla = window.MC_SEMILLA();
-    try { localStorage.setItem(CLAVE, JSON.stringify(semilla)); } catch { /* sólo memoria */ }
-    return semilla;
-  };
-  // Siempre se relee antes de escribir, para no pisar cambios del portal.
-  const cambiar = (hacer) => {
-    const e = leer();
-    hacer(e);
-    try { localStorage.setItem(CLAVE, JSON.stringify(e)); } catch { /* sólo memoria */ }
-    E = e;
-  };
-
-  let E = leer();
+  let E = null;        // lo que el servidor le muestra a la persona
   let fase = 'inicio'; // inicio · oyendo · listo · grabando · enviada · fallo
   let actual = null;   // id del mensaje en curso
   let dicho = false;   // ya terminó el contexto y suena el mensaje
@@ -110,19 +92,18 @@
     actual = id;
     fase = 'oyendo';
     dicho = false;
-    cambiar((e) => {
-      const m = e.mensajes.find((x) => x.id === id);
-      if (!m) return;
-      m.veces = (m.veces || 0) + 1;
-      if (m.estado === 'pendiente') m.estado = 'escuchado';
-    });
-    pintar();
     const m = mensaje();
-    await decir(m.contexto);
+    if (m.estado === 'pendiente') m.estado = 'escuchado';
+    pintar();
+    // Se avisa al servidor sin detener nada: oír no depende de la conexión.
+    api.json('POST', `mensajes/${id}/oido`).then(recibir).catch(() => {});
+    const voz = m.voz ? await api.audio(`c-${id}`, m.contexto) : null;
+    if (mio !== turno) return;
+    if (voz) await tocar(voz); else await decir(m.contexto);
     if (mio !== turno) return;
     dicho = true;
     pintar();
-    const audio = await window.MC_AUDIOS.leer(id);
+    const audio = m.audio ? await api.audio(id) : null;
     if (mio !== turno) return;
     if (audio) await tocar(audio); else if (m.texto) await decir(m.texto);
     if (mio !== turno) return;
@@ -142,15 +123,17 @@
         flujo.getTracks().forEach((t) => t.stop());
         const id = actual;
         const seg = Math.max(1, Math.round((Date.now() - inicio) / 1000));
-        await window.MC_AUDIOS.guardar(`r-${id}`, new Blob(trozos, { type: grabadora.mimeType || 'audio/webm' }));
-        cambiar((e) => {
-          const m = e.mensajes.find((x) => x.id === id);
-          if (!m) return;
-          m.estado = 'respondio';
-          m.respuesta = { seg, cuando: new Date().toISOString(), texto: '' };
-        });
+        const tipo = grabadora.mimeType || 'audio/webm';
         grabadora = null;
-        fase = 'enviada';
+        const datos = new FormData();
+        datos.append('seg', String(seg));
+        datos.append('audio', new Blob(trozos, { type: tipo }), 'respuesta');
+        try {
+          recibir(await api.json('POST', `mensajes/${id}/respuesta`, datos));
+          fase = 'enviada';
+        } catch {
+          fase = 'fallo';
+        }
         pintar();
       };
       grabadora.start();
@@ -180,6 +163,9 @@
   const frase = (t) => `<p class="p__frase ${t.length > 80 ? 'p__frase--larga' : ''}">${esc(t)}</p>`;
 
   function pantalla() {
+    if (!E) {
+      return { sinInicio: true, centro: `<h1 class="p__quien">Mi Contexto</h1>${frase('Esta pantalla se abre con el enlace que te dio tu familia.')}`, botones: '' };
+    }
     const p = E.persona;
     const nombre = p.apodo || p.nombre;
 
@@ -236,16 +222,36 @@
     acciones[b.dataset.accion]?.(b);
   });
 
-  // Cuando el portal manda un mensaje desde otra pestaña, aparece aquí
-  // sin interrumpir lo que la persona esté oyendo o diciendo.
-  window.addEventListener('storage', (ev) => {
-    if (ev.key !== CLAVE) return;
-    E = leer();
-    if (fase !== 'inicio') return;
-    pintar();
-    const sig = pendientes()[0];
-    if (sig && E.ajustes?.autoOir) oir(sig.id);
-  });
+  // Lo que llega del servidor nunca interrumpe: si la persona está oyendo o
+  // diciendo algo, la pantalla se queda como está.
+  function recibir(nuevo) {
+    if (!nuevo) return;
+    E = nuevo;
+    if (actual && !mensaje()) { callar(); fase = 'inicio'; actual = null; pintar(); }
+  }
 
-  pintar();
+  async function refrescar() {
+    if (!E) return;
+    try {
+      const nuevo = await api.json('GET', `estado?v=${E.version}`);
+      if (!nuevo) return;
+      const antes = pendientes()[0]?.id;
+      recibir(nuevo);
+      if (fase !== 'inicio') return;
+      pintar();
+      const sig = pendientes()[0];
+      // Para que el contexto suene en cuanto toque «Oír mensaje».
+      if (sig?.voz) api.audio(`c-${sig.id}`, sig.contexto);
+      if (sig && sig.id !== antes && E.ajustes?.autoOir) oir(sig.id);
+    } catch { /* sin conexión: se intenta en la siguiente vuelta */ }
+  }
+
+  (async () => {
+    try { E = await api.entrar(false); } catch { E = null; }
+    if (E && E.rol !== 'persona') E = null; // un enlace de familiar no abre esta pantalla
+    pintar();
+    const sig = E && pendientes()[0];
+    if (sig?.voz) api.audio(`c-${sig.id}`, sig.contexto);
+    setInterval(refrescar, 3000);
+  })();
 })();
