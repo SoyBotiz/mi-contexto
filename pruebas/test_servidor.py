@@ -771,3 +771,36 @@ class Ejemplo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PanelVinculado(unittest.TestCase):
+    """Un panel (Deska) entra con un código de un solo uso, sin contraseña."""
+
+    def test_el_codigo_da_una_llave_propia_y_sirve_una_vez(self):
+        llave, _ = familia_nueva()
+        codigo = c.post("/api/vinculo", headers=H(llave)).json()["codigo"]
+        self.assertRegex(codigo, r"^[A-Z0-9]{6}$")
+        r = c.post("/api/vinculo/entrar", json={"codigo": codigo.lower()})
+        self.assertEqual(r.status_code, 200, r.text)
+        del_panel = r.json()["llave"]
+        self.assertNotEqual(del_panel, llave)
+        self.assertEqual(c.get("/api/estado", headers=H(del_panel)).status_code, 200)
+        self.assertEqual(c.post("/api/vinculo/entrar", json={"codigo": codigo}).status_code, 404)
+
+    def test_codigo_vencido_o_inventado_no_entra(self):
+        llave, _ = familia_nueva()
+        codigo = c.post("/api/vinculo", headers=H(llave)).json()["codigo"]
+        f, rol, quien, _ = servidor._vinculos[codigo]
+        servidor._vinculos[codigo] = (f, rol, quien, time.time() - 1)
+        self.assertEqual(c.post("/api/vinculo/entrar", json={"codigo": codigo}).status_code, 404)
+        self.assertEqual(c.post("/api/vinculo/entrar", json={"codigo": "ZZZZZZ"}).status_code, 404)
+
+    def test_sin_sesion_no_se_pide_codigo(self):
+        self.assertEqual(c.post("/api/vinculo").status_code, 401)
+
+    def test_la_api_acepta_origen_opaco_y_sigue_pidiendo_llave(self):
+        r = c.options("/api/estado", headers={"Origin": "null", "Access-Control-Request-Headers": "x-llave"})
+        self.assertEqual(r.status_code, 204)
+        self.assertEqual(r.headers["access-control-allow-origin"], "*")
+        self.assertIn("X-Llave", r.headers["access-control-allow-headers"])
+        self.assertEqual(c.get("/api/estado", headers={"Origin": "null"}).status_code, 401)
