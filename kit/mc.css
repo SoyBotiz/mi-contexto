@@ -38,7 +38,7 @@
 
   /* Tipografía */
   --mc-fuente: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mc-t-mini: 0.8125rem;
+  --mc-t-mini: 0.875rem;
   --mc-t-chico: 0.9375rem;
   --mc-t-base: 1.0625rem;
   --mc-t-medio: 1.25rem;
@@ -154,7 +154,7 @@ body.mc {
 .mc-boton--claro:hover { background: var(--mc-coral-50); }
 .mc-boton--linea { color: var(--mc-tinta); background: transparent; box-shadow: inset 0 0 0 2px var(--mc-linea); }
 .mc-boton--linea:hover { background: var(--mc-papel); box-shadow: inset 0 0 0 2px var(--mc-tinta-3); }
-.mc-boton--chico { min-height: 36px; padding: 0 var(--mc-4); font-size: var(--mc-t-chico); }
+.mc-boton--chico { min-height: 44px; padding: 0 var(--mc-4); font-size: var(--mc-t-chico); }
 .mc-boton--grande { min-height: 60px; padding: 0 var(--mc-6); font-size: var(--mc-t-medio); }
 .mc-boton--ancho { width: 100%; }
 .mc-boton[disabled] { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -403,15 +403,22 @@ body.mc {
   border-radius: var(--mc-r-grande) var(--mc-r-grande) 0 0;
   box-shadow: 0 -6px 24px rgba(23, 28, 43, 0.07);
 }
+/* Icono con su palabra: nadie tiene que adivinar ni acordarse de qué es cada uno. */
 .mc-nav a {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  color: var(--mc-tinta-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  min-height: 52px;
+  padding: 0 var(--mc-1);
+  border-radius: var(--mc-r-medio);
+  color: var(--mc-tinta-2);
   font-size: 1.15rem;
+  text-decoration: none;
 }
+.mc-nav a span { font-size: 0.75rem; font-weight: 800; line-height: 1; }
 .mc-nav a[aria-current="page"] { color: var(--mc-coral-600); background: var(--mc-coral-50); }
 .mc-nav .mc-redondo { margin-top: -28px; }
 
