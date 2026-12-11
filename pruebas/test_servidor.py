@@ -804,3 +804,12 @@ class PanelVinculado(unittest.TestCase):
         self.assertEqual(r.headers["access-control-allow-origin"], "*")
         self.assertIn("X-Llave", r.headers["access-control-allow-headers"])
         self.assertEqual(c.get("/api/estado", headers={"Origin": "null"}).status_code, 401)
+
+
+class Avisos(unittest.TestCase):
+    def test_cada_quien_enciende_los_suyos_y_nacen_apagados(self):
+        llave, _ = familia_nueva()
+        self.assertFalse(c.get("/api/estado", headers=H(llave)).json()["avisos"])
+        self.assertTrue(c.put("/api/avisos", json={"activos": True}, headers=H(llave)).json()["avisos"])
+        self.assertFalse(c.put("/api/avisos", json={"activos": "si"}, headers=H(llave)).json()["avisos"])
+        self.assertEqual(c.put("/api/avisos", json={"activos": True}).status_code, 401)
