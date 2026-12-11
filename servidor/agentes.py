@@ -44,6 +44,8 @@ Reglas:
 - Si en el audio también habla o saluda otra persona del expediente (se nota porque se presenta, la presentan o cambia quién habla: «aquí está Leo, salúdala», «hola abue, soy Leo»), elígela como mencion_id y marca tambien_habla. Sólo si el texto lo deja claro: las voces no se distinguen por su sonido.
 - Si eliges un dato de quien manda el mensaje, que sea el que más tenga que ver con lo que dice.
 - Si nada ayuda, no elijas nada.
+- Aparte: si el mensaje habla de uno de los «recuerdos» del expediente, pon su id en recuerdo_id; su foto se mostrará junto al mensaje.
+- Aparte: si el mensaje menciona una cosa, mascota o lugar concreto y querido que NO está en los recuerdos (un carro, una casa, un perro), cópialo en objeto_nuevo con las mismas palabras del mensaje, a lo mucho cuatro. No pongas personas, comida del día ni cosas genéricas. Si dudas, déjalo vacío.
 - Usa sólo ids que aparezcan en el expediente. Nunca inventes.
 Llama a la herramienta elegir_contexto exactamente una vez. El motivo es una frase corta en español, para la familia."""
 
@@ -78,6 +80,8 @@ ELEGIR = modelo.herramienta(
     {"mencion_id": {"type": "string", "description": "id de la persona mencionada en el mensaje que conviene presentar, o cadena vacía"},
      "tambien_habla": {"type": "boolean", "description": "verdadero si la persona de mencion_id también habla o saluda en el audio"},
      "dato_id": {"type": "string", "description": "id del dato de quien manda el mensaje, o cadena vacía"},
+     "recuerdo_id": {"type": "string", "description": "id del recuerdo del que habla el mensaje, o cadena vacía"},
+     "objeto_nuevo": {"type": "string", "description": "cosa, mascota o lugar que el mensaje menciona y no está en los recuerdos, con las palabras del mensaje; o cadena vacía"},
      "motivo": {"type": "string", "description": "por qué, en una frase corta"}},
     ["mencion_id", "dato_id", "motivo"])
 
@@ -98,7 +102,47 @@ def _expediente_para_contexto(doc: dict, de: str) -> dict:
             "id": f["id"], "nombre": f["nombre"], "lazo": f["lazo"],
             "datos": [{"id": f"{f['id']}.{i}", "texto": d} for i, d in enumerate(f.get("datos", []))],
         })
-    return {"persona": doc["persona"].get("nombre"), "manda_el_mensaje": de, "personas": personas}
+    return {"persona": doc["persona"].get("nombre"), "manda_el_mensaje": de, "personas": personas,
+            "recuerdos": [{"id": a["id"], "titulo": a["titulo"]} for a in recuerdos_permitidos(doc)]}
+
+
+def _significativas(texto: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", regla.llano(texto)) if len(w) >= 4 and w not in PALABRAS_VACIAS}
+
+
+def recuerdos_permitidos(doc: dict) -> list[dict]:
+    """Los recuerdos que se pueden usar: los que no nombran nada vetado."""
+    return [a for a in doc.get("anecdotas", []) if a.get("titulo")
+            and not _nombra_vetado(doc, f"{a['titulo']} {a.get('texto', '')}")
+            and not _toca_tema(doc, f"{a['titulo']} {a.get('texto', '')}")]
+
+
+def recuerdo_del_mensaje(doc: dict, texto: str, elegido: str = "") -> str:
+    """Id del recuerdo del que habla el mensaje. Vale lo que eligió el modelo
+    si existe y está permitido; si no, la regla fija: todas las palabras de
+    peso del título están en el mensaje."""
+    permitidos = recuerdos_permitidos(doc)
+    if elegido and any(a["id"] == elegido for a in permitidos):
+        return elegido
+    dichas = _significativas(texto)
+    for a in permitidos:
+        titulo = _significativas(a["titulo"])
+        if titulo and titulo <= dichas:
+            return a["id"]
+    return ""
+
+
+def objeto_mencionado(doc: dict, texto: str, propuesto: str) -> str:
+    """Lo que el modelo propone como recuerdo nuevo sólo vale si son palabras
+    del propio mensaje, no es una persona del expediente y no toca nada vetado."""
+    propuesto = " ".join(str(propuesto or "").split())[:60].strip(" .,;:«»\"'")
+    palabras = _significativas(propuesto)
+    if not palabras or len(propuesto.split()) > 5 or not palabras <= _significativas(texto):
+        return ""
+    nombres = {regla.llano(f["nombre"]) for f in doc["familia"]} | {regla.llano(doc["persona"].get("nombre", ""))}
+    if palabras & nombres or revision_fija(doc, propuesto):
+        return ""
+    return propuesto
 
 
 def _armar(doc: dict, de: str, mencion_id: str, dato_id: str, habla: bool = False) -> tuple[str, str]:
@@ -180,7 +224,11 @@ def agente_escucha(audio: bytes | None, escrito: str, paso) -> tuple[str, bool]:
     return mejor["texto"] or escrito, duda
 
 
-def agente_contexto(doc: dict, de: str, texto: str, paso, correccion: str = "") -> str:
+def agente_contexto(doc: dict, de: str, texto: str, paso, correccion: str = "", extra: dict | None = None) -> str:
+    """Devuelve la frase. En `extra` deja el recuerdo del que habla el mensaje
+    y, si el modelo lo vio, algo querido que aún no está en el expediente."""
+    extra = {} if extra is None else extra
+    extra.update(recuerdo=recuerdo_del_mensaje(doc, texto), objeto="")
     if modelo.disponible() and texto.strip():
         try:
             pedido = (f"Expediente:\n{_expediente_para_contexto(doc, de)}\n\n"
@@ -195,7 +243,12 @@ def agente_contexto(doc: dict, de: str, texto: str, paso, correccion: str = "") 
                 frase, elegido = _armar(doc, de, eleccion.get("mencion_id", ""), eleccion.get("dato_id", ""),
                                         bool(eleccion.get("tambien_habla")))
                 motivo = str(eleccion.get("motivo", "")).strip().rstrip(".")
-                paso("Contexto", "hecho", f"Eligió del expediente: {elegido}." + (f" {motivo}." if motivo else ""))
+                extra["recuerdo"] = recuerdo_del_mensaje(doc, texto, str(eleccion.get("recuerdo_id", "")))
+                if not extra["recuerdo"]:
+                    extra["objeto"] = objeto_mencionado(doc, texto, eleccion.get("objeto_nuevo", ""))
+                recuerdo = next((a["titulo"] for a in doc.get("anecdotas", []) if a["id"] == extra["recuerdo"]), "")
+                paso("Contexto", "hecho", f"Eligió del expediente: {elegido}." + (f" {motivo}." if motivo else "")
+                     + (f" El mensaje habla del recuerdo «{recuerdo}»." if recuerdo else ""))
                 return frase
         except Exception:
             pass
@@ -245,13 +298,14 @@ def preparar(leer_doc, paso, de: str, escrito: str, audio: bytes | None) -> dict
     doc = leer_doc()
     texto, duda = agente_escucha(audio, escrito, paso)
 
-    frase = agente_contexto(doc, de, texto, paso)
+    extra = {}
+    frase = agente_contexto(doc, de, texto, paso, extra=extra)
     detenido, motivo = False, ""
     for vuelta in range(VUELTAS_MAXIMAS + 1):
         decision, motivo = agente_cuidado(doc, texto, frase)
         if decision == "devolver" and vuelta < VUELTAS_MAXIMAS:
             paso("Cuidado", "veto", f"Devolvió el contexto: {motivo}")
-            frase = agente_contexto(doc, de, texto, paso, correccion=motivo)
+            frase = agente_contexto(doc, de, texto, paso, correccion=motivo, extra=extra)
             continue
         if decision == "devolver":
             # No hubo acuerdo: se entrega lo mínimo seguro, sólo quién lo manda.
@@ -266,7 +320,8 @@ def preparar(leer_doc, paso, de: str, escrito: str, audio: bytes | None) -> dict
 
     if detenido:
         # Un mensaje detenido no llega a la persona: no hay nada que grabar.
-        return {"texto": texto, "contexto": frase, "alerta": True, "motivo_alerta": motivo, "voz": None, "detenido": True}
+        return {"texto": texto, "contexto": frase, "alerta": True, "motivo_alerta": motivo, "voz": None, "detenido": True,
+                "recuerdo": "", "objeto": ""}
 
     grabado = voz.decir(frase)
     if grabado:
@@ -276,7 +331,7 @@ def preparar(leer_doc, paso, de: str, escrito: str, audio: bytes | None) -> dict
 
     return {"texto": texto, "contexto": frase, "alerta": duda,
             "motivo_alerta": "Revisa el texto: la transcripción no es segura." if duda else "",
-            "voz": grabado, "detenido": False}
+            "voz": grabado, "detenido": False, "recuerdo": extra.get("recuerdo", ""), "objeto": extra.get("objeto", "")}
 
 
 # ——— Memoria: preguntas de quien cuida ———

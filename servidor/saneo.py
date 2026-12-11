@@ -47,6 +47,13 @@ def persona(p) -> dict:
     return {k: texto(p.get(k), 80) for k in ("nombre", "apodo", "nacio", "anio", "vive")}
 
 
+def foto(valor) -> str:
+    """Sólo imágenes jpeg, png o webp, incrustadas y chicas."""
+    if not isinstance(valor, str) or len(valor) > 200_000 or not FOTO.fullmatch(valor):
+        raise HTTPException(422, "Esa foto no se pudo guardar. Prueba con otra.")
+    return valor
+
+
 def familiar(f) -> dict:
     if not isinstance(f, dict):
         raise HTTPException(422, "Llegó un familiar con forma inesperada.")
@@ -63,11 +70,16 @@ def familiar(f) -> dict:
         raise HTTPException(422, "A cada persona le hacen falta su nombre y su lazo.")
     if f.get("falta") is True:
         limpio["falta"] = True
-    foto = f.get("foto")
-    if foto:
-        if not isinstance(foto, str) or len(foto) > 200_000 or not FOTO.fullmatch(foto):
-            raise HTTPException(422, "Esa foto no se pudo guardar. Prueba con otra.")
-        limpio["foto"] = foto
+    if f.get("foto"):
+        limpio["foto"] = foto(f["foto"])
+    return limpio
+
+
+def recuerdo(a: dict) -> dict:
+    limpio = {"id": identificador(a.get("id")), "titulo": texto(a.get("titulo"), 80),
+              "epoca": texto(a.get("epoca"), 30), "texto": texto(a.get("texto"), 600)}
+    if a.get("foto"):
+        limpio["foto"] = foto(a["foto"])
     return limpio
 
 
@@ -82,9 +94,7 @@ def expediente(nuevo: dict, actual: dict) -> dict:
     return {
         "persona": persona(nuevo.get("persona")),
         "familia": familia,
-        "anecdotas": [{"id": identificador(a.get("id")), "titulo": texto(a.get("titulo"), 80),
-                       "epoca": texto(a.get("epoca"), 30), "texto": texto(a.get("texto"), 600)}
-                      for a in lista(nuevo.get("anecdotas", []), 100) if isinstance(a, dict)],
+        "anecdotas": [recuerdo(a) for a in lista(nuevo.get("anecdotas", []), 100) if isinstance(a, dict)],
         "vetos": [v for v in (texto(x, 120) for x in lista(nuevo.get("vetos", []), 40)) if v],
         "notas": [{"id": identificador(n.get("id")), "cuando": texto(n.get("cuando"), 30), "texto": texto(n.get("texto"), 400)}
                   for n in lista(nuevo.get("notas", []), 300) if isinstance(n, dict)],

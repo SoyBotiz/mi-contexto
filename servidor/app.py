@@ -48,6 +48,7 @@ TOPE_EXPEDIENTE = 3 * 1024 * 1024
 TOPE_FAMILIAS = 300
 DIAS_DE_SESION = 30
 MINUTOS_DE_REPUESTO = 30
+MINUTOS_DE_FICHA = 20
 SIN_ENVIAR = ("preparando", "borrador", "detenido")
 # Sin letras ni números que se confundan al dictarlos (O y 0, I y 1, L).
 LETRAS_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -90,6 +91,7 @@ class Almacen:
                 CREATE TABLE IF NOT EXISTS cuentas (huella TEXT PRIMARY KEY, correo BLOB NOT NULL, sal BLOB NOT NULL, clave BLOB NOT NULL, familia TEXT NOT NULL, quien TEXT NOT NULL, rol TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS codigos (huella TEXT PRIMARY KEY, familia TEXT NOT NULL, secreto BLOB NOT NULL);
                 CREATE TABLE IF NOT EXISTS repuestos (huella TEXT PRIMARY KEY, cuenta TEXT NOT NULL, vence REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS fichas (huella TEXT PRIMARY KEY, familia TEXT NOT NULL, para TEXT NOT NULL, vence REAL NOT NULL);
             """)
             self.c.commit()
 
@@ -258,6 +260,24 @@ class Almacen:
             return f[0] if f and f[1] > time.time() else None
 
 
+    # ——— Fichas para subir una foto desde el teléfono ———
+
+    def ficha_nueva(self, fid: str, para: str) -> str:
+        ficha = secrets.token_urlsafe(18)
+        with self.candado:
+            self.c.execute("DELETE FROM fichas WHERE vence < ?", (time.time(),))
+            self.c.execute("INSERT INTO fichas VALUES (?, ?, ?, ?)", (cifrado.huella(ficha), fid, para, time.time() + MINUTOS_DE_FICHA * 60))
+            self.c.commit()
+        return ficha
+
+    def ficha(self, ficha: str) -> tuple[str, str] | None:
+        f = self._uno("SELECT familia, para FROM fichas WHERE huella = ? AND vence > ?", (cifrado.huella(ficha), time.time()))
+        return (f[0], f[1]) if f else None
+
+    def ficha_gastar(self, ficha: str):
+        self._hacer("DELETE FROM fichas WHERE huella = ?", (cifrado.huella(ficha),))
+
+
 A = Almacen(DATOS / "micontexto2.db")
 
 
@@ -329,8 +349,15 @@ def quien_cuida(s: dict = Depends(solo("admin", "familiar"))) -> dict:
     return s
 
 
+def con_imagen(doc: dict, m: dict) -> dict:
+    """Si el mensaje habla de un recuerdo que tiene foto, la lleva consigo con
+    su título. Así la persona la ve sin recibir el expediente."""
+    a = next((x for x in agentes.recuerdos_permitidos(doc) if x["id"] == m.get("recuerdo") and x.get("foto")), None)
+    return {**m, "imagen": {"titulo": a["titulo"], "foto": a["foto"]} if a else None}
+
+
 def visibles(doc: dict) -> list:
-    return [m for m in doc["mensajes"] if m["estado"] not in SIN_ENVIAR]
+    return [con_imagen(doc, m) for m in doc["mensajes"] if m["estado"] not in SIN_ENVIAR]
 
 
 def vista(fid: str, s: dict) -> dict:
@@ -349,7 +376,7 @@ def vista(fid: str, s: dict) -> dict:
         return {**comun, **(cuidado if comun["cuido"] else {}), "persona": persona, "familia": gente, "mensajes": mios,
                 "dudas": [], "anecdotas": [], "vetos": [], "notas": []}
     return {**comun, "persona": persona, "familia": gente,
-            "mensajes": [{k: m.get(k) for k in ("id", "de", "cuando", "estado", "veces", "texto", "contexto", "audio", "voz")}
+            "mensajes": [{k: m.get(k) for k in ("id", "de", "cuando", "estado", "veces", "texto", "contexto", "audio", "voz", "imagen")}
                          for m in visibles(doc)]}
 
 
@@ -630,7 +657,8 @@ def correr_agentes(fid: str, mid: str, de: str, escrito: str, audio: bytes | Non
     def cerrar(doc):
         mensaje_de(doc, mid).update(
             texto=r["texto"], contexto=r["contexto"], alerta=r["alerta"], motivo_alerta=r["motivo_alerta"],
-            voz=bool(r["voz"]), estado="detenido" if r["detenido"] else "borrador")
+            voz=bool(r["voz"]), estado="detenido" if r["detenido"] else "borrador",
+            recuerdo=r.get("recuerdo", ""), objeto=r.get("objeto", ""))
     try:
         A.cambiar(fid, cerrar)
     except HTTPException:
@@ -663,9 +691,10 @@ async def preparar_mensaje(texto: str = Form(""), audio: UploadFile | None = Fil
 
 @app.get("/api/mensajes/{mid}")
 def ver_mensaje(mid: str, s: dict = Depends(solo("admin", "familiar"))):
-    m = mensaje_de(A.leer(s["familia"])[0], mid)
+    doc, _ = A.leer(s["familia"])
+    m = mensaje_de(doc, mid)
     puede_ver(s, m)
-    return m
+    return con_imagen(doc, m)
 
 
 @app.post("/api/mensajes/{mid}/enviar")
@@ -694,12 +723,29 @@ def enviar_mensaje(mid: str, datos: dict = Body(...), s: dict = Depends(solo("ad
             aprender(doc, frase, s["quien"])
         if texto:
             m["texto"] = texto
+        if datos.get("sin_foto") is True:
+            m["recuerdo"] = ""
         m.update(contexto=frase, estado="pendiente", cuando=ahora())
+        sugerir_foto(doc, m)
         return cambio
 
     if A.cambiar(fid, aplicar):
         threading.Thread(target=regrabar, args=(fid, mid, frase), daemon=True).start()
     return vista(fid, s)
+
+
+def sugerir_foto(doc: dict, m: dict):
+    """Si el mensaje habla de un recuerdo sin foto, o de algo querido que aún
+    no está en el expediente, se le propone a la familia añadir una foto."""
+    a = next((x for x in doc.get("anecdotas", []) if x["id"] == m.get("recuerdo")), None)
+    if a and a.get("foto"):
+        return
+    titulo = a["titulo"] if a else m.get("objeto", "")
+    lista = doc.setdefault("sugerencias", [])
+    if not titulo or any(x["titulo"].lower() == titulo.lower() for x in lista):
+        return
+    lista.append({"id": nuevo_id("s"), "mensaje": m["id"], "de": m["de"], "recuerdo": a["id"] if a else "", "titulo": titulo})
+    del lista[:-20]
 
 
 def aprender(doc: dict, frase: str, quien: str):
@@ -800,6 +846,83 @@ def audio(aid: str, s: dict = Depends(solo(*GENTE))):
     return Response(fila[1], media_type=fila[0], headers={
         "Cache-Control": "private, max-age=3600", "Content-Security-Policy": "default-src 'none'; sandbox",
         "Content-Disposition": 'inline; filename="audio"'})
+
+
+# ——— Fotos de recuerdos: se suben desde el teléfono con un QR ———
+
+@app.delete("/api/sugerencias/{sid}")
+def descartar_sugerencia(sid: str, s: dict = Depends(solo("admin"))):
+    A.cambiar(s["familia"], lambda d: d.update(sugerencias=[x for x in d.get("sugerencias", []) if x["id"] != sid]))
+    return vista(s["familia"], s)
+
+
+@app.post("/api/fotos/ficha")
+def ficha_de_foto(pedido: Request, datos: dict = Body(...), s: dict = Depends(solo("admin"))):
+    """Da un enlace de un solo uso para subir la foto de un recuerdo, y su QR."""
+    doc, _ = A.leer(s["familia"])
+    sug = next((x for x in doc.get("sugerencias", []) if x["id"] == datos.get("sugerencia")), None)
+    rec = next((a for a in doc.get("anecdotas", []) if a["id"] == datos.get("recuerdo")), None)
+    if not sug and not rec:
+        raise HTTPException(404, "Ese recuerdo ya no está.")
+    para = {"sugerencia": sug["id"]} if sug else {"recuerdo": rec["id"]}
+    url = f"{direccion(pedido)}/web/foto.html#f={A.ficha_nueva(s['familia'], json.dumps(para))}"
+    salida = io.BytesIO()
+    segno.make(url, error="m").save(salida, kind="svg", scale=6, border=2, dark="#171c2b", xmldecl=False, svgns=True, nl=False)
+    return {"url": url, "qr": salida.getvalue().decode(), "minutos": MINUTOS_DE_FICHA}
+
+
+def destino_de_ficha(ficha: str) -> tuple[str, dict, dict, dict | None, dict | None]:
+    hallada = A.ficha(ficha[:60])
+    if not hallada:
+        raise HTTPException(410, "Este enlace ya no sirve. Pide otro código desde el portal.")
+    fid, para = hallada[0], json.loads(hallada[1])
+    doc, _ = A.leer(fid)
+    sug = next((x for x in doc.get("sugerencias", []) if x["id"] == para.get("sugerencia")), None)
+    rec = next((a for a in doc.get("anecdotas", []) if a["id"] in (para.get("recuerdo"), (sug or {}).get("recuerdo") or None)), None)
+    if not sug and not rec:
+        raise HTTPException(410, "Este enlace ya no sirve. Pide otro código desde el portal.")
+    return fid, doc, para, sug, rec
+
+
+@app.get("/api/fotos/{ficha}")
+def ver_ficha(ficha: str, pedido: Request):
+    """Lo mínimo para que el teléfono sepa de qué es la foto."""
+    frenar(pedido)
+    _, doc, _, sug, rec = destino_de_ficha(ficha)
+    return {"titulo": rec["titulo"] if rec else sug["titulo"], "persona": doc["persona"]["nombre"]}
+
+
+@app.post("/api/fotos/{ficha}")
+def subir_foto(ficha: str, pedido: Request, datos: dict = Body(...)):
+    frenar(pedido)
+    fid, _, para, _, _ = destino_de_ficha(ficha)
+    imagen = saneo.foto(datos.get("foto"))
+
+    def aplicar(doc):
+        sug = next((x for x in doc.get("sugerencias", []) if x["id"] == para.get("sugerencia")), None)
+        rid = para.get("recuerdo") or (sug or {}).get("recuerdo")
+        rec = next((a for a in doc.get("anecdotas", []) if a["id"] == rid), None)
+        if not rec:
+            if not sug:
+                raise HTTPException(410, "Ese recuerdo ya no está.")
+            # Algo que se mencionó y no estaba en el expediente: nace como recuerdo.
+            titulo = sug["titulo"][:1].upper() + sug["titulo"][1:]
+            rec = {"id": nuevo_id("a"), "titulo": titulo, "epoca": "",
+                   "texto": f"{nombre_de(doc, sug['de'])} lo mencionó en un mensaje."}
+            doc.setdefault("anecdotas", []).append(rec)
+            doc.setdefault("origenes", {})[f"a.{rec['id']}"] = {"quien": nombre_de(doc, sug["de"]), "cuando": ahora()}
+        rec["foto"] = imagen
+        if sug:
+            # El mensaje que lo mencionó se queda con la foto.
+            m = next((x for x in doc["mensajes"] if x["id"] == sug["mensaje"]), None)
+            if m and not m.get("recuerdo"):
+                m["recuerdo"] = rec["id"]
+            doc["sugerencias"].remove(sug)
+        return rec["titulo"]
+
+    titulo = A.cambiar(fid, aplicar)
+    A.ficha_gastar(ficha[:60])
+    return {"listo": True, "titulo": titulo}
 
 
 # ——— Cuidado: medicamentos y preguntas de quien cuida ———

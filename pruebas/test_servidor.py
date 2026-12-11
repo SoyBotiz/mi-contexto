@@ -72,6 +72,19 @@ def preparar(llave, texto=None, audio=None):
     raise AssertionError("los agentes no terminaron")
 
 
+def preparar_espera(llave, mid):
+    for _ in range(100):
+        m = c.get(f"/api/mensajes/{mid}", headers=H(llave)).json()
+        if m["estado"] != "preparando":
+            return m
+        time.sleep(0.05)
+    raise AssertionError("los agentes no terminaron")
+
+
+def estado_fid(llave):
+    return servidor.A.sesion(llave)["familia"]
+
+
 def enviar(llave, m):
     return c.post(f"/api/mensajes/{m['id']}/enviar", headers=H(llave), json={"contexto": m["contexto"]})
 
@@ -410,6 +423,94 @@ class MemoriaAbierta(unittest.TestCase):
         self.assertEqual(c.get("/api/memoria/llave", headers=H(otra)).json()["llave"], k2)
         self.assertIsNone(c.delete("/api/memoria/llave", headers=H(otra)).json()["llave"])
         self.assertEqual(c.get("/api/memoria", headers=H(k2)).status_code, 401)
+
+
+PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+
+class FotosDeRecuerdos(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.admin, _ = familia_nueva("Carmen")
+        cls.beto, _ = unirse(cls.admin)
+
+        def armar(e):
+            e["familia"].append({"id": "pedro", "nombre": "Pedro", "lazo": "hermano", "vetado": True})
+            e["anecdotas"] = [{"id": "a1", "titulo": "El Datsun rojo", "texto": "Fue su primer carro.", "foto": PNG},
+                              {"id": "a2", "titulo": "El gato Clementino", "texto": "Tuvo un gato a los 10 años."},
+                              {"id": "a3", "titulo": "La huerta de Pedro", "texto": "Iban los domingos.", "foto": PNG}]
+        assert guardar(cls.admin, armar).status_code == 200
+        cls.persona = pantalla(cls.admin)
+
+    def ficha(self, **para):
+        r = c.post("/api/fotos/ficha", headers=H(self.admin), json=para)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertIn("<svg", r.json()["qr"])
+        return r.json()["url"].split("#f=")[1]
+
+    def test_el_mensaje_lleva_la_foto_del_recuerdo(self):
+        m = preparar(self.beto, "Abue, hoy vi un Datsun rojo como el tuyo.")
+        self.assertEqual(m["imagen"], {"titulo": "El Datsun rojo", "foto": PNG})
+        enviar(self.beto, m)
+        visto = next(x for x in estado(self.persona)["mensajes"] if x["id"] == m["id"])
+        self.assertEqual(visto["imagen"]["titulo"], "El Datsun rojo")
+        self.assertNotIn("anecdotas", estado(self.persona))
+
+    def test_la_familia_puede_quitar_la_foto_antes_de_enviar(self):
+        m = preparar(self.admin, "Mira, un Datsun rojo.")
+        c.post(f"/api/mensajes/{m['id']}/enviar", headers=H(self.admin), json={"contexto": m["contexto"], "sin_foto": True})
+        self.assertIsNone(next(x for x in estado(self.persona)["mensajes"] if x["id"] == m["id"])["imagen"])
+
+    def test_un_recuerdo_que_nombra_lo_vetado_no_se_usa(self):
+        self.assertEqual(servidor.agentes.recuerdo_del_mensaje(servidor.A.leer(estado_fid(self.admin))[0], "Fuimos a la huerta"), "")
+
+    def test_sugerencia_y_foto_desde_el_telefono(self):
+        m = preparar(self.beto, "Abue, soñé con el gato Clementino.")
+        self.assertIsNone(m["imagen"])
+        self.assertEqual(estado(self.admin).get("sugerencias", []), [])  # todavía es borrador
+        enviar(self.beto, m)
+        sug = estado(self.admin)["sugerencias"][-1]
+        self.assertEqual((sug["titulo"], sug["recuerdo"], sug["mensaje"]), ("El gato Clementino", "a2", m["id"]))
+        self.assertNotIn("sugerencias", estado(self.beto))
+        self.assertEqual(c.post("/api/fotos/ficha", headers=H(self.beto), json={"sugerencia": sug["id"]}).status_code, 403)
+        ficha = self.ficha(sugerencia=sug["id"])
+        self.assertEqual(c.get(f"/api/fotos/{ficha}").json(), {"titulo": "El gato Clementino", "persona": "Carmen"})
+        for mala in ("javascript:alert(1)", "data:text/html;base64,PHNjcmlwdD4=", "data:image/svg+xml;base64,PHN2Zz4=", PNG + "A" * 200_000):
+            self.assertEqual(c.post(f"/api/fotos/{ficha}", json={"foto": mala}).status_code, 422)
+        self.assertEqual(c.post(f"/api/fotos/{ficha}", json={"foto": PNG}).status_code, 200)
+        self.assertEqual(c.post(f"/api/fotos/{ficha}", json={"foto": PNG}).status_code, 410)  # un solo uso
+        e = estado(self.admin)
+        self.assertEqual(next(a for a in e["anecdotas"] if a["id"] == "a2")["foto"], PNG)
+        self.assertNotIn(sug["id"], [x["id"] for x in e["sugerencias"]])
+        self.assertEqual(next(x for x in estado(self.persona)["mensajes"] if x["id"] == m["id"])["imagen"]["titulo"], "El gato Clementino")
+
+    def test_algo_mencionado_nace_como_recuerdo(self):
+        doc = servidor.A.leer(estado_fid(self.admin))[0]
+        valido = servidor.agentes.objeto_mencionado
+        self.assertEqual(valido(doc, "Me acordé de tu vochito azul.", "vochito azul"), "vochito azul")
+        self.assertEqual(valido(doc, "Me acordé de tu vochito azul.", "un caballo blanco"), "")   # no lo dijo el mensaje
+        self.assertEqual(valido(doc, "Saludos de Pedro y su camioneta.", "camioneta de Pedro"), "")  # vetado
+        fid = estado_fid(self.admin)
+        mid = c.post("/api/mensajes", headers=H(self.admin), data={"texto": "Me acordé de tu vochito azul."}).json()["id"]
+        m = preparar_espera(self.admin, mid)
+
+        def marcar(d):
+            next(x for x in d["mensajes"] if x["id"] == mid)["objeto"] = "vochito azul"  # lo que habría visto el modelo
+        servidor.A.cambiar(fid, marcar)
+        enviar(self.admin, m)
+        sug = estado(self.admin)["sugerencias"][-1]
+        self.assertEqual((sug["titulo"], sug["recuerdo"]), ("vochito azul", ""))
+        self.assertEqual(c.post(f"/api/fotos/{self.ficha(sugerencia=sug['id'])}", json={"foto": PNG}).json()["titulo"], "Vochito azul")
+        nuevo = estado(self.admin)["anecdotas"][-1]
+        self.assertEqual((nuevo["titulo"], nuevo["texto"], nuevo["foto"]), ("Vochito azul", "Marta lo mencionó en un mensaje.", PNG))
+        self.assertEqual(next(x for x in estado(self.persona)["mensajes"] if x["id"] == mid)["imagen"]["titulo"], "Vochito azul")
+
+    def test_ficha_vencida_inventada_o_descartada(self):
+        self.assertEqual(c.get("/api/fotos/inventada").status_code, 410)
+        ficha = self.ficha(recuerdo="a2")
+        servidor.A._hacer("UPDATE fichas SET vence = ?", (time.time() - 1,))
+        self.assertEqual(c.post(f"/api/fotos/{ficha}", json={"foto": PNG}).status_code, 410)
+        self.assertEqual(c.post("/api/fotos/ficha", headers=H(self.admin), json={"recuerdo": "no-existe"}).status_code, 404)
 
 
 class Seguridad(unittest.TestCase):
