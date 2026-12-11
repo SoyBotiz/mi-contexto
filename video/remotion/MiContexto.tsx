@@ -157,7 +157,7 @@ const Titulo: React.FC<{ e: Escena; f: number; dur: number }> = ({ e, f, dur }) 
     <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', opacity: sal }}>
       <div style={{ position: 'absolute', transform: `scale(${0.8 + en * 0.2})`, opacity: en }}><Anillo f={f * 2} r={330} fuerza={1.5} /></div>
       <div style={{ textAlign: 'center' }}>
-        <div style={{ display: 'flex', justifyContent: 'center' }}><Palabras t="Mi Contexto" f={f - 4} tam={150} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center' }}><Palabras t={e.grande || 'Mi Contexto'} f={f - 4} tam={e.grande ? 104 : 150} /></div>
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 22 }}><Palabras t={e.sub || ''} f={f - 16} tam={40} peso={600} color="rgba(255,255,255,.8)" paso={1.5} /></div>
         {e.pie && <div style={{ fontFamily: F, fontWeight: 800, fontSize: 34, color: CORAL3, marginTop: 34, opacity: interpolate(f, [26, 38], [0, 1], cl) }}>{e.pie}</div>}
       </div>

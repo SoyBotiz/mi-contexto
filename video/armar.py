@@ -44,11 +44,13 @@ p, en, ev, de, pf, cu, ia = (M[c] for c in ["persona", "entrevista", "enviar", "
 zoom = lambda fy, D_, z=1.3: [[0, 1, 0.5], [0.9, 1, 0.5], [2.0, z, fy], [max(2.1, D_ - 0.7), z, fy]]
 
 toma("intro", [(2.5, None, None, 0)], tipo="video", clip="intro")
+toma("problema", [(d["n00a"] + 0.7, "n00a", None, 0)], tipo="titulo", grande="Cuando la memoria falla", sub="un mensaje puede confundir más que acompañar.")
+toma("paraquien", [(d["n00b"] + 0.6, "n00b", None, 0)], tipo="titulo", sub="Para esa persona y para su familia.")
 toma("gancho", [(d["n01"] + 0.9, "n01", (p["llega"] - 2.4, p["llega"] - 0.1), 0)], tipo="gancho", clip="persona", ancho=600, cambio=round(d["n01"] * 0.5 + 0.3, 2))
 a = p["oir"] - 0.3
 toma("oir", [(d["app-rosa"] + 0.5, "app-rosa", [a, a + d["app-rosa"] + 0.5, 1], 1), (d["n02"] + 0.7, "n02", [a + d["app-rosa"] + 0.5, a + d["app-rosa"] + d["n02"] + 1.2, 1], 0)],
      clip="persona", ancho=600, cap=["LA VOZ REAL DE LA APP", "Primero, quién le habla.", "Después, el mensaje."], cam=[[0, 1, 0.5], [0.6, 1.25, 0.42], [99, 1.25, 0.42]])
-toma("titulo", [(2.6, None, None, 0)], tipo="titulo", sub="Cada mensaje llega con su contexto.")
+toma("titulo", [(d["n00c"] + 0.8, "n00c", None, 0)], tipo="titulo", grande="No es una maqueta", sub="Ya funciona: una app para ella, un sitio para la familia.")
 x = toma("entrevista", [
     (d["n03"] + 0.5, "n03", (en["toca"] - 3.0, en["toca"] + 0.5), 0),
     (min(d["app-pregunta"], 6.5) + 0.3, "app-pregunta", [en["toca"] + 0.5, en["toca"] + 0.8 + min(d["app-pregunta"], 6.5), 1], 1),
@@ -82,7 +84,7 @@ toma("agentes", [(d["n10"] + 2.6, "n10", None, 0)], tipo="agentes", cambio=0.3)
 toma("final", [(3.0, None, None, 0)], tipo="titulo", sub="Mensajes de la familia, cada uno con su contexto.", pie="micontexto.frontera42.com")
 toma("cierre", [(3.0, None, None, 0)], tipo="video", clip="cierre")
 
-ts = "// generado por armar.py: no se edita a mano\nexport type Escena = { id: string; dur: number; tipo?: string; clip?: string; ancho?: number; lado?: string; cap?: string[]; cam?: number[][]; chips?: (number | string)[][]; tramos?: number[][]; subs?: (number | string)[][]; cambio?: number; sub?: string; pie?: string };\nexport const ESCENAS: Escena[] = " + json.dumps(escenas, ensure_ascii=False, indent=1) + ";\n"
+ts = "// generado por armar.py: no se edita a mano\nexport type Escena = { id: string; dur: number; tipo?: string; clip?: string; ancho?: number; lado?: string; cap?: string[]; cam?: number[][]; chips?: (number | string)[][]; tramos?: number[][]; subs?: (number | string)[][]; cambio?: number; sub?: string; grande?: string; pie?: string };\nexport const ESCENAS: Escena[] = " + json.dumps(escenas, ensure_ascii=False, indent=1) + ";\n"
 (D / "remotion" / "mcTiempos.ts").write_text(ts)
 (D / "audio.json").write_text(json.dumps({"total": round(t, 2), "voces": audio, "cierre": round(t - 3.0, 2)}, indent=1))
 print(f"total {t:.1f} s", "· PASA de 2 minutos" if t > TOPE else "", "\n" + "\n".join(f"  {e['id']:11s} {e['dur']:5.1f}" for e in escenas))
