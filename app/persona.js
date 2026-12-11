@@ -133,6 +133,10 @@
     if (mio !== turno) return;
     fase = 'listo';
     pintar();
+    // En vez de dejar sólo un botón, se le pregunta: en voz y por escrito.
+    const invita = m.voz ? await api.audio(`p-${id}`) : null;
+    if (mio !== turno || fase !== 'listo') return;
+    if (invita) await tocar(invita, !!E.ajustes?.vozLenta);
   }
 
   async function grabar() {
@@ -222,7 +226,7 @@
     }
     // Lo que dijo se queda escrito: para responder no hace falta acordarse.
     if (fase === 'listo') {
-      return { centro: `${cabeza}${dato(m)}${recuerdo}${m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}`, botones: boton('grabar', 'mic', 'Responderle') + boton('oir', 'otra', 'Oír otra vez', true) };
+      return { centro: `${cabeza}${recuerdo}${m.texto ? `<p class="p__dicho">«${esc(m.texto)}»</p>` : ''}${frase(`¿Quieres decirle algo a ${f.nombre}?`)}`, botones: boton('grabar', 'mic', 'Sí, decirle algo') + boton('oir', 'otra', 'Oír otra vez', true) };
     }
     if (fase === 'grabando') {
       return { centro: `${cabeza}${frase(`Te escucho. Dile algo a ${f.nombre}.`)}${onda(true)}`, botones: boton('terminar', 'listo', 'Ya terminé') };
