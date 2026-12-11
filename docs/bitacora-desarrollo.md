@@ -44,6 +44,7 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 37 | Seguimiento en la entrevista | Si la respuesta habla en pasado de algo querido, se pregunta qué pasó y si conviene mencionarlo | 60 pruebas |
 | 38 | Cuidados | Círculo con espectro, busca sola al callar, respuesta grande con sello y fuente | Sin desborde |
 | 39 | Voz por frases | El contexto se graba por frases que se guardan y se reutilizan; lo que no tenía voz se graba al pedirlo | — |
+| 40 | Fotos de ejemplo | La familia de ejemplo deja las ilustraciones y usa fotos de banco libre, con su origen anotado | — |
 | 32 | Guion del video | `docs/guion-video.md`, con el formato del video de referencia | — |
 
 ## Tropiezos y cómo se resolvieron

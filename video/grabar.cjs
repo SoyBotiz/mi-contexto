@@ -20,30 +20,44 @@ async function mandar(llave, texto) {
 }
 async function clip(nombre, { ancho = 390, alto = 844, mic }, hacer) {
   if (cuales.length && !cuales.includes(nombre)) return;
-  const args = ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+  const args = ['--force-device-scale-factor=2', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
   if (mic) args.push(`--use-file-for-fake-audio-capture=${DIR}/${mic}.wav%noloop`);
   const nav = await chromium.launch({ args, executablePath: process.env.CHROMIUM });
-  const ctx = await nav.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 2, locale: 'es-MX', permissions: ['microphone'] });
+  const ctx = await nav.newContext({ viewport: { width: ancho, height: alto }, locale: 'es-MX', permissions: ['microphone'] });
   const p = await ctx.newPage();
   const t0 = Date.now(); const marcas = [];
-  const marca = (que) => { marcas.push([((Date.now() - t0) / 1000).toFixed(1), que]); };
-  // Cuadros con su hora: luego ffmpeg los arma con la duración real de cada uno.
+  const marca = (que) => { marcas.push([(Date.now() - t0) / 1000, que]); };
+  // Toque visible: un círculo donde se pulsa, sólo en la grabación.
+  await p.addInitScript(() => {
+    addEventListener('mousedown', (e) => {
+      const d = document.createElement('div');
+      d.style.cssText = `position:fixed;left:${e.clientX - 26}px;top:${e.clientY - 26}px;width:52px;height:52px;border-radius:50%;background:rgba(23,28,43,.28);border:2px solid rgba(255,255,255,.9);pointer-events:none;z-index:99999;transition:transform .45s ease-out,opacity .45s ease-out`;
+      document.documentElement.appendChild(d);
+      requestAnimationFrame(() => { d.style.transform = 'scale(1.7)'; d.style.opacity = '0'; });
+      setTimeout(() => d.remove(), 500);
+    }, true);
+  });
+  // El navegador entrega cada cuadro que cambia, con su hora: sale fluido.
   const dir = `${DIR}/cuadros-${nombre}`; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
-  let sigue = true; const cuadros = [];
-  const camara = (async () => {
-    while (sigue) {
-      const t = Date.now();
-      try { const f = `${dir}/${String(cuadros.length).padStart(5, '0')}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 92 }); cuadros.push([f, t]); } catch { /* navegando */ }
-      await espera(Math.max(0, 90 - (Date.now() - t)));
-    }
-  })();
+  const cuadros = [];
+  const cdp = await ctx.newCDPSession(p);
+  cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+    const f = `${dir}/${String(cuadros.length).padStart(5, '0')}.jpg`;
+    fs.writeFileSync(f, Buffer.from(data, 'base64')); cuadros.push([f, metadata.timestamp * 1000]);
+    cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+  });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 96, maxWidth: ancho * 2, maxHeight: alto * 2, everyNthFrame: 1 });
   try { await hacer(p, marca); } catch (e) { console.log(nombre, 'ERROR', e.message.split('\n')[0]); }
-  sigue = false; await camara;
-  await ctx.close(); await nav.close();
+  await cdp.send('Page.stopScreencast').catch(() => {});
   const fin = Date.now();
+  await ctx.close(); await nav.close();
+  const c0 = cuadros[0][1];
   fs.writeFileSync(`${DIR}/${nombre}.txt`, cuadros.map(([f, t], i) => `file '${f}'\nduration ${(((cuadros[i + 1]?.[1] ?? fin) - t) / 1000).toFixed(3)}`).join('\n') + `\nfile '${cuadros.at(-1)[0]}'\n`);
-  require('child_process').execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${DIR}/${nombre}.txt`, '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-crf', '16', '-preset', 'fast', `${DIR}/${nombre}.mp4`]);
-  console.log(nombre, JSON.stringify(marcas));
+  require('child_process').execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${DIR}/${nombre}.txt`, '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', `${DIR}/${nombre}.mp4`]);
+  // Las marcas, en segundos del clip (el clip empieza en su primer cuadro).
+  const enClip = marcas.map(([t, que]) => [+(t - (c0 - t0) / 1000).toFixed(2), que]);
+  fs.writeFileSync(`${DIR}/${nombre}.json`, JSON.stringify({ marcas: enClip, cuadros: cuadros.length, dur: +((fin - c0) / 1000).toFixed(2) }));
+  console.log(nombre, cuadros.length, 'cuadros', JSON.stringify(enClip));
 }
 async function entrarEjemplo(p) {
   await p.goto(`${B}/web/entrar.html`);

@@ -55,7 +55,7 @@ Cuando el mensaje habla de un recuerdo del expediente que tiene foto, la pantall
 - Sale sólo del expediente y nunca de un recuerdo que nombra algo vetado (reglas 3 y 4).
 - No se pregunta nada sobre ella (regla 1). El retrato de quien habla se achica, no desaparece.
 - La familia la ve antes de enviar y puede quitarla.
-- La familia de ejemplo usa ilustraciones, no fotos de personas.
+- La familia de ejemplo usa fotos de banco libre (origen en `servidor/ejemplo/CREDITOS.md`): la persona reconoce mejor una foto que un dibujo. No son de nadie relacionado con el proyecto.
 
 ## Ajustes de su pantalla
 
