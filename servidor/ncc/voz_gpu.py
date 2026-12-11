@@ -72,13 +72,15 @@ def _prompt(voz: str = ""):
     return copia
 
 
-def decir(texto: str, voz: str = "") -> bytes:
+def decir(texto: str, voz: str = "", temperatura: float | None = None) -> bytes:
     # El códec va a 12 por segundo: el tope evita que el modelo «no pare».
     tope = int(12 * (len(texto.split()) + 4))
     base = _prompt(voz)
     with candado, torch.inference_mode():
         wavs, sr = modelo.generate_voice_clone(text=texto + " ", language="Spanish", voice_clone_prompt=base,
-                                               max_new_tokens=tope)
+                                               max_new_tokens=tope,
+                                               # más alta = más entonación (y más riesgo de tropiezos)
+                                               **({"temperature": temperatura} if temperatura else {}))
     muestras = np.clip(np.asarray(wavs[0], dtype=np.float32), -1, 1)
     salida = io.BytesIO()
     with wave.open(salida, "wb") as w:
@@ -115,7 +117,9 @@ class Manejador(BaseHTTPRequestHandler):
                 return self._responder(400, b'{"error": "voz no declarada"}')
             if not texto:
                 return self._responder(400, b'{"error": "falta el texto"}')
-            self._responder(200, decir(texto, voz), "audio/wav")
+            temp = pedido.get("temperatura")
+            temp = min(1.1, max(0.4, float(temp))) if isinstance(temp, (int, float)) else None
+            self._responder(200, decir(texto, voz, temp), "audio/wav")
         except Exception as e:  # el servidor principal tiene su respaldo
             self._responder(500, json.dumps({"error": str(e)[:200]}).encode())
 
