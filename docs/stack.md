@@ -158,3 +158,8 @@ El código se escribió con Claude Code como agente de programación, dirigido p
 | Vínculo del panel | Código de seis letras, un solo uso, diez minutos (`/api/vinculo`) | En un panel no se escribe la contraseña |
 | Instalación | `web/manifest.json` e iconos en `kit/iconos/`, sin service worker | Basta para «Instalar»; los avisos con la app cerrada no están conectados y la pantalla lo dice |
 | Avisos | `Notification` del navegador mientras el portal está abierto; la preferencia va por cuenta en el servidor | Sin servicio de push de terceros |
+
+## Agregado el 11 de diciembre
+
+- **Voz del contexto:** muestra nueva (`MC_VOZ_MUESTRA`), temperatura 1.2 y `MC_VOZ_RITMO=0.92`, que la deja más pausada sin cambiar el tono (ffmpeg `atempo`). Las frases y las preguntas de la entrevista cambiaron de llave para regenerarse.
+- **Muestras de voz:** extracto de unos 22 s cortado entre pausas, de frases completas, con su texto exacto y puntuado. Un extracto cortado a media frase deja todas las frases con final suspendido. Las muestras no viven en el repo.
