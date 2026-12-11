@@ -166,6 +166,8 @@
     return `
       <section class="mc-heroe saludo">
         <h1 class="mc-titulo">${titular}</h1>
+        ${hoy.length ? '' : `<p class="saludo__nota">Mándale uno. Antes de oírlo, sabrá quién le habla.</p>
+        <a class="mc-boton mc-boton--claro" href="#/enviar">${ico('mic')}Enviar un mensaje</a>`}
       </section>
 
       ${duda ? `<section class="mc-tarjeta duda">
@@ -189,8 +191,8 @@
         </div>
       </section>` : ''}
 
-      <div class="lista">${ordenados().map(filaMensaje).join('') || '<div class="mc-tarjeta vacio">Aún no hay mensajes.</div>'}</div>
-      <p class="solo-movil" style="text-align:center"><a class="entrada-salir" href="ayuda.html">Ayuda</a><button class="entrada-salir" data-accion="salir">Salir</button></p>`;
+      <div class="lista">${ordenados().map(filaMensaje).join('') || `<div class="mc-tarjeta vacio"><span class="vacio__marca">${ico('sello')}</span><p><b>Aquí verás cada mensaje</b></p><p class="mc-chico">Y si ${esc(p.nombre)} ya lo escuchó o respondió.</p></div>`}</div>
+      <p class="solo-movil" style="text-align:center"><a class="entrada-salir" href="#/ajustes">Ajustes</a><a class="entrada-salir" href="ayuda.html">Ayuda</a><button class="entrada-salir" data-accion="salir">Salir</button></p>`;
   };
 
   // Lo principal a la vista: qué oyó y si respondió. Lo demás, bajo «Más».
@@ -751,29 +753,80 @@
     return `
       <header class="vista__cabeza"><h1 class="mc-titulo">Cuidados</h1></header>
 
-      <section class="mc-tarjeta mc-tarjeta--alta" style="max-width:680px">
-        <div class="charla__centro">
-          <canvas class="orbe orbe--chica" id="orbe" data-fondo="claro" data-estado="${buscando ? 'anotando' : ''}" aria-hidden="true"></canvas>
-          <h2 class="charla__subtitulo">¿Qué te está preguntando ${p}?</h2>
-          <p class="mc-chico mc-texto-2">Dilo en voz alta. Te contesto sólo con lo que la familia escribió.</p>
-          ${accion}
+      <div class="cuido">
+        <div class="mc-pila">
+          <section class="mc-tarjeta mc-tarjeta--alta cuido__pregunta">
+            <h2 class="mc-subtitulo">¿Qué te está preguntando ${p}?</h2>
+            <p class="mc-texto-2">Dilo en voz alta. Te contesto sólo con lo que la familia escribió.</p>
+            <div class="cuido__anillo"><canvas class="orbe" id="orbe" data-fondo="claro" data-estado="${buscando ? 'anotando' : ''}" aria-hidden="true"></canvas><span aria-hidden="true">${ico(buscando ? 'libro' : 'mic')}</span></div>
+            ${accion}
+          </section>
+          ${consultas[0] ? consulta(consultas[0], true) : ''}
+          ${consultas.length > 1 ? `<details><summary class="mc-chico" style="font-weight:800;cursor:pointer">Preguntas anteriores (${consultas.length - 1})</summary><div class="mc-pila" style="margin-top:var(--mc-3)">${consultas.slice(1, 8).map((q) => consulta(q)).join('')}</div></details>` : ''}
         </div>
-      </section>
 
-      ${consultas[0] ? `<section style="max-width:680px">${consulta(consultas[0], true)}</section>` : ''}
-      ${consultas.length > 1 ? `<details style="max-width:680px"><summary class="mc-chico" style="font-weight:800;cursor:pointer">Preguntas anteriores (${consultas.length - 1})</summary><div class="mc-pila" style="margin-top:var(--mc-3)">${consultas.slice(1, 8).map((q) => consulta(q)).join('')}</div></details>` : ''}
+        <section class="mc-tarjeta mc-pila">
+          <div class="vista__cabeza">
+            <h2 class="mc-encabezado">Medicamentos</h2>
+            <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nuevo-medicamento">${ico('mas')}Agregar</button>
+          </div>
+          ${meds.map((m) => `<div class="medicina">
+            <span class="mc-crece"><b>${esc(m.nombre)}</b>${m.dosis ? ` · ${esc(m.dosis)}` : ''}${m.cuando ? `<br><span class="mc-chico mc-texto-2">${esc(m.cuando)}${m.nota ? ` · ${esc(m.nota)}` : ''}</span>` : ''}</span>
+            <button class="icono-boton" data-accion="quitar-medicamento" data-id="${esc(m.id)}" aria-label="Quitar ${esc(m.nombre)}">${ico('quitar')}</button>
+          </div>`).join('') || '<p class="mc-texto-2">Aún no hay medicamentos anotados.</p>'}
+          <p class="mc-mini mc-texto-2">Es la lista de la familia. No sustituye la indicación del médico.</p>
+        </section>
+      </div>`;
+  };
 
-      <section class="mc-tarjeta mc-pila" style="max-width:680px">
-        <div class="vista__cabeza">
-          <h2 class="mc-encabezado">Medicamentos</h2>
-          <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nuevo-medicamento">${ico('mas')}Agregar</button>
-        </div>
-        ${meds.map((m) => `<div class="veto-fila">
-          <span class="mc-crece"><b>${esc(m.nombre)}</b>${m.dosis ? ` · ${esc(m.dosis)}` : ''}${m.cuando ? `<br><span class="mc-chico mc-texto-2">${esc(m.cuando)}${m.nota ? ` · ${esc(m.nota)}` : ''}</span>` : ''}</span>
-          <button class="icono-boton" data-accion="quitar-medicamento" data-id="${esc(m.id)}" aria-label="Quitar ${esc(m.nombre)}">${ico('quitar')}</button>
-        </div>`).join('') || '<p class="mc-texto-2">Aún no hay medicamentos anotados.</p>'}
-        <p class="mc-mini mc-texto-2">Es la lista de la familia. No sustituye la indicación del médico.</p>
-      </section>`;
+  /* Ajustes: lo de este aparato (instalar, avisos) y de dónde viene Mi Contexto. */
+  let instalador = null; // el navegador lo entrega cuando la página se puede instalar
+  window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); instalador = ev; if (E && ruta().nombre === 'ajustes') pintar(); });
+  window.addEventListener('appinstalled', () => { instalador = null; if (E) pintar(); });
+  const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const conAvisos = () => E.avisos && 'Notification' in window && Notification.permission === 'granted';
+  vistas.ajustes = () => {
+    const p = esc(E.persona.nombre);
+    const sinAvisos = !('Notification' in window) ? 'Este navegador no muestra avisos.'
+      : Notification.permission === 'denied' ? 'Los avisos están bloqueados para este sitio. Se permiten desde los ajustes del navegador.' : '';
+    return `
+      <header class="vista__cabeza"><h1 class="mc-titulo">Ajustes</h1></header>
+      <div class="mc-pila ajustes">
+        <section class="mc-tarjeta mc-pila">
+          <h2 class="mc-encabezado">${ico('bajar')} Tenerla a la mano</h2>
+          ${instalada() ? '<p class="mc-texto-2">Mi Contexto ya está instalada en este aparato.</p>'
+            : instalador ? `<p class="mc-texto-2">Se abre como una aplicación, con su icono, sin barra del navegador.</p>
+               <button class="mc-boton" data-accion="instalar" style="align-self:flex-start">${ico('bajar')}Instalar Mi Contexto</button>`
+              : '<p class="mc-texto-2">En el menú de tu navegador elige «Instalar» o «Agregar a pantalla de inicio». En iPhone: Compartir y luego «Agregar a inicio».</p>'}
+        </section>
+
+        <section class="mc-tarjeta mc-pila">
+          <h2 class="mc-encabezado">${ico('campana')} Avisos</h2>
+          <label class="mc-fila" style="cursor:pointer;align-items:flex-start"><input type="checkbox" data-accion-cambio="avisos" ${conAvisos() ? 'checked' : ''} ${sinAvisos ? 'disabled' : ''} style="width:22px;height:22px;flex:none;accent-color:var(--mc-coral-600)">
+            <span><b>Avisarme cuando ${p} escuche o responda un mensaje</b><br><span class="mc-chico mc-texto-2">Llegan a este aparato mientras Mi Contexto esté abierta. Con la aplicación cerrada todavía no hay avisos.</span></span></label>
+          ${sinAvisos ? `<p class="mc-chico mc-texto-2">${sinAvisos}</p>` : ''}
+        </section>
+
+        ${admin() ? `<section class="mc-tarjeta mc-pila">
+          <h2 class="mc-encabezado">${ico('persona')} La pantalla de ${p}</h2>
+          <p class="mc-texto-2">Letra grande, voz lenta, fotos y silencio de noche.</p>
+          <button class="mc-boton mc-boton--suave" data-accion="editar-persona" style="align-self:flex-start">Cambiar</button>
+        </section>` : ''}
+
+        <section class="mc-tarjeta mc-pila">
+          <h2 class="mc-encabezado">Tu cuenta</h2>
+          <div class="mc-fila" style="flex-wrap:wrap"><a class="mc-boton mc-boton--suave" href="ayuda.html">Ayuda</a><button class="mc-boton mc-boton--linea" data-accion="salir">Salir</button></div>
+        </section>
+
+        <section class="mc-tarjeta acerca">
+          <span class="acerca__logo">${ico('sello')}</span>
+          <div class="mc-pila" style="gap:var(--mc-1)">
+            <p><b>Mi Contexto</b></p>
+            <p class="mc-chico mc-texto-2">Cada mensaje llega con su contexto.</p>
+            <p class="mc-chico mc-texto-2">Hecho por <a href="https://frontera42.com" target="_blank" rel="noopener">Frontera42.com</a> · Creado en Deskathon 2026</p>
+          </div>
+        </section>
+      </div>`;
   };
 
   async function preguntar(datos) {
@@ -1066,6 +1119,23 @@
         URL.revokeObjectURL(a.href);
       } catch (e) { aviso(e.message); }
     },
+    instalar: async () => {
+      if (!instalador) return;
+      instalador.prompt();
+      await instalador.userChoice.catch(() => null);
+      instalador = null;
+      pintar();
+    },
+    // El permiso lo da el navegador; la preferencia se guarda con la cuenta.
+    avisos: async (caja) => {
+      try {
+        let activos = caja.checked;
+        if (activos && Notification.permission !== 'granted') activos = (await Notification.requestPermission()) === 'granted';
+        recibir(await api.json('PUT', 'avisos', { activos }));
+        if (caja.checked && !activos) aviso('El navegador no dio permiso para avisos.');
+      } catch (e) { aviso(e.message); }
+      pintar();
+    },
     'ia-crear': () => conexionIA('POST'),
     'ia-quitar': () => conexionIA('DELETE'),
     'copiar-enlace': async (b) => {
@@ -1244,7 +1314,7 @@
 
     const yo = fam(E.yo);
     $('#pie').innerHTML = yo ? `<div class="mc-persona">${retrato(yo)}<div class="mc-crece"><div class="mc-persona__nombre">${esc(yo.nombre)}</div><div class="mc-persona__lazo">${esc(yo.lazo.charAt(0).toUpperCase() + yo.lazo.slice(1))} de ${esc(E.persona.nombre)}</div></div></div>` : '';
-    $('#pie').innerHTML += `<a class="entrada-salir" href="ayuda.html">Ayuda</a><button class="entrada-salir" data-accion="salir">Salir</button>`;
+    $('#pie').innerHTML += `<a class="entrada-salir" href="#/ajustes" ${actual('ajustes')}>Ajustes</a><a class="entrada-salir" href="ayuda.html">Ayuda</a><button class="entrada-salir" data-accion="salir">Salir</button>`;
 
     $('#vista').innerHTML = vistas[r.nombre](r.id);
     document.title = `Mi Contexto — ${r.nombre === 'bitacora' ? 'bitácora' : r.nombre}`;
@@ -1266,11 +1336,22 @@
 
   // Cuando la persona escucha o responde en su aparato, el portal se entera
   // solo. No se repinta mientras alguien escribe, para no borrarle el texto.
+  // Sólo hechos: quién escuchó o respondió. Nada si la pestaña está a la vista.
+  function avisarCambios(antes, ahora) {
+    if (!conAvisos() || document.visibilityState === 'visible') return;
+    for (const m of ahora.mensajes) {
+      const previo = antes.mensajes.find((x) => x.id === m.id);
+      if (previo?.estado !== 'pendiente' || !['escuchado', 'respondio'].includes(m.estado)) continue;
+      try { new Notification('Mi Contexto', { body: `${ahora.persona.nombre} ${m.estado === 'respondio' ? 'respondió' : 'escuchó'} el mensaje de ${fam(m.de)?.nombre || 'la familia'}.`, icon: '../kit/iconos/logo-192.png', tag: m.id }); } catch { /* hay navegadores que sólo avisan desde una app instalada */ }
+    }
+  }
+
   async function refrescar() {
     if (!E || borrador || grabando || buscando || nota || ent || $('#dialogo').open) return;
     try {
       const nuevo = await api.json('GET', `estado?v=${E.version}`);
       if (!nuevo || borrador || grabando || buscando || nota || ent || $('#dialogo').open) return;
+      avisarCambios(E, nuevo);
       E = nuevo;
       if (!document.activeElement?.matches('input, textarea, select')) pintar();
     } catch { /* sin conexión: se intenta en la siguiente vuelta */ }

@@ -1,0 +1,15 @@
+{
+  "name": "Mi Contexto",
+  "short_name": "Mi Contexto",
+  "description": "Mensajes de la familia, cada uno con su contexto.",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d6363b",
+  "icons": [
+    { "src": "../kit/iconos/logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "../kit/iconos/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

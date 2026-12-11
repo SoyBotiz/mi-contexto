@@ -199,3 +199,29 @@ form.charla__respuesta { width: 90%; }
 .consulta__pregunta { color: var(--mc-tinta-2); font-weight: 700; }
 .consulta__respuesta { font-weight: 800; line-height: 1.4; }
 .consulta--grande .consulta__respuesta { font-size: var(--mc-t-medio); }
+
+/* Inicio sin mensajes de hoy: una invitación, no un hueco. */
+.saludo__nota { margin: var(--mc-3) 0 var(--mc-5); color: color-mix(in srgb, var(--mc-papel) 92%, transparent); }
+.vacio { display: flex; flex-direction: column; align-items: center; gap: var(--mc-1); }
+.vacio__marca, .acerca__logo { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: var(--mc-r-medio); color: var(--mc-papel); background: var(--mc-coral-600); margin-bottom: var(--mc-2); }
+.vacio__marca .mc-icono, .acerca__logo .mc-icono { width: 34px; height: 34px; }
+
+/* Cuidados: la pregunta a la izquierda, la lista de medicamentos a la derecha. */
+.cuido { display: grid; gap: var(--mc-5); align-items: start; max-width: 1080px; }
+@media (min-width: 900px) { .cuido { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+.cuido__pregunta { display: flex; flex-direction: column; align-items: center; gap: var(--mc-3); text-align: center; }
+.cuido__pregunta .mc-subtitulo { margin: 0; text-wrap: balance; }
+.cuido__pregunta .charla__estado { color: var(--mc-tinta-2); }
+.cuido__anillo { position: relative; width: 132px; height: 132px; margin: var(--mc-2) 0; }
+.cuido__anillo .orbe { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cuido__anillo span { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mc-coral-600); }
+.cuido__anillo .mc-icono { width: 34px; height: 34px; }
+.medicina { display: flex; align-items: center; gap: var(--mc-2); padding: var(--mc-3) 0; border-top: 1px solid var(--mc-linea, color-mix(in srgb, var(--mc-tinta-2) 22%, transparent)); }
+.medicina:first-of-type { border-top: 0; }
+
+/* Ajustes */
+.ajustes { max-width: 680px; }
+.ajustes .mc-encabezado { display: flex; align-items: center; gap: var(--mc-2); margin: 0; }
+.acerca { display: flex; align-items: center; gap: var(--mc-4); }
+.acerca__logo { margin: 0; }
+.acerca a { color: inherit; font-weight: 800; }
