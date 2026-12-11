@@ -988,6 +988,14 @@ async def responder_entrevista(pregunta: str = Form(...), texto: str = Form(""),
         else:
             e.setdefault("historial", []).append(nueva)
             e["siguiente"] = r["siguiente"]
+        # La duda que dejó abierta esta respuesta se pregunta enseguida. Si la
+        # respuesta se corrigió, la duda vieja que nadie contestó se va.
+        contestadas = {h["pregunta"]["id"] for h in e["historial"]}
+        e["seguimientos"] = [g for g in e.get("seguimientos", []) if g["de"] != q["id"] or g["id"] in contestadas]
+        if r.get("seguimiento"):
+            g = {"id": "seg." + secrets.token_hex(3), "texto": r["seguimiento"], "de": q["id"]}
+            e["seguimientos"] = (e["seguimientos"] + [g])[-40:]
+            e["siguiente"] = g["id"]
         e.pop("pendiente", None)
         return d
 

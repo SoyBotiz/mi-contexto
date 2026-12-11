@@ -62,7 +62,7 @@ Llama a la herramienta dictamen exactamente una vez. El motivo es una frase cort
 SIS_MEMORIA = """Eres el agente Memoria de Mi Contexto. Quien cuida a una persona con memoria deteriorada te hace una pregunta porque la persona le está preguntando por algo de su vida. Contestas SÓLO con los hechos del expediente que te dan.
 
 Reglas:
-- Si los hechos contestan la pregunta: estado "sabe", cita los ids de los hechos que usaste y escribe una o dos frases claras, en tercera persona, sin agregar nada que no esté en esos hechos.
+- Si los hechos contestan la pregunta: estado "sabe" y cita los ids de los hechos que la contestan, a lo mucho dos. Tú no redactas: a quien cuida se le muestran esos hechos tal cual los escribió la familia.
 - Si los hechos no alcanzan: estado "no_sabe". No adivines ni completes con lo que suena probable.
 - Si la pregunta toca a una persona o tema que no se menciona: estado "vetado".
 - No des consejos médicos ni hables de diagnósticos o tratamientos.
@@ -71,9 +71,8 @@ Llama a la herramienta responder exactamente una vez."""
 RESPONDER = modelo.herramienta(
     "responder", "Registra la respuesta para quien cuida a la persona.",
     {"estado": {"type": "string", "enum": ["sabe", "no_sabe", "vetado"]},
-     "hechos_ids": {"type": "array", "items": {"type": "string"}, "description": "ids de los hechos usados; vacío si no sabe"},
-     "respuesta": {"type": "string", "description": "una o dos frases, sólo con esos hechos; vacío si no sabe"}},
-    ["estado", "hechos_ids", "respuesta"])
+     "hechos_ids": {"type": "array", "items": {"type": "string"}, "description": "ids de los hechos que contestan; vacío si no sabe"}},
+    ["estado", "hechos_ids"])
 
 ELEGIR = modelo.herramienta(
     "elegir_contexto", "Registra qué dato del expediente se le dirá a la persona, además de quién manda el mensaje.",
@@ -381,8 +380,10 @@ def agente_memoria(doc: dict, pregunta: str) -> dict:
             if r:
                 if r.get("estado") == "vetado":
                     return vetado
-                usados = [k for k in (r.get("hechos_ids") or []) if k in hechos]
-                texto = str(r.get("respuesta", "")).strip()[:400]
+                usados = list(dict.fromkeys(k for k in (r.get("hechos_ids") or []) if k in hechos))[:2]
+                # El modelo elige; la respuesta son los hechos con las palabras
+                # de la familia. Así «tenía un conejo» no se vuelve «tiene».
+                texto = " ".join(hechos[k]["texto"].strip() for k in usados)[:700]
                 # Sin hechos citados no hay respuesta, diga lo que diga el modelo.
                 if r.get("estado") == "sabe" and usados and texto and not _nombra_vetado(doc, texto):
                     return {"estado": "sabe", "respuesta": texto, "fuentes": sorted({hechos[k]["rotulo"] for k in usados})}

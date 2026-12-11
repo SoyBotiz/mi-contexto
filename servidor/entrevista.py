@@ -75,6 +75,7 @@ Reglas:
 - no_mencionar_personas y no_mencionar_temas: sólo si la familia pide no mencionarlos.
 - cuida: el nombre de quien cuida a la persona, si se dice.
 - respuesta_corregida: la misma respuesta, palabra por palabra, corrigiendo sólo nombres propios y lugares que la transcripción escribió mal (por ejemplo «cuernabaca» es «Cuernavaca»). No cambies, quites ni agregues palabras.
+- seguimiento: una sola duda que la respuesta deja abierta, o tipo vacío si no hace falta. tipo "que_paso" si habla en pasado de una mascota, persona o cosa querida (tenía, tuvo, era) y no dice qué fue de ella; "como_se_llama" si nombra una mascota o persona querida sin decir su nombre; "cuando" si cuenta algo sin decir en qué época. En sujeto copia las palabras de la respuesta que lo nombran (por ejemplo «un conejo»).
 - siguiente_id: de la lista de preguntas pendientes, la que más conviene ahora; cadena vacía si ya no hace falta ninguna.
 Si la respuesta no dice nada útil, deja todo vacío. Llama a la herramienta archivar exactamente una vez."""
 
@@ -86,7 +87,9 @@ ARCHIVAR = modelo.herramienta(
          "nombre": {"type": "string"}, "lazo": {"type": "string"}, "datos": _lista}, "required": ["nombre", "lazo"]}},
      "recuerdos": {"type": "array", "items": {"type": "object", "properties": {"titulo": {"type": "string"}}, "required": ["titulo"]}},
      "no_mencionar_personas": _lista, "no_mencionar_temas": _lista,
-     "cuida": {"type": "string"}, "respuesta_corregida": {"type": "string"}, "siguiente_id": {"type": "string"}},
+     "cuida": {"type": "string"}, "respuesta_corregida": {"type": "string"}, "siguiente_id": {"type": "string"},
+     "seguimiento": {"type": "object", "properties": {"tipo": {"type": "string", "enum": ["", "que_paso", "como_se_llama", "cuando"]},
+                                                      "sujeto": {"type": "string"}}}},
     ["familiares", "recuerdos", "respuesta_corregida", "siguiente_id"])
 
 
@@ -128,6 +131,33 @@ def corregida(original: str, propuesta) -> tuple[str, list[tuple[str, str]]]:
     return " ".join(b), cambios
 
 
+SEGUIR = {
+    "que_paso": "Dijiste «{s}» en pasado. ¿Qué pasó? ¿Conviene mencionárselo a {p}, o mejor no?",
+    "como_se_llama": "Mencionaste «{s}». ¿Cómo se llama, o cómo se llamaba?",
+    "cuando": "¿Qué edad tenía {p}, más o menos, cuando pasó lo de «{s}»?",
+}
+EN_PASADO = re.compile(r"\b(?:ten[ií]a|ten[ií]an|tuvo|tuvieron)\s+((?:un|una|unos|unas|su|sus)\s+[a-záéíóúñü]+)", re.I)
+
+
+def seguimiento_de(doc: dict, qid: str, respuesta: str, propuesto=None) -> str:
+    """La pregunta que sigue a una respuesta que dejó algo abierto. El modelo
+    sólo elige el tipo y señala el sujeto con palabras de la respuesta; la
+    pregunta la arma la plantilla. Sin modelo, la regla fija reconoce «tenía
+    un…». Un seguimiento no genera otro."""
+    if qid.startswith("seg."):
+        return ""
+    tipo, sujeto = "", ""
+    if isinstance(propuesto, dict):
+        tipo = propuesto.get("tipo") if propuesto.get("tipo") in SEGUIR else ""
+        sujeto = _dicho(propuesto.get("sujeto"), respuesta, 40)
+    if not (tipo and sujeto):
+        m = EN_PASADO.search(respuesta)
+        tipo, sujeto = ("que_paso", m.group(1)) if m else ("", "")
+    if not tipo or agentes.revision_fija(doc, sujeto):
+        return ""
+    return SEGUIR[tipo].format(s=sujeto, p=doc["persona"]["nombre"])
+
+
 def _familiar(doc: dict, nombre: str) -> dict | None:
     return next((f for f in doc["familia"] if contexto.llano(f["nombre"]) == contexto.llano(nombre)), None)
 
@@ -141,6 +171,12 @@ def pendientes(doc: dict) -> list[dict]:
              "cuida": any(f.get("cuida") for f in doc["familia"])}
     lista = [{"id": qid, "texto": plantilla.format(p=p["nombre"])}
              for qid, _, plantilla in PREGUNTAS if qid not in hechas and not sobra.get(qid)]
+    # Lo que quedó abierto en una respuesta va primero, mientras está fresco.
+    abiertas = [{"id": g["id"], "texto": g["texto"]} for g in e.get("seguimientos", []) if g["id"] not in hechas]
+    return abiertas + _resto(doc, e, hechas, p, lista)
+
+
+def _resto(doc: dict, e: dict, hechas: set, p: dict, lista: list[dict]) -> list[dict]:
     # Del banco, las que tocan en esta vuelta.
     tocadas = sum(1 for h in hechas if h.startswith("banco."))
     cupo = max(0, int(e.get("lote", LOTE)) - tocadas)
@@ -274,7 +310,7 @@ def sin_modelo(doc: dict, qid: str, respuesta: str) -> list[dict]:
     que = next((anota for q, anota, _ in PREGUNTAS if q == qid), "")
     if qid.startswith("mas."):
         que = {"recuerdo": "recuerdo", "evitar": "tema"}.get(qid.split(".")[1], "")
-    if qid.startswith("banco."):
+    if qid.startswith(("banco.", "seg.")):
         que = "recuerdo"
     corta = " ".join(respuesta.split())[:60].strip(" .")
     p = "p" + secrets.token_hex(3)
@@ -282,7 +318,7 @@ def sin_modelo(doc: dict, qid: str, respuesta: str) -> list[dict]:
         rotulo = {"apodo": "Le dicen", "vive": "Vive en", "nacio": "Nació en"}[que]
         return [{"id": p, "tipo": "persona", "texto": f"{rotulo} {corta}", "campo": que, "valor": corta}]
     if que == "recuerdo":
-        titulo = TITULOS.get(qid) or next((t for b, t, _ in BANCO if qid == f"banco.{b}"), "Otro recuerdo")
+        titulo = TITULOS.get(qid) or next((t for b, t, _ in BANCO if qid == f"banco.{b}"), "Lo que se contó después" if qid.startswith("seg.") else "Otro recuerdo")
         return [{"id": p, "tipo": "recuerdo", "texto": f"Recuerdo: {titulo}", "titulo": titulo, "cuerpo": respuesta[:600]}]
     if que == "tema" and corta and contexto.llano(corta) not in ("no", "nada", "ninguno", "ninguna"):
         return [{"id": p, "tipo": "veto_tema", "texto": f"No mencionar: {corta}", "tema": corta[:1].upper() + corta[1:]}]
@@ -315,14 +351,17 @@ def archivista(doc: dict, pregunta: dict, respuesta: str) -> dict:
                 pasos.append(f"Archivista anotó {len(props)} {'dato' if len(props) == 1 else 'datos'}."
                              if props else "Archivista no encontró datos para el expediente en esa respuesta.")
                 return {"respuesta": respuesta, "propuestas": props, "pasos": pasos,
+                        "seguimiento": seguimiento_de(doc, pregunta["id"], respuesta, extraido.get("seguimiento")),
                         "siguiente": sig if any(q["id"] == sig for q in cola) else ""}
         except Exception:
             pass
         props = sin_modelo(doc, pregunta["id"], respuesta)
         return {"respuesta": respuesta, "propuestas": props, "siguiente": "",
+                "seguimiento": seguimiento_de(doc, pregunta["id"], respuesta),
                 "pasos": ["El modelo no respondió. Archivista guardó tu respuesta tal cual."]}
     props = sin_modelo(doc, pregunta["id"], respuesta)
     return {"respuesta": respuesta, "propuestas": props, "siguiente": "",
+            "seguimiento": seguimiento_de(doc, pregunta["id"], respuesta),
             "pasos": ["Archivista guardó tu respuesta tal cual; sin modelo no separa nombres ni datos." if props
                       else "Sin modelo, Archivista no puede separar esta respuesta. Agrégalo a mano en Expediente."]}
 
