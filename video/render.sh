@@ -24,6 +24,10 @@ args=("$T/a-intro.wav:0" "$T/a-cierre.wav:$(python3 -c "import json;print(json.l
 nivelar() { local l; l=$(ffmpeg -nostdin -i "$1" -af ebur128 -f null - 2>&1 | grep -A1 'Integrated loudness' | grep -oE -- '-?[0-9.]+ LUFS' | cut -d' ' -f1)
   ffmpeg -nostdin -v error -y -i "$1" -af "volume=$(python3 -c "print(round(${3:--18} - ($l), 2))")dB,alimiter=limit=0.89,afade=d=0.015,areverse,afade=d=0.03,areverse" -ar 48000 "$2"; }
 mkdir -p $T/voz; for f in $V/voz/*.wav; do nivelar "$f" "$T/voz/$(basename $f)"; done
+# Las voces de la familia son notas grabadas con un teléfono: van un punto más bajas,
+# sin los agudos de estudio y con un soplido de fondo apenas audible.
+for f in $V/voz/mic-*.wav; do nivelar "$f" $T/voz/tmp.wav -19.5
+  ffmpeg -nostdin -v error -y -i $T/voz/tmp.wav -filter_complex "[0:a]highpass=f=110,lowpass=f=7800[v];anoisesrc=c=pink:a=${ESTATICA:-0.012}:r=48000[n];[v][n]amix=inputs=2:duration=first:normalize=0" -ar 48000 "$T/voz/$(basename $f)"; done
 nivelar $T/a-intro.wav $T/a-intro-n.wav -20; nivelar $T/a-cierre.wav $T/a-cierre-n.wav -20
 args=("$T/a-intro-n.wav:0" "$T/a-cierre-n.wav:${args[1]##*:}")
 while read -r f t; do args+=("$T/voz/$f.wav:$t"); done < <(python3 -c "import json;[print(v['voz'], v['t']) for v in json.load(open('$V/audio.json'))['voces']]")

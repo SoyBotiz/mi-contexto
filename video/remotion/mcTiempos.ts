@@ -130,7 +130,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "entrevista",
-  "dur": 18.92,
+  "dur": 19.33,
   "clip": "entrevista",
   "cap": [
    "01 · ENTREVISTADOR Y ARCHIVISTA",
@@ -151,7 +151,7 @@ export const ESCENAS: Escena[] = [
    ],
    [
     90.50999999999999,
-    95.495941,
+    95.90229,
     1
    ],
    [
@@ -180,13 +180,13 @@ export const ESCENAS: Escena[] = [
    ],
    [
     8.57,
-    13.41,
+    13.82,
     "«También le va a escribir su sobrina, Marisol, que vive en Cuernavaca.»",
     1
    ],
    [
-    15.46,
-    18.87,
+    15.87,
+    19.28,
     "Si algo se entendió mal, lo corriges ahí mismo.",
     0
    ]
@@ -208,12 +208,12 @@ export const ESCENAS: Escena[] = [
     0.42
    ],
    [
-    14.420000000000002,
+    14.829999999999998,
     1.396,
     0.42
    ],
    [
-    15.520000000000001,
+    15.929999999999998,
     1.54,
     0.62
    ],
@@ -431,7 +431,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "cuidado",
-  "dur": 9.52,
+  "dur": 9.3,
   "clip": "cuidado",
   "lado": "der",
   "cap": [
@@ -470,13 +470,13 @@ export const ESCENAS: Escena[] = [
    [
     10.53,
     16.33,
-    0.714
+    0.734
    ]
   ],
   "subs": [
    [
     1.5,
-    9.47,
+    9.25,
     "Si alguien más la cuida en casa, puede preguntar en voz alta. Recibe solo lo que la familia escribió.",
     0
    ]
