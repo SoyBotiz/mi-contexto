@@ -24,13 +24,13 @@ def texto(valor, largo: int) -> str:
 def identificador(valor) -> str:
     v = str(valor or "")
     if not ID.fullmatch(v):
-        raise HTTPException(422, "Llegó un dato con forma inesperada.")
+        raise HTTPException(422, "No se pudo guardar. Recarga la página e intenta otra vez.")
     return v
 
 
 def lista(valor, tope: int) -> list:
     if not isinstance(valor, list) or len(valor) > tope:
-        raise HTTPException(422, "Llegó una lista con forma inesperada.")
+        raise HTTPException(422, "No se pudo guardar. Recarga la página e intenta otra vez.")
     return valor
 
 
@@ -56,7 +56,7 @@ def foto(valor) -> str:
 
 def familiar(f) -> dict:
     if not isinstance(f, dict):
-        raise HTTPException(422, "Llegó un familiar con forma inesperada.")
+        raise HTTPException(422, "No se pudo guardar a esa persona. Recarga la página e intenta otra vez.")
     limpio = {
         "id": identificador(f.get("id")),
         "nombre": texto(f.get("nombre"), 60),
@@ -89,7 +89,7 @@ def expediente(nuevo: dict, actual: dict) -> dict:
         raise HTTPException(422, "El expediente llegó incompleto.")
     familia = [familiar(f) for f in lista(nuevo.get("familia"), 60)]
     if len({f["id"] for f in familia}) != len(familia):
-        raise HTTPException(422, "Hay dos personas con el mismo identificador.")
+        raise HTTPException(422, "Hay una persona repetida. Recarga la página e intenta otra vez.")
     quedan = {d.get("id") for d in lista(nuevo.get("dudas", []), 50) if isinstance(d, dict)}
     return {
         "persona": persona(nuevo.get("persona")),

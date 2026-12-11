@@ -317,7 +317,7 @@ def sesion(x_llave: str = Header(default="")) -> dict:
 def solo(*roles):
     def revisar(s: dict = Depends(sesion)) -> dict:
         if s["rol"] not in roles:
-            raise HTTPException(403, "Tu cuenta no puede hacer eso.")
+            raise HTTPException(403, "Eso lo hace quien creó la familia.")
         return s
     return revisar
 
@@ -408,7 +408,7 @@ def mensaje_de(doc: dict, mid: str) -> dict:
 
 def puede_ver(s: dict, m: dict):
     if s["rol"] == "familiar" and m["de"] != s["quien"]:
-        raise HTTPException(403, "Ese mensaje no es tuyo.")
+        raise HTTPException(403, "Ese mensaje es de otra persona de la familia.")
     if s["rol"] == "persona" and m["estado"] in SIN_ENVIAR:
         raise HTTPException(404, "Ese mensaje ya no existe.")
 
@@ -436,7 +436,7 @@ def datos_de_clave(datos: dict) -> str:
 def datos_de_cuenta(datos: dict) -> tuple[str, str]:
     correo_ = saneo.texto(datos.get("correo"), 120).lower()
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", correo_):
-        raise HTTPException(422, "Revisa tu correo.")
+        raise HTTPException(422, "Ese correo no parece completo. Revísalo.")
     clave = datos_de_clave(datos)
     if A.cuenta(correo_):
         raise HTTPException(409, "Ese correo ya tiene cuenta. Entra con tu contraseña.")
@@ -656,13 +656,13 @@ async def guardar_expediente(pedido: Request, s: dict = Depends(solo("admin"))):
     try:
         nuevo = json.loads(crudo)
     except ValueError:
-        raise HTTPException(422, "El expediente llegó incompleto.")
+        raise HTTPException(422, "No se pudo guardar. Recarga la página e intenta otra vez.")
 
     def aplicar(doc):
         limpio = saneo.expediente(nuevo, doc)
         yo = next((f for f in limpio["familia"] if f["id"] == s["quien"]), None)
         if not yo or yo["vetado"]:
-            raise HTTPException(422, "No puedes quitarte a ti del expediente.")
+            raise HTTPException(422, "Quien lleva el expediente no se puede quitar.")
         antes = agentes.hechos_del_expediente(doc)
         doc.update(limpio)
         marcar_origenes(doc, antes, s["quien"])
@@ -737,7 +737,7 @@ async def preparar_mensaje(texto: str = Form(""), audio: UploadFile | None = Fil
         raise HTTPException(422, "No encontramos quién manda el mensaje.")
     datos = await audio.read(TOPE_AUDIO + 1) if audio else b""
     if len(datos) > TOPE_AUDIO:
-        raise HTTPException(413, "El audio pesa demasiado. Manda uno más corto.")
+        raise HTTPException(413, "El audio es muy largo. Prueba con uno más corto.")
     texto = saneo.texto(texto, 2000)
     if not datos and not texto:
         raise HTTPException(422, "Graba tu mensaje o escríbelo.")
@@ -847,7 +847,7 @@ def descartar_mensaje(mid: str, s: dict = Depends(solo("admin", "familiar"))):
         m = mensaje_de(doc, mid)
         puede_ver(s, m)
         if m["estado"] not in SIN_ENVIAR:
-            raise HTTPException(409, "Un mensaje enviado no se descarta desde aquí.")
+            raise HTTPException(409, "Ese mensaje ya se envió.")
         doc["mensajes"].remove(m)
     A.cambiar(s["familia"], aplicar)
     return {"listo": True}
@@ -1037,7 +1037,7 @@ async def responder_entrevista(pregunta: str = Form(...), texto: str = Form(""),
         raise HTTPException(409, "Esa pregunta ya quedó atrás.")
     datos = await audio.read(TOPE_AUDIO + 1) if audio else b""
     if len(datos) > TOPE_AUDIO:
-        raise HTTPException(413, "El audio pesa demasiado.")
+        raise HTTPException(413, "El audio es muy largo. Prueba con uno más corto.")
     dicho = saneo.texto(texto, 1200)
     pasos = []
     if datos and not dicho:
@@ -1045,7 +1045,7 @@ async def responder_entrevista(pregunta: str = Form(...), texto: str = Form(""),
         oido = await run_in_threadpool(lambda: escucha.remota(datos, pista=pista) or escucha.local(datos, pista))
         dicho = saneo.texto((oido or {}).get("texto"), 1200)
         if not dicho:
-            raise HTTPException(422, "No se entendió la respuesta. Dila otra vez o escríbela.")
+            raise HTTPException(422, "No alcancé a entenderte. Dilo otra vez o escríbelo.")
         pasos.append("Escucha transcribió tu respuesta.")
     if not dicho:
         raise HTTPException(422, "Di o escribe tu respuesta.")
@@ -1213,14 +1213,14 @@ async def preguntar(texto: str = Form(""), audio: UploadFile | None = File(None)
     fid = s["familia"]
     datos = await audio.read(TOPE_AUDIO + 1) if audio else b""
     if len(datos) > TOPE_AUDIO:
-        raise HTTPException(413, "El audio pesa demasiado.")
+        raise HTTPException(413, "El audio es muy largo. Prueba con uno más corto.")
     pregunta = saneo.texto(texto, 400)
     if datos and not pregunta:
         pista = escucha.pista_de(A.leer(fid)[0])
         oido = await run_in_threadpool(lambda: escucha.remota(datos, pista=pista) or escucha.local(datos, pista))
         pregunta = saneo.texto((oido or {}).get("texto"), 400)
         if not pregunta:
-            raise HTTPException(422, "No se entendió la pregunta. Dila otra vez o escríbela.")
+            raise HTTPException(422, "No alcancé a entenderla. Dila otra vez o escríbela.")
     if not pregunta:
         raise HTTPException(422, "Di o escribe la pregunta.")
     doc, _ = A.leer(fid)
