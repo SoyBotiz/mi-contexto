@@ -398,7 +398,7 @@ class MemoriaAbierta(unittest.TestCase):
         self.assertEqual(r["result"]["serverInfo"]["name"], "mi-contexto")
         self.assertEqual(c.post("/api/mcp", headers=cab, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code, 202)
         nombres = [a["name"] for a in c.post("/api/mcp", headers=cab, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).json()["result"]["tools"]]
-        self.assertEqual(nombres, ["buscar_hecho", "que_no_se_menciona", "contexto_para"])
+        self.assertEqual(nombres, ["buscar_hecho", "que_no_se_menciona", "resumen_de_la_semana", "contexto_para"])
         self.assertEqual(c.post("/api/mcp", json={"jsonrpc": "2.0", "id": 3, "method": "tools/list"}).status_code, 401)
         self.assertEqual(self.llamar("buscar_hecho", consulta="¿Carmen tuvo un gato?")["hechos"][0]["id"], "a.a1")
         self.assertEqual(self.llamar("buscar_hecho", consulta="su caballo")["estado"], "no_esta")
@@ -813,3 +813,18 @@ class Avisos(unittest.TestCase):
         self.assertTrue(c.put("/api/avisos", json={"activos": True}, headers=H(llave)).json()["avisos"])
         self.assertFalse(c.put("/api/avisos", json={"activos": "si"}, headers=H(llave)).json()["avisos"])
         self.assertEqual(c.put("/api/avisos", json={"activos": True}).status_code, 401)
+
+
+class BitacoraEnHechos(unittest.TestCase):
+    def test_cuenta_la_semana_sin_texto_ni_vetados(self):
+        llave = c.get("/api/demo").json()["llave"]
+        b = c.get("/api/bitacora", headers=H(llave)).json()
+        self.assertEqual(len(b["dias"]), 7)
+        self.assertEqual(b["recibidos"], sum(d["recibidos"] for d in b["dias"]))
+        self.assertGreaterEqual(b["recibidos"], b["escuchados"])
+        self.assertGreaterEqual(b["escuchados"], b["respondidos"])
+        self.assertNotIn("Pedro", str(b))
+        self.assertNotIn("texto", str(b))
+
+    def test_solo_quien_armo_la_familia(self):
+        self.assertEqual(c.get("/api/bitacora").status_code, 401)
