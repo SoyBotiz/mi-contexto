@@ -1,0 +1,36 @@
+/* Colores de Deska (cambian con su tema) y un solo acento propio: el coral de Mi Contexto. */
+:root { --coral: #d6363b; --ok: #157a52; --veto: #5b4bb5; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--deska-bg); color: var(--deska-text); font: 14px/1.45 var(--deska-font-ui); }
+main { display: flex; flex-direction: column; gap: 12px; padding: 14px; min-height: 100vh; }
+h1 { margin: 0; font-size: 18px; line-height: 1.25; }
+h2 { margin: 0; font-size: 14px; }
+p { margin: 0; }
+.tenue { opacity: 0.72; }
+.mini { font-size: 12px; }
+.fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.entre { justify-content: space-between; }
+.caja { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--deska-radius, 12px); background: var(--deska-surface); border: 1px solid var(--deska-border); overflow-wrap: anywhere; }
+button, .boton { font: inherit; font-weight: 700; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--deska-border); background: var(--deska-surface); color: var(--deska-text); cursor: pointer; }
+button.principal { background: var(--coral); border-color: var(--coral); color: #fff; }
+button.enlace { border: 0; background: none; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--deska-focus); outline-offset: 2px; }
+textarea, input { width: 100%; font: inherit; color: var(--deska-text); background: var(--deska-bg); border: 1px solid var(--deska-border); border-radius: var(--deska-radius-small, 8px); padding: 9px 10px; }
+input.codigo { text-transform: uppercase; letter-spacing: 0.3em; text-align: center; font-weight: 800; font-size: 18px; }
+.chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; border: 1px solid var(--deska-border); white-space: nowrap; }
+.chip.ok { color: var(--ok); border-color: var(--ok); }
+.chip.pide { color: var(--coral); border-color: var(--coral); }
+.chip.veto { color: var(--veto); border-color: var(--veto); }
+.mensaje { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--deska-border); }
+.mensaje:first-of-type { border-top: 0; }
+.mensaje img, .inicial { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--deska-border); display: grid; place-items: center; font-weight: 800; }
+.mensaje p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pasos { display: flex; flex-direction: column; gap: 6px; }
+.paso { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+.paso i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 800; color: #fff; background: var(--ok); }
+.paso.espera i { background: var(--deska-border); color: var(--deska-text); }
+.paso.ahora i { background: var(--coral); }
+.contexto { font-weight: 700; }
+.aviso { padding: 10px 12px; border-radius: var(--deska-radius-small, 8px); border: 1px solid var(--veto); color: var(--veto); font-weight: 700; }
+.error { color: var(--coral); font-weight: 700; min-height: 1.3em; }

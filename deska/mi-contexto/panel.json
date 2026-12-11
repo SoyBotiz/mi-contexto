@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "mi-contexto",
+  "name": "Mi Contexto",
+  "version": "0.1.0",
+  "description": "Escribe a tu familiar con memoria deteriorada: los agentes le agregan quién le habla y lo dicen en voz.",
+  "author": "Frontera42",
+  "icon": "icon.svg",
+  "color": "#d6363b",
+  "category": "productivity",
+  "permissions": ["notify", "open-url"],
+  "network": ["micontexto.frontera42.com"],
+  "sdk": 1,
+  "contributes": {
+    "panel": { "entry": "index.html", "scope": "workspace", "size": { "width": 380, "height": 600 } }
+  }
+}

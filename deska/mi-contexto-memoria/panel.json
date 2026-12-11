@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "mi-contexto-memoria",
+  "name": "Mi Contexto: Memoria",
+  "version": "0.1.0",
+  "description": "El expediente de tu familiar, para tus agentes: lo leen, buscan en él y proponen mensajes sin tocar lo vetado.",
+  "author": "Frontera42",
+  "icon": "icon.svg",
+  "color": "#d6363b",
+  "category": "productivity",
+  "permissions": ["agent", "clipboard-write"],
+  "sdk": 8,
+  "contributes": {
+    "panel": { "entry": "index.html", "scope": "workspace", "size": { "width": 380, "height": 560 } }
+  },
+  "agent": {
+    "summary": "Guarda el expediente que la familia escribió. Tus agentes lo leen, buscan en él y proponen mensajes.",
+    "actions": [
+      {
+        "name": "leer_expediente",
+        "description": "Lee los hechos que la familia escribió sobre la persona y la lista de lo que no se le menciona.",
+        "kind": "read",
+        "input": { "type": "object" },
+        "output": {
+          "type": "object",
+          "properties": {
+            "persona": { "type": "string", "maxLength": 80 },
+            "instrucciones": { "type": "string", "maxLength": 600 },
+            "hechos": {
+              "type": "array", "maxItems": 100,
+              "items": { "type": "object", "properties": { "titulo": { "type": "string", "maxLength": 120 }, "texto": { "type": "string", "maxLength": 700 } }, "required": ["titulo", "texto"] }
+            },
+            "no_se_menciona": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 160 } }
+          },
+          "required": ["persona", "hechos", "no_se_menciona"]
+        }
+      },
+      {
+        "name": "buscar_hecho",
+        "description": "Busca en el expediente los hechos que hablan de algo. Si no hay ninguno, lo dice; nunca inventa.",
+        "kind": "read",
+        "input": { "type": "object", "properties": { "consulta": { "type": "string", "maxLength": 200 } }, "required": ["consulta"] },
+        "output": {
+          "type": "object",
+          "properties": {
+            "esta": { "type": "boolean" },
+            "vetado": { "type": "boolean" },
+            "hechos": {
+              "type": "array", "maxItems": 5,
+              "items": { "type": "object", "properties": { "titulo": { "type": "string", "maxLength": 120 }, "texto": { "type": "string", "maxLength": 700 } }, "required": ["titulo", "texto"] }
+            }
+          },
+          "required": ["esta", "vetado", "hechos"]
+        }
+      },
+      {
+        "name": "proponer_mensaje",
+        "description": "Deja un borrador de mensaje para que la familia lo revise. Se rechaza con invalid si toca algo que no se menciona.",
+        "kind": "write",
+        "input": {
+          "type": "object",
+          "properties": { "de": { "type": "string", "maxLength": 60 }, "texto": { "type": "string", "maxLength": 600 } },
+          "required": ["de", "texto"]
+        }
+      }
+    ]
+  }
+}
