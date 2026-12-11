@@ -35,6 +35,8 @@ MUESTRA = Path(os.environ.get("MC_VOZ_MUESTRA", Path(__file__).parent / "voz"))
 IP = os.environ.get("MC_VOZ_IP", "127.0.0.1")
 PUERTO = int(os.environ.get("MC_VOZ_PUERTO", "8792"))
 TOPE_TEXTO = 400
+# Entonación de la voz principal cuando el pedido no la dice (0 = la del modelo).
+TEMPERATURA = float(os.environ.get("MC_VOZ_TEMPERATURA", "0") or 0)
 
 torch.backends.cuda.matmul.allow_tf32 = True
 torch.backends.cudnn.allow_tf32 = True
@@ -119,7 +121,7 @@ class Manejador(BaseHTTPRequestHandler):
                 return self._responder(400, b'{"error": "falta el texto"}')
             temp = pedido.get("temperatura")
             temp = min(1.1, max(0.4, float(temp))) if isinstance(temp, (int, float)) else None
-            self._responder(200, decir(texto, voz, temp), "audio/wav")
+            self._responder(200, decir(texto, voz, temp or (not voz and TEMPERATURA) or None), "audio/wav")
         except Exception as e:  # el servidor principal tiene su respaldo
             self._responder(500, json.dumps({"error": str(e)[:200]}).encode())
 

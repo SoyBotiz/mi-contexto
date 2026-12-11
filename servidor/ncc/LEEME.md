@@ -49,4 +49,4 @@ una persona: sólo se usa con su permiso y nunca se sube al repositorio.
 El servidor graba el contexto por frases y guarda cada una: «Este mensaje te
 lo manda Rosa, tu hija.» se genera una vez por persona y después sólo se
 genera lo nuevo. Para tener más voces en el mismo servicio (cada una con su
-permiso), `MC_VOZ_OTRAS="nombre=/carpeta"` y el pedido lleva `"voz": "nombre"`.
+permiso), `MC_VOZ_TEMPERATURA` (entonación por omisión de la voz principal; en uso 0.9), `MC_VOZ_OTRAS="nombre=/carpeta"` y el pedido lleva `"voz": "nombre"`.
