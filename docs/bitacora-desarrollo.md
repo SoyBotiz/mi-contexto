@@ -95,3 +95,10 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Medidor.** `video/calificar.py` mide tono, cierre, ritmo, pausas y cortes de cada audio y dice cuáles regrabar. No detecta IA: mide lo que hace que una voz suene a máquina. Umbrales calibrados con demos calificados de oído.
 - **Voces.** Ocho regrabadas (cinco tomas de cada una, se queda la que pasa el medidor y dice el texto completo). De la frase nueva hicieron falta diez tomas.
 - **Video.** La cámara se acerca 1.8 veces más a cada pantalla, una frase nueva explica de dónde sale el contexto y la parte de otras IA nombra el conector MCP. Dura 116.7 s. Es versión de trabajo: las tomas de pantalla se vuelven a grabar al final.
+
+## Paso 53 — Editar recuerdos y temas que no se mencionan (11 de diciembre)
+
+- **Recuerdos.** Cada recuerdo del expediente tiene su lápiz: se cambia título, época y texto, se le quita la foto o se quita el recuerdo entero. Antes sólo se podían agregar.
+- **No se menciona.** Cada tema tiene lápiz además de quitar.
+- Probado en navegador a 1280 y 375 px con la familia de ejemplo: editar, recargar y quitar; sin errores de consola ni desborde.
+- **Video.** Regrabadas las voces con palabras cortadas; el medidor ahora marca audios que empiezan o terminan cortados. En la parte de quien cuida sólo habla el narrador.
