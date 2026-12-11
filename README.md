@@ -2,7 +2,7 @@
 
 Cada mensaje llega con su contexto.
 
-Una persona con memoria deteriorada recibe una nota de voz de su hija y no siempre sabe quién le habla. Mi Contexto antepone a cada mensaje lo que necesita para entenderlo: «Este mensaje te lo manda Rosa, tu hija. Rosa vive en Francia.» Luego lo reproduce y le deja responder con su voz.
+Una persona con memoria deteriorada (por demencia, por un traumatismo o por otra causa) recibe una nota de voz de su hija y no siempre sabe quién le habla. Mi Contexto antepone a cada mensaje lo que necesita para entenderlo: «Este mensaje te lo manda Rosa, tu hija. Rosa vive en Francia.» Luego lo reproduce y le deja responder con su voz.
 
 Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante el evento.
 

@@ -23,7 +23,7 @@ Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay
 | Lo dicho también va escrito | En pantalla van el título («Rosa, tu hija») y el dato («Rosa vive en Francia.»); no se repite la frase completa para no saturar. El texto del mensaje se muestra mientras suena | `app/persona.js` (fase `oyendo`) | Cumple |
 | Voz calmada, clara, con pausas | Voz del navegador a 0.92 de velocidad, provisional | `app/persona.js` (`decir`) | Parcial: falta elegir la voz definitiva |
 | Botones de unos 20 mm con 10 mm entre ellos | 88 px de alto y 40 px de separación | `app/persona.css` | Parcial: falta medir en milímetros en el aparato real |
-| Probar con personas que viven con demencia | — | — | Falta |
+| Probar con personas que viven con memoria deteriorada | — | — | Falta |
 
 ## Lo que la guía pide evitar
 
@@ -53,4 +53,5 @@ Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay
 - Voz definitiva (natural o conocida).
 - Medir tamaños en milímetros en la tableta o teléfono real.
 - Fotos reales en la familia de ejemplo, con permiso de quien aparezca.
-- Prueba con una persona que viva con demencia y su familia.
+- Prueba con una persona con memoria deteriorada y su familia.
+- Revisar guías específicas de traumatismo y evento vascular; lo leído es sobre todo de demencia.

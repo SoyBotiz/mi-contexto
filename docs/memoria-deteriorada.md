@@ -2,6 +2,25 @@
 
 Resumen propio de guías publicadas, revisadas el 10 de diciembre de 2026. Aplica a la **pantalla de la persona**; el portal de la familia sigue reglas normales de accesibilidad.
 
+## Alcance
+
+Mi Contexto es para **memoria deteriorada**, no para un diagnóstico en particular:
+
+- demencia, incluido Alzheimer;
+- pérdida de memoria por traumatismo o daño cerebral;
+- pérdida de memoria tras un evento vascular u otra causa.
+
+**Qué respalda esta guía y qué no.** Casi todas las fuentes leídas son sobre demencia; la del W3C cubre discapacidad cognitiva en general. No se revisaron guías específicas de traumatismo ni de evento vascular. Las reglas de abajo se aplican a todos los casos como punto de partida prudente, no como algo probado para cada uno.
+
+**Lo que cambia entre casos, y por eso lo decide la familia en el expediente:**
+
+- cuánto contexto necesita la persona (sólo quién habla, o también un dato);
+- si los mensajes suenan solos o esperan un toque;
+- qué temas no se mencionan, por ejemplo el accidente mismo;
+- la edad y el trato: una persona joven en recuperación no es una persona mayor.
+
+El producto no diagnostica, no mide la memoria y no dice a qué caso pertenece nadie.
+
 Ninguna fuente habla de una interfaz coral en pantalla. Donde la regla es deducción nuestra y no cita, se marca como **(deducción)**.
 
 ## Sí

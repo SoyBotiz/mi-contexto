@@ -4,7 +4,7 @@ Instrucciones para cualquier agente de código que trabaje en este repositorio.
 
 ## Qué es
 
-Mi Contexto: mensajes de la familia para una persona con memoria deteriorada, cada uno precedido de su contexto. Lee `README.md` para el panorama y el estado.
+Mi Contexto: mensajes de la familia para una persona con memoria deteriorada (demencia, traumatismo u otra causa), cada uno precedido de su contexto. No se nombra ningún diagnóstico en la interfaz. Lee `README.md` para el panorama y el estado.
 
 ## Mapa
 
