@@ -828,3 +828,12 @@ class BitacoraEnHechos(unittest.TestCase):
 
     def test_solo_quien_armo_la_familia(self):
         self.assertEqual(c.get("/api/bitacora").status_code, 401)
+
+
+class MemoriaConNombresCortos(unittest.TestCase):
+    def test_pregunta_por_un_familiar_de_nombre_corto(self):
+        llave = c.get("/api/demo").json()["llave"]
+        r = c.post("/api/cuidado/pregunta", headers=H(llave), data={"texto": "¿Quién es Ana?"}).json()["consulta"]
+        self.assertEqual(r["estado"], "sabe")
+        self.assertIn("Ana", r["respuesta"])
+        c.post("/api/restaurar", headers=H(llave))
