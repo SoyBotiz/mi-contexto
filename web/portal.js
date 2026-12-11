@@ -650,22 +650,31 @@
   /* Cuidados: para quien cuida a la persona. Preguntas que Memoria contesta
      sólo con el expediente, y la lista de medicamentos. */
   let buscando = false;
-  const consulta = (q) => `<div class="mc-contexto">
-      <div class="mc-contexto__rotulo">«${esc(q.pregunta)}»</div>
-      <p style="font-weight:800">${esc(q.respuesta)}</p>
-      ${q.fuentes?.length ? `<p class="mc-mini mc-texto-2" style="margin-top:6px">Del expediente: ${esc(q.fuentes.join(', '))}</p>` : ''}
-    </div>`;
+  const SELLO = { sabe: ['ok', 'Está en el expediente'], no_sabe: ['espera', 'No está en el expediente'], vetado: ['espera', 'No se menciona'] };
+  const consulta = (q, grande) => {
+    const [tono, rotulo] = SELLO[q.estado] || SELLO.no_sabe;
+    return `<article class="consulta ${grande ? 'consulta--grande' : ''}">
+      <p class="consulta__pregunta">«${esc(q.pregunta)}»</p>
+      <span class="mc-chip mc-chip--${tono}">${rotulo}</span>
+      <p class="consulta__respuesta">${esc(q.respuesta)}</p>
+      ${q.fuentes?.length ? `<p class="mc-mini mc-texto-2">Así lo escribió la familia en: ${esc(q.fuentes.join(', '))}</p>` : ''}
+      ${grande && q.estado === 'no_sabe' && admin() ? '<a class="mc-boton mc-boton--chico mc-boton--suave" href="#/expediente">Agregarlo al expediente</a>' : ''}
+    </article>`;
+  };
   vistas.cuidado = () => {
     const p = esc(E.persona.nombre);
     const consultas = [...(E.consultas || [])].reverse();
     const meds = E.medicamentos || [];
+    if (!orbeVivo) { orbeVivo = true; requestAnimationFrame(animarOrbe); }
+    const oyendo = grabando === 'pregunta';
     const accion = buscando
-      ? `<p class="mc-texto-2" style="text-align:center">Buscando en el expediente…</p>`
-      : grabando === 'pregunta'
-        ? `${onda}<button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="pregunta-lista">${ico('listo')}Ya terminé</button>`
-        : `<button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="pregunta-grabar">${ico('mic')}Preguntar</button>
-           <details>
-             <summary class="mc-chico" style="font-weight:800;cursor:pointer">Prefiero escribirla</summary>
+      ? `<p class="charla__estado" role="status">Buscando en el expediente…</p>`
+      : oyendo
+        ? `<p class="charla__estado" role="status">Te escucho. Cuando te calles, busco.</p>
+           <button class="mc-boton mc-boton--grande" data-accion="pregunta-lista">${ico('listo')}Ya terminé</button>`
+        : `<button class="mc-boton mc-boton--grande" data-accion="pregunta-grabar">${ico('mic')}Preguntar</button>
+           <details class="charla__escribir">
+             <summary class="mc-chico">Prefiero escribirla</summary>
              <form class="en-linea" data-form="pregunta" style="margin-top:var(--mc-3)">
                <div class="mc-campo"><label for="pregunta" class="mc-oculto">Tu pregunta</label><input id="pregunta" name="texto" required placeholder="${p} me pregunta por su gato"></div>
                <button class="mc-boton mc-boton--suave" aria-label="Preguntar">${ico('listo')}</button>
@@ -674,12 +683,17 @@
     return `
       <header class="vista__cabeza"><h1 class="mc-titulo">Cuidados</h1></header>
 
-      <section class="mc-tarjeta mc-pila" style="max-width:680px">
-        <h2 class="mc-encabezado">¿Qué te está preguntando ${p}?</h2>
-        ${accion}
-        ${consultas[0] ? consulta(consultas[0]) : ''}
-        ${consultas.length > 1 ? `<details><summary class="mc-chico" style="font-weight:800;cursor:pointer">Preguntas anteriores</summary><div class="mc-pila" style="margin-top:var(--mc-3)">${consultas.slice(1, 8).map(consulta).join('')}</div></details>` : ''}
+      <section class="mc-tarjeta mc-tarjeta--alta" style="max-width:680px">
+        <div class="charla__centro">
+          <div class="orbe orbe--chica ${buscando ? 'es-anotando' : oyendo ? 'es-oyendo' : ''}" aria-hidden="true"><div class="orbe__barras" id="orbe">${'<i></i>'.repeat(BARRAS)}</div></div>
+          <h2 class="charla__subtitulo">¿Qué te está preguntando ${p}?</h2>
+          <p class="mc-chico mc-texto-2">Dilo en voz alta. Te contesto sólo con lo que la familia escribió.</p>
+          ${accion}
+        </div>
       </section>
+
+      ${consultas[0] ? `<section style="max-width:680px">${consulta(consultas[0], true)}</section>` : ''}
+      ${consultas.length > 1 ? `<details style="max-width:680px"><summary class="mc-chico" style="font-weight:800;cursor:pointer">Preguntas anteriores (${consultas.length - 1})</summary><div class="mc-pila" style="margin-top:var(--mc-3)">${consultas.slice(1, 8).map((q) => consulta(q)).join('')}</div></details>` : ''}
 
       <section class="mc-tarjeta mc-pila" style="max-width:680px">
         <div class="vista__cabeza">
@@ -893,8 +907,19 @@
       responderEntrevista(datos);
     },
     'entrevista-saltar': () => { callarPregunta(); soltarMicrofono(); entrevistar('POST', 'entrevista/saltar', { pregunta: ent.pregunta.id }); },
-    'pregunta-grabar': () => grabar('pregunta'),
+    'pregunta-grabar': async () => {
+      audioCtx();
+      await grabar('pregunta');
+      if (grabando !== 'pregunta') return;
+      // Igual que en la entrevista: al callar, busca sola.
+      equipo.oido = alCallar(equipo.flujo, (hablo) => {
+        if (grabando !== 'pregunta') return;
+        if (hablo) acciones['pregunta-lista']();
+        else { soltarMicrofono(); pintar(); }
+      });
+    },
     'pregunta-lista': async () => {
+      if (grabando !== 'pregunta') return;
       const { blob } = await terminarGrabacion();
       const datos = new FormData();
       datos.append('audio', blob, 'pregunta');

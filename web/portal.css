@@ -187,3 +187,13 @@ form.charla__respuesta { width: 90%; }
 
 /* El botón del menú no hereda el hover gris de los enlaces: conserva su contraste. */
 .portal__menu a.mc-boton:hover, .portal__menu a.mc-boton[aria-current="page"] { background: var(--mc-coral-700); color: #fff; }
+
+/* Cuidados: la respuesta es lo importante de la pantalla. */
+.orbe--chica { width: 120px; height: 120px; }
+.orbe--chica .orbe__barras { height: 56px; gap: 2px; }
+.orbe--chica .orbe__barras i { width: 2px; }
+.consulta { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mc-2); padding: var(--mc-4); border-radius: var(--mc-r-medio); background: var(--mc-papel); border: 1px solid var(--mc-linea); overflow-wrap: anywhere; }
+.consulta--grande { padding: var(--mc-5); border-radius: var(--mc-r-grande); box-shadow: var(--mc-sombra-1); }
+.consulta__pregunta { color: var(--mc-tinta-2); font-weight: 700; }
+.consulta__respuesta { font-weight: 800; line-height: 1.4; }
+.consulta--grande .consulta__respuesta { font-size: var(--mc-t-medio); }
