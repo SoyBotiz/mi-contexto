@@ -1,0 +1,25 @@
+#!/bin/bash
+# render.sh  — corre en el nodo con tarjeta gráfica, dentro del estudio de Remotion.
+# Cuadros por tramos, NVENC, y la mezcla: narración y voces de la app encima, música abajo.
+set -e
+E=~/promo/estudio2; V=~/micontexto/video; T=~/promo/tr-mc; COMP=mi-contexto
+cd $E; B=$(find ~/.cache/ms-playwright/chromium_headless_shell-1255 -name chrome-headless-shell -type f | head -1)
+rm -rf $T; mkdir -p $T/cuadros
+TOTAL=$(python3 -c "import json;print(json.load(open('$V/audio.json'))['total'])")
+N=$(awk -v t=$TOTAL 'BEGIN{printf "%d", t*30+0.5}')
+npx remotion bundle src/index.ts --out-dir=$T/paquete --public-dir=$E/public-mc </dev/null > $T/paquete.log 2>&1 || { tail -5 $T/paquete.log; exit 1; }
+for ((a=${DESDE:-0}; a<${HASTA:-$N}; a+=400)); do b=$((a+399<N-1 ? a+399 : N-1))
+  for intento in 1 2 3; do
+    npx remotion render $T/paquete $COMP $T/cuadros --sequence --image-format=jpeg --jpeg-quality=95 --frames=$a-$b --browser-executable=$B --gl=${GL:-vulkan} --concurrency=${CONC:-8} </dev/null > $T/$a.log 2>&1 && break
+    echo "reintento $a: $(grep -m1 -A1 'rror' $T/$a.log | tail -1)"; [ $intento -eq 3 ] && exit 1
+  done; echo "tramo $a listo"
+done
+for f in $T/cuadros/element-*.jpeg; do k=${f##*element-}; k=${k%.jpeg}; mv "$f" "$(printf "%s/cuadros/c%05d.jpeg" $T $((10#$k)))"; done
+[ -n "$HASTA" ] && exit 0
+ffmpeg -nostdin -v error -y -framerate 30 -i "$T/cuadros/c%05d.jpeg" -c:v h264_nvenc -preset p7 -tune hq -rc vbr -cq 16 -b:v 0 -pix_fmt yuv420p $T/mudo.mp4
+ffmpeg -nostdin -v error -y -i $E/public-mc/mc/intro.mp4 -vn $T/a-intro.wav; ffmpeg -nostdin -v error -y -i $E/public-mc/mc/cierre.mp4 -vn $T/a-cierre.wav
+args=("$T/a-intro.wav:0" "$T/a-cierre.wav:$(python3 -c "import json;print(json.load(open('$V/audio.json'))['cierre'])")")
+while read -r f t; do args+=("$V/voz/$f.wav:$t"); done < <(python3 -c "import json;[print(v['voz'], v['t']) for v in json.load(open('$V/audio.json'))['voces']]")
+~/promo/mezcla.sh $T/audio.wav ~/promo/musica/${MUSICA:-piano.wav} ${OFF:-3.2} $TOTAL "${args[@]}" >/dev/null
+ffmpeg -nostdin -v error -y -i $T/mudo.mp4 -i $T/audio.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -t $TOTAL $V/mi-contexto.mp4
+echo "FIN $V/mi-contexto.mp4 $(ffprobe -v error -show_entries format=duration -of csv=p=0 $V/mi-contexto.mp4)"
