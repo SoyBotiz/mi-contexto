@@ -87,7 +87,7 @@ El frente no tiene compilación ni dependencias.
 - Ajustes: instalar como aplicación, avisos en el aparato y acerca de.
 
 **Aún no**
-- Probar los paneles dentro de la aplicación Deska.
+- Enviar los paneles de Deska a revisión (ya probados dentro de Deska 2.10.0).
 - Avisos con la aplicación cerrada.
 - Transcripción de la respuesta de la persona.
 - Distinguir voces por su sonido.

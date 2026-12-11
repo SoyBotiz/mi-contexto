@@ -22,4 +22,11 @@ Dos paneles de comunidad. Son dos porque Deska no deja que un panel con acciones
 
 ## Qué se probó y qué no
 
-Probado: revisión de `panel.json` con las herramientas de `deska-panel-examples` (el panel con red), el flujo completo del primero en su vista previa contra el servidor en línea, y las tres acciones del segundo con un `deska` simulado. No probado: dentro de la aplicación Deska real ni con un agente real llamando al MCP.
+Probado el 10 de diciembre dentro de **Deska 2.10.0 en Linux**, con las dos carpetas cargadas desde «Crear un panel»:
+
+| Panel | Qué se comprobó en Deska |
+|---|---|
+| `mi-contexto` | Deska acepta su `panel.json`; entra con la familia de ejemplo; prepara un mensaje con los cuatro agentes y lo envía; un mensaje que toca un tema vetado no se envía y dice por qué; Cuidados contesta con el expediente; la voz se descarga y se toca; el título del panel cambia a «3 sin escuchar» |
+| `mi-contexto-memoria` | Deska acepta su `panel.json` con MCP; desde «Probar una acción»: `leer_expediente` (11 hechos, 3 vetos), `buscar_hecho` (encuentra el gato; marca vetada la venta de la casa), `proponer_mensaje` (acepta uno, rechaza con `invalid` el que toca lo vetado) |
+
+No probado: un agente real (Dex u otro) llamando al MCP en una tarea, el aviso de «escuchó o respondió», entrar con código de vínculo desde Deska, y la revisión de Deska para publicar (no se ha enviado).
