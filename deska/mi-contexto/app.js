@@ -33,7 +33,7 @@ async function pedir(metodo, ruta, cuerpo, form) {
     if (!r.ok) throw new Error(dato.detail || 'No se pudo. Prueba otra vez.');
     return dato;
   } catch (e) {
-    throw new Error(e.name === 'AbortError' ? 'El servidor tardó demasiado.' : e.message === 'Failed to fetch' ? 'No hay conexión con Mi Contexto.' : e.message);
+    throw new Error(e.name === 'AbortError' ? 'Tardó demasiado. Prueba otra vez.' : e.message === 'Failed to fetch' ? 'No hay conexión con Mi Contexto.' : e.message);
   } finally { clearTimeout(reloj); }
 }
 
@@ -42,7 +42,7 @@ const ESTADO = { respondio: ['', 'Respondió'], escuchado: ['ok', 'Escuchado'], 
 
 function entrada() {
   return `<h1>Mi Contexto</h1>
-    <p class="tenue">Mensajes de la familia para una persona con memoria deteriorada. Antes de cada mensaje, ella oye quién le habla.</p>
+    <p class="tenue">No es un chat. Cada mensaje de la familia llega con su contexto: antes de oírlo, tu familiar oye quién le habla y de qué.</p>
     <div class="caja">
       <h2>Ya tengo familia en Mi Contexto</h2>
       <p class="mini tenue">En el portal, abre «Expediente» y pide un código para Deska. Dura diez minutos y sirve una vez. Aquí no se escribe ninguna contraseña.</p>
@@ -50,7 +50,7 @@ function entrada() {
     </div>
     <div class="caja">
       <h2>Sólo quiero verlo</h2>
-      <p class="mini tenue">Una familia de ejemplo, ficticia. Lo que hagas se puede restaurar.</p>
+      <p class="mini tenue">Una familia de ejemplo, ficticia. Prueba lo que quieras.</p>
       <button data-a="ejemplo">Ver la familia de ejemplo</button>
     </div>
     <p class="error" role="alert">${esc(error)}</p>`;
@@ -65,15 +65,15 @@ function semana() {
     return `<div class="dia" title="${d.recibidos} recibidos, ${d.escuchados} escuchados, ${d.respondidos} respondidos">
       <div class="dia__barra"><span class="dia__recibidos" style="height:${Math.round(d.recibidos / tope * 100)}%"><span class="dia__oidos" style="height:${d.recibidos ? Math.round(d.escuchados / d.recibidos * 100) : 0}%"></span></span></div>
       <span class="mini ${d.dia === B.hasta ? 'hoy' : 'tenue'}">${DIAS[dia.getDay()]}</span></div>`; }).join('');
-  const callados = B.sin_escribir.map((x) => `<li><strong>${esc(x.nombre)}</strong> <span class="tenue">${x.dias === null ? 'aún no le escribe' : `hace ${x.dias} días`}</span></li>`).join('');
+  const callados = B.sin_escribir.map((x) => `<li><strong>${esc(x.nombre)}</strong> <span class="tenue">${x.dias === null ? 'aún no le escribe' : `hace ${x.dias} ${x.dias === 1 ? 'día' : 'días'}`}</span></li>`).join('');
   const q = B.preguntas;
   return `<div class="caja"><h2>Su semana</h2>
       <div class="semana" role="img" aria-label="Mensajes de los últimos siete días">${barras}</div>
-      <p class="mini"><span class="punto"></span>${B.recibidos} recibidos · <span class="punto ok"></span>${B.escuchados} escuchó · ${B.respondidos} respondió</p>
+      <p class="mini"><span class="punto"></span>${B.recibidos} recibidos · <span class="punto ok"></span>${B.escuchados} escuchados · ${B.respondidos} respondidos</p>
       ${B.oyo_otra_vez ? `<p class="mini tenue">Volvió a oír ${B.oyo_otra_vez} ${B.oyo_otra_vez === 1 ? 'mensaje' : 'mensajes'}.${B.responde_mas ? ` Responde más ${esc(B.responde_mas)}.` : ''}</p>` : ''}</div>
     <div class="caja"><h2>Quién no le ha escrito</h2>${callados ? `<ul class="lista">${callados}</ul>` : '<p class="mini tenue">Todos le escribieron en los últimos dos días.</p>'}</div>
-    <div class="caja"><h2>De qué pregunta</h2>${q.total ? `${q.temas.length ? `<ul class="lista">${q.temas.map((t) => `<li><strong>${esc(t.tema)}</strong> <span class="tenue">${t.veces} ${t.veces === 1 ? 'vez' : 'veces'}</span></li>`).join('')}</ul>` : ''}
-      ${q.sin_respuesta ? `<p class="mini">${q.sin_respuesta} ${q.sin_respuesta === 1 ? 'pregunta no estaba' : 'preguntas no estaban'} en el expediente.</p>` : ''}` : '<p class="mini tenue">Esta semana nadie consultó el expediente desde Cuidados.</p>'}</div>`;
+    <div class="caja"><h2>Lo que se preguntó en Cuidados</h2>${q.total ? `${q.temas.length ? `<ul class="lista">${q.temas.map((t) => `<li><strong>${esc(t.tema)}</strong> <span class="tenue">${t.veces} ${t.veces === 1 ? 'vez' : 'veces'}</span></li>`).join('')}</ul>` : ''}
+      ${q.sin_respuesta ? `<p class="mini">${q.sin_respuesta} ${q.sin_respuesta === 1 ? 'pregunta no estaba' : 'preguntas no estaban'} en el expediente.</p>` : ''}` : '<p class="mini tenue">Esta semana no hubo preguntas.</p>'}</div>`;
 }
 // Un recuerdo del expediente por día, por turno: para no quedarse sin saber qué contarle.
 function recuerdoDeHoy() {
@@ -89,8 +89,8 @@ function inicio() {
   const mio = delDia.some((m) => m.de === E.yo);
   const lista = [...E.mensajes].filter((m) => ESTADO[m.estado]).sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, 6);
   const r = recuerdoDeHoy();
-  return `<div class="fila entre"><h1>${delDia.length ? `Hoy ${esc(E.persona.nombre)} escuchó ${oidos} de ${delDia.length}` : `Hoy ${esc(E.persona.nombre)} no ha recibido mensajes`}</h1><button class="enlace mini" data-a="salir">Salir</button></div>
-    <p class="${mio ? 'tenue' : 'pendiente'}">${mio ? 'Ya le escribiste hoy.' : 'Hoy no le has escrito.'}</p>
+  return `<div class="fila entre"><h1>${delDia.length ? `Hoy ${esc(E.persona.nombre)} escuchó ${oidos} de ${delDia.length} ${delDia.length === 1 ? 'mensaje' : 'mensajes'}` : `Hoy ${esc(E.persona.nombre)} no ha recibido mensajes`}</h1><button class="enlace mini" data-a="salir">Salir</button></div>
+    <p class="${mio ? 'tenue' : 'pendiente'}">${mio ? 'Ya le escribiste hoy.' : 'Hoy todavía no le escribes.'}</p>
     ${r && !mio ? `<div class="caja hoy"><p class="mini tenue">Para hoy, del expediente</p><p><strong>Cuéntale de «${esc(r.titulo)}»</strong></p><button class="principal" data-a="escribir" data-tema="${esc(r.titulo)}">Escribirle sobre esto</button></div>` : ''}
     <div class="fila"><button ${r && !mio ? '' : 'class="principal"'} data-a="escribir">Escribirle un mensaje</button><button data-a="cuidado">Preguntar al expediente</button></div>
     ${semana()}
@@ -104,11 +104,11 @@ function inicio() {
 }
 
 function escribir() {
-  const volver = '<button class="enlace mini" data-a="inicio">← Mensajes</button>';
+  const volver = '<button class="enlace mini" data-a="inicio">← Inicio</button>';
   if (!borrador) return `${volver}<h1>Mensaje para ${esc(E.persona.nombre)}</h1>
     ${tema ? `<p class="tenue">Sobre «${esc(tema)}». Con tus palabras.</p>` : ''}
     <form id="mensaje" class="caja"><textarea name="texto" rows="4" maxlength="2000" required placeholder="Escríbelo como se lo dirías."></textarea>
-      <p class="mini tenue">Cuatro agentes lo preparan: le agregan quién le habla, revisan que no toque lo que la familia pidió no mencionar y lo dicen en voz.</p>
+      <p class="mini tenue">Cuatro agentes leen tu mensaje y le arman su contexto: quién le habla y de qué, sólo con datos del expediente. Revisan que no toque lo que la familia pidió no mencionar y lo dicen en voz.</p>
       <button class="principal">Preparar mensaje</button></form><p class="error" role="alert">${esc(error)}</p>`;
   const hechos = borrador.pasos || [], listo = borrador.estado !== 'preparando';
   const pasos = `<div class="caja pasos">${AGENTES.map((a, i) => { const p = hechos.find((x) => x.agente === a);
@@ -118,7 +118,7 @@ function escribir() {
     <p class="aviso">${esc(borrador.motivo_alerta || 'Toca algo que la familia pidió no mencionar.')}</p>${pasos}
     <button class="principal" data-a="otro">Escribir otro</button>`;
   if (borrador.estado !== 'borrador') return `${volver}<h1>Enviado</h1><p>${esc(E.persona.nombre)} lo oirá cuando abra su pantalla. Aquí verás cuando lo escuche.</p>
-    <div class="fila"><button class="principal" data-a="inicio">Ver mensajes</button><button data-a="otro">Escribir otro</button></div>`;
+    <div class="fila"><button class="principal" data-a="inicio">Volver al inicio</button><button data-a="otro">Escribir otro</button></div>`;
   return `${volver}<h1>Así lo oirá ${esc(E.persona.nombre)}</h1>
     <div class="caja"><p class="mini tenue">Primero, el contexto${borrador.voz ? ', en voz' : ''}:</p><p class="contexto">${esc(borrador.contexto)}</p>
       <p class="mini tenue">Después, tu mensaje:</p><p>«${esc(borrador.texto)}»</p>
@@ -129,7 +129,7 @@ function escribir() {
 
 const SELLO = { sabe: ['ok', 'Está en el expediente'], no_sabe: ['pide', 'No está en el expediente'], vetado: ['veto', 'No se menciona'] };
 function cuidado() {
-  return `<button class="enlace mini" data-a="inicio">← Mensajes</button><h1>¿Qué te está preguntando ${esc(E.persona.nombre)}?</h1>
+  return `<button class="enlace mini" data-a="inicio">← Inicio</button><h1>¿Qué te está preguntando ${esc(E.persona.nombre)}?</h1>
     <form id="pregunta" class="caja"><input name="texto" maxlength="400" required placeholder="Me pregunta por su gato"><button class="principal">Preguntar</button>
       <p class="mini tenue">Memoria contesta sólo con lo que la familia escribió. Si no está, lo dice.</p></form>
     ${consulta ? `<div class="caja"><p class="tenue">«${esc(consulta.pregunta)}»</p><span class="chip ${(SELLO[consulta.estado] || SELLO.no_sabe)[0]}" style="align-self:flex-start">${(SELLO[consulta.estado] || SELLO.no_sabe)[1]}</span>

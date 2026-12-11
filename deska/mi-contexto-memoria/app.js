@@ -78,9 +78,9 @@ deska.on('agent.connected', ({ tasks }) => { mcpApagado = !tasks; if (deska.plac
 
 function pintar() {
   $('#vista').innerHTML = `<h1>Memoria${M ? ` de ${esc(M.persona)}` : ''}</h1>
-    ${mcpApagado ? '<p class="aviso">Tus agentes no pueden usar este panel: su MCP está apagado en Deska.</p>' : ''}
+    ${mcpApagado ? '<p class="aviso">Tus agentes no pueden usar este panel: la conexión con agentes (MCP) está apagada en Deska.</p>' : ''}
     ${M ? `<div class="caja"><p><strong>${M.hechos.length}</strong> hechos que escribió la familia · <strong>${M.no_se_menciona.length}</strong> temas que no se mencionan</p>
-        ${M.bitacora ? `<p>Su semana: <strong>${M.bitacora.recibidos}</strong> mensajes recibidos · <strong>${M.bitacora.escuchados}</strong> escuchó · <strong>${M.bitacora.respondidos}</strong> respondió</p>` : ''}
+        ${M.bitacora ? `<p>Su semana: <strong>${M.bitacora.recibidos}</strong> mensajes recibidos · <strong>${M.bitacora.escuchados}</strong> escuchados · <strong>${M.bitacora.respondidos}</strong> respondidos</p>` : ''}
         <p class="mini tenue">Tus agentes pueden leerlos, buscar en ellos y proponer mensajes. No pueden cambiar el expediente.</p>
         <div class="fila"><button data-a="traer">Traer otro archivo</button><button class="enlace mini" data-a="quitar">Quitar el expediente</button></div></div>`
       : `<div class="caja"><p>Trae aquí el expediente para que tus agentes lo usen.</p>
@@ -105,7 +105,7 @@ document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-a]');
   if (!b) return;
   aviso = '';
-  try { await acciones[b.dataset.a](b); } catch (e) { aviso = e.code === 'permission_denied' ? 'Deska no dio permiso para copiar.' : 'No se pudo.'; }
+  try { await acciones[b.dataset.a](b); } catch (e) { aviso = e.code === 'permission_denied' ? 'Deska no dio permiso para copiar.' : 'No se pudo. Prueba otra vez.'; }
   if (b.dataset.a !== 'traer') pintar();
 });
 document.addEventListener('change', async (ev) => {
