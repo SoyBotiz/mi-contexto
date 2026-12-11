@@ -617,8 +617,10 @@
       const ya = Date.now();
       if (ya - inicio < 500) return; // el timbre de inicio no cuenta como voz
       if (!hablo) piso = Math.min(0.05, piso * 0.9 + fuerza * 0.1); // el ruido del cuarto
-      if (fuerza > Math.max(0.02, piso * 3)) { hablo = true; ultima = ya; }
-      else if (hablo && ya - ultima > 1800) { parar(); listo(true); }
+      // Quien recuerda un nombre o una fecha se queda callado un rato: se esperan
+      // 4 segundos de silencio, y una voz bajita también cuenta como voz.
+      if (fuerza > Math.max(0.012, piso * 2.5)) { hablo = true; ultima = ya; }
+      else if (hablo && ya - ultima > 4000) { parar(); listo(true); }
       else if (!hablo && ya - inicio > 20000) { parar(); listo(false); }
     }, 100);
     return parar;
@@ -673,7 +675,7 @@
       : `<div class="charla__recien"><p class="mc-mini">Anoté tu respuesta anterior</p><p>«${esc(ultima.respuesta)}»</p>${ultima.anotado.map((x) => `<p class="charla__anotado">${ico('listo')}${esc(x)}</p>`).join('')
           }${ultima.pasos.filter((x) => /corrigió/i.test(x)).map((x) => `<p class="mc-mini">${esc(x)}</p>`).join('')
           }<button class="charla__corregir" data-accion="entrevista-corregir" data-id="${esc(ultima.pregunta.id)}" data-aqui="1">¿Se entendió mal? Corregir</button></div>`;
-    const estado = fase === 'anotando' ? 'Anotando tu respuesta…' : fase === 'pregunta' ? (q ? 'Te pregunto' : '') : oyendo ? 'Te escucho. Cuando te calles, lo anoto.' : '';
+    const estado = fase === 'anotando' ? 'Anotando tu respuesta…' : fase === 'pregunta' ? (q ? 'Te pregunto' : '') : oyendo ? 'Te escucho. Tómate tu tiempo: al terminar, toca «Ya terminé».' : '';
     return `<div class="charla ${fase || oyendo ? 'es-viva' : ''}">
       <header class="charla__barra">
         <a class="charla__enlace" href="#/expediente" data-accion="entrevista-salir">${ico('atras')}Salir</a>
