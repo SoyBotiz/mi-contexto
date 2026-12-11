@@ -677,6 +677,11 @@
       <div class="mc-campo"><label for="p-anio">¿En qué año?</label><input id="p-anio" name="anio" inputmode="numeric" value="${esc(p.anio)}"></div>
       <div class="mc-campo"><label for="p-vive">¿Dónde vive?</label><input id="p-vive" name="vive" value="${esc(p.vive)}"></div>
       <label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="autoOir" ${E.ajustes.autoOir ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--mc-coral-600)"><span><b>Que los mensajes suenen solos al llegar</b><br><span class="mc-chico mc-texto-2">Apagado, ${esc(p.nombre)} toca «Oír mensaje». Es lo recomendado.</span></span></label>
+      <h3 class="mc-encabezado" style="margin-top:var(--mc-3)">Su pantalla</h3>
+      <label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="letraGrande" ${E.ajustes.letraGrande ? 'checked' : ''} style="width:22px;height:22px;flex:none;accent-color:var(--mc-coral-600)"><span><b>Letra más grande</b><br><span class="mc-chico mc-texto-2">Para leer sin esfuerzo.</span></span></label>
+      <label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="vozLenta" ${E.ajustes.vozLenta ? 'checked' : ''} style="width:22px;height:22px;flex:none;accent-color:var(--mc-coral-600)"><span><b>Voz más despacio</b><br><span class="mc-chico mc-texto-2">El contexto se dice más lento. Tu voz no cambia.</span></span></label>
+      <label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="fotos" ${E.ajustes.fotos !== false ? 'checked' : ''} style="width:22px;height:22px;flex:none;accent-color:var(--mc-coral-600)"><span><b>Mostrar fotos de recuerdos</b><br><span class="mc-chico mc-texto-2">La foto del recuerdo del que habla el mensaje.</span></span></label>
+      <label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="silencioNoche" ${E.ajustes.silencioNoche ? 'checked' : ''} style="width:22px;height:22px;flex:none;accent-color:var(--mc-coral-600)"><span><b>De noche no suenan solos</b><br><span class="mc-chico mc-texto-2">De 9 p.m. a 8 a.m. los mensajes llegan en silencio.</span></span></label>
       ${pieDialogo('Guardar')}
     </form>`);
   }
@@ -846,7 +851,7 @@
     },
     persona: (datos) => {
       for (const k of ['nombre', 'apodo', 'nacio', 'anio', 'vive']) E.persona[k] = String(datos.get(k) || '').trim();
-      E.ajustes.autoOir = datos.get('autoOir') === 'on';
+      for (const k of ['autoOir', 'letraGrande', 'vozLenta', 'fotos', 'silencioNoche']) E.ajustes[k] = datos.get(k) === 'on';
       cerrarYPintar('Datos guardados.');
     },
     anecdota: (datos) => {
