@@ -534,30 +534,60 @@ class Entrevista(unittest.TestCase):
     def setUp(self):
         self.admin, _ = familia_nueva("Carmen")
 
-    def contesta(self, texto):
+    def contesta(self, texto, pregunta=None):
         q = c.get("/api/entrevista", headers=H(self.admin)).json()["pregunta"]
-        r = c.post("/api/entrevista/respuesta", headers=H(self.admin), data={"pregunta": q["id"], "texto": texto})
+        r = c.post("/api/entrevista/respuesta", headers=H(self.admin), data={"pregunta": pregunta or q["id"], "texto": texto})
         self.assertEqual(r.status_code, 200, r.text)
-        return q, r.json()["pendiente"]
+        return q, r.json()
 
-    def test_sin_modelo_guarda_la_respuesta_tal_cual(self):
-        q, p = self.contesta("Carmelita")
+    def test_la_respuesta_se_anota_sola_y_queda_en_el_historial(self):
+        q, r = self.contesta("Carmelita")
         self.assertEqual(q["texto"], "¿Cómo le dicen de cariño a Carmen?")
-        self.assertEqual([(x["tipo"], x["texto"]) for x in p["propuestas"]], [("persona", "Le dicen Carmelita")])
-        self.assertIn("sin modelo", p["pasos"][-1])
-        self.assertEqual(estado(self.admin)["persona"]["apodo"], "")  # nada entra sin aceptarlo
-        r = c.post("/api/entrevista/guardar", headers=H(self.admin), json={"aceptadas": [p["propuestas"][0]["id"]]}).json()
-        self.assertEqual(r["estado"]["persona"]["apodo"], "Carmelita")
+        self.assertEqual(r["estado"]["persona"]["apodo"], "Carmelita")  # sin botón de guardar
         self.assertEqual(r["pregunta"]["id"], "vive")
         self.assertEqual(r["hechas"], 1)
+        h = r["historial"][0]
+        self.assertEqual((h["pregunta"]["id"], h["respuesta"], h["anotado"]), ("apodo", "Carmelita", ["Le dicen Carmelita"]))
+        self.assertIn("sin modelo", h["pasos"][-1])
 
-    def test_lo_que_no_se_acepta_no_entra_y_se_puede_saltar(self):
-        _, p = self.contesta("Carmelita")
-        c.post("/api/entrevista/guardar", headers=H(self.admin), json={"aceptadas": []})
-        self.assertEqual(estado(self.admin)["persona"]["apodo"], "")
-        r = c.post("/api/entrevista/saltar", headers=H(self.admin), json={"pregunta": "vive"}).json()
-        self.assertEqual(r["pregunta"]["id"], "nacio")
-        self.assertEqual(c.post("/api/entrevista/respuesta", headers=H(self.admin), data={"pregunta": "vive", "texto": "x"}).status_code, 409)
+    def test_corregir_deshace_lo_que_esa_respuesta_puso(self):
+        self.contesta("Carmelita")
+        self.contesta("Le encantaba ir a Chapala en su Datsun rojo.", "recuerdo")
+        _, r = self.contesta("Le encantaba ir a Chapala en su Datsun azul.", "recuerdo")
+        self.assertEqual([a["texto"] for a in r["estado"]["anecdotas"]], ["Le encantaba ir a Chapala en su Datsun azul."])
+        _, r = self.contesta("Menchita", "apodo")
+        self.assertEqual(r["estado"]["persona"]["apodo"], "Menchita")
+        self.assertEqual([h["pregunta"]["id"] for h in r["historial"]], ["apodo", "recuerdo"])  # no se duplica
+        self.assertEqual(r["hechas"], 2)
+
+    def test_saltar_queda_en_el_historial_y_se_puede_contestar_despues(self):
+        r = c.post("/api/entrevista/saltar", headers=H(self.admin), json={"pregunta": "apodo"}).json()
+        self.assertEqual(r["pregunta"]["id"], "vive")
+        self.assertTrue(r["historial"][0]["saltada"])
+        _, r = self.contesta("Carmelita", "apodo")
+        self.assertEqual(r["estado"]["persona"]["apodo"], "Carmelita")
+        self.assertFalse(r["historial"][0]["saltada"])
+        self.assertEqual(c.post("/api/entrevista/respuesta", headers=H(self.admin), data={"pregunta": "inventada", "texto": "x"}).status_code, 409)
+
+    def test_el_corrector_solo_cambia_la_ortografia(self):
+        corregida = servidor.entrevista.corregida
+        self.assertEqual(corregida("vive en cuernabaca con rosa", "vive en Cuernavaca con Rosa"),
+                         ("vive en Cuernavaca con Rosa", [("cuernabaca", "Cuernavaca")]))
+        dicho = "vive en cuernabaca con rosa"
+        for mala in ("vive en Guadalajara con Rosa",      # otra ciudad
+                     "vive en Cuernavaca con su hija Rosa",  # palabras de más
+                     "vive en Cuernavaca con Ana", ""):       # nombre corto cambiado
+            self.assertEqual(corregida(dicho, mala), (dicho, []), mala)
+
+    def test_la_voz_de_la_pregunta_es_de_la_familia(self):
+        q = c.get("/api/entrevista", headers=H(self.admin)).json()["pregunta"]
+        self.assertRegex(q["voz"], r"^q-[0-9a-f]{20}$")
+        fid = estado_fid(self.admin)
+        servidor.A.guardar_audio(fid, q["voz"], "audio/wav", b"RIFF-pregunta")
+        self.assertEqual(c.get(f"/api/entrevista/voz/{q['voz']}", headers=H(self.admin)).content, b"RIFF-pregunta")
+        otra, _ = familia_nueva("Lola")
+        self.assertEqual(c.get(f"/api/entrevista/voz/{q['voz']}", headers=H(otra)).status_code, 404)
+        self.assertEqual(c.get("/api/entrevista/voz/../estado", headers=H(self.admin)).status_code, 404)
 
     def test_el_archivista_tira_lo_que_la_familia_no_dijo(self):
         doc = servidor.A.leer(estado_fid(self.admin))[0]
@@ -589,14 +619,13 @@ class Entrevista(unittest.TestCase):
     def test_solo_quien_creo_la_familia(self):
         beto, _ = unirse(self.admin)
         self.assertEqual(c.get("/api/entrevista", headers=H(beto)).status_code, 403)
-        self.assertEqual(c.post("/api/entrevista/guardar", headers=H(beto), json={}).status_code, 403)
+        self.assertEqual(c.post("/api/entrevista/respuesta", headers=H(beto), data={"pregunta": "apodo", "texto": "x"}).status_code, 403)
 
     def test_recuerdo_usa_las_palabras_de_la_familia(self):
         for q in ("apodo", "vive", "nacio", "cerca"):
             c.post("/api/entrevista/saltar", headers=H(self.admin), json={"pregunta": q})
-        q, p = self.contesta("Le encantaba ir a Chapala los domingos en su Datsun rojo.")
+        q, _ = self.contesta("Le encantaba ir a Chapala los domingos en su Datsun rojo.")
         self.assertEqual(q["id"], "recuerdo")
-        c.post("/api/entrevista/guardar", headers=H(self.admin), json={"aceptadas": [p["propuestas"][0]["id"]]})
         a = estado(self.admin)["anecdotas"][-1]
         self.assertEqual(a["texto"], "Le encantaba ir a Chapala los domingos en su Datsun rojo.")
 
