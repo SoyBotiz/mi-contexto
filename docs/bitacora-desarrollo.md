@@ -39,6 +39,7 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 31 | Entrevista retomable | Se retoma cuando sea; las preguntas parten de lo que ya hay («Ya tengo a Rosa y Leo. ¿Alguien más…?») | 58 pruebas |
 | 33 | Una sola voz en la entrevista | Se espera la pregunta grabada; ya no se mezcla con la voz del aparato ni con la de respaldo | — |
 | 34 | Banco de preguntas | 24 preguntas que sirven para casi cualquier persona, de cinco en cinco; con familia y sin recuerdos se empieza por los recuerdos | 59 pruebas |
+| 35 | Entrevista con círculo vivo | Círculo central con el espectro de la voz que suena, subtítulo de lo que se dice, botón de historial y despedida con voz grabada una sola vez | — |
 | 32 | Guion del video | `docs/guion-video.md`, con el formato del video de referencia | — |
 
 ## Tropiezos y cómo se resolvieron
