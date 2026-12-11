@@ -5,3 +5,7 @@ datos/
 __pycache__/
 *.log
 .DS_Store
+video/*.mp4
+video/*.wav
+video/cuadros-*/
+video/voz/
