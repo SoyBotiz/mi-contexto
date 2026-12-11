@@ -460,3 +460,6 @@ body.mc {
 @media (prefers-reduced-motion: reduce) {
   .mc *, .mc *::before, .mc *::after { animation: none !important; transition: none !important; }
 }
+
+/* Texto sólo para lectores de pantalla: la etiqueta existe aunque no se vea. */
+.mc-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
