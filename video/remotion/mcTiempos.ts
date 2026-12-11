@@ -45,8 +45,8 @@ export const ESCENAS: Escena[] = [
   "cambio": 1.9,
   "tramos": [
    [
-    49.38,
-    51.68,
+    14.53,
+    16.83,
     0.561
    ]
   ],
@@ -61,13 +61,13 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "oir",
-  "dur": 8.11,
+  "dur": 8.9,
   "clip": "persona",
   "ancho": 600,
   "cap": [
    "LA VOZ REAL DE LA APP",
-   "Primero, quién le habla.",
-   "Después, el mensaje."
+   "Quién le habla y de quién",
+   "Su hija y su nieto, cada uno con su foto."
   ],
   "cam": [
    [
@@ -88,27 +88,27 @@ export const ESCENAS: Escena[] = [
   ],
   "tramos": [
    [
-    51.63,
-    56.637625,
+    16.79,
+    21.78875,
     1
    ],
    [
-    56.637625,
-    59.737625,
+    21.78875,
+    25.68875,
     1
    ]
   ],
   "subs": [
    [
     0.1,
-    4.96,
-    "«Este mensaje te lo manda Rosa, tu hija. Rosa vive en Francia.»",
+    4.95,
+    "«Este mensaje te lo manda Rosa, tu hija. Leo es tu nieto.»",
     1
    ],
    [
-    5.11,
-    8.06,
-    "Ahora, antes de cada mensaje, oye quién le habla.",
+    5.1,
+    8.85,
+    "Ahora, antes de cada mensaje, oye quién le habla y de quién le hablan.",
     0
    ]
   ]
@@ -130,7 +130,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "entrevista",
-  "dur": 20.19,
+  "dur": 18.92,
   "clip": "entrevista",
   "cap": [
    "01 · ENTREVISTADOR Y ARCHIVISTA",
@@ -151,13 +151,13 @@ export const ESCENAS: Escena[] = [
    ],
    [
     90.50999999999999,
-    96.27,
+    95.495941,
     1
    ],
    [
     98.27,
     101.27,
-    1.25
+    1.579
    ],
    [
     102.59,
@@ -180,13 +180,13 @@ export const ESCENAS: Escena[] = [
    ],
    [
     8.57,
-    14.18,
+    13.41,
     "«También le va a escribir su sobrina, Marisol, que vive en Cuernavaca.»",
     1
    ],
    [
-    16.73,
-    20.14,
+    15.46,
+    18.87,
     "Si algo se entendió mal, lo corriges ahí mismo.",
     0
    ]
@@ -208,12 +208,12 @@ export const ESCENAS: Escena[] = [
     0.42
    ],
    [
-    15.690000000000001,
+    14.420000000000002,
     1.396,
     0.42
    ],
    [
-    16.790000000000003,
+    15.520000000000001,
     1.54,
     0.62
    ],
@@ -226,7 +226,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "enviar",
-  "dur": 19.38,
+  "dur": 19.87,
   "clip": "enviar",
   "lado": "izq",
   "cap": [
@@ -236,60 +236,60 @@ export const ESCENAS: Escena[] = [
   ],
   "tramos": [
    [
-    5.77,
-    10.77,
+    5.38,
+    11.16966,
     1
    ],
    [
-    11.2,
-    49.9,
-    5.513
+    12.26,
+    21.98,
+    1.385
    ],
    [
-    49.9,
-    60.83,
-    1.485
+    21.98,
+    32.91,
+    1.548
    ]
   ],
   "subs": [
    [
     0.1,
-    4.95,
-    "«Mami, hoy vi a Leo en su partido y metió un gol.»",
+    5.74,
+    "«Hola, ma. Te cuento que hoy jugó Leo y metió un gol. Salió bien contento.»",
     1
    ],
    [
-    5.1,
-    11.97,
+    5.89,
+    12.76,
     "Grabas tu nota como siempre. Cuatro agentes la transcriben, eligen el dato que hace falta, revisan que no lastime y lo graban en voz.",
     0
    ],
    [
-    12.12,
-    19.33,
+    12.91,
+    19.82,
     "El contexto no se inventa. Los agentes leen tu mensaje y eligen, del expediente que dictó la familia, el dato que lo explica.",
     0
    ]
   ],
   "chips": [
    [
-    7.27,
+    8.06,
     0,
     "transcribe"
    ],
    [
-    8.41,
+    9.2,
     0,
     "elige el dato"
    ],
    [
-    9.69,
+    10.47,
     0,
     "revisa"
    ],
    [
-    10.89,
-    12.37,
+    11.68,
+    13.16,
     "lo dice"
    ]
   ],
@@ -300,12 +300,12 @@ export const ESCENAS: Escena[] = [
     0.5
    ],
    [
-    5.25,
+    6.03966,
     1.0,
     0.5
    ],
    [
-    6.45,
+    7.23966,
     1.45,
     0.38
    ],
@@ -532,13 +532,13 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "agentes",
-  "dur": 7.0,
+  "dur": 6.6,
   "tipo": "agentes",
   "cambio": 0.3,
   "subs": [
    [
     0.1,
-    6.95,
+    6.55,
     "Siete agentes. Ninguno inventa. Lo que ella oye, lo escribió su familia.",
     0
    ]
@@ -546,7 +546,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "final",
-  "dur": 3.0,
+  "dur": 2.6,
   "tipo": "titulo",
   "sub": "Mensajes de la familia, cada uno con su contexto.",
   "pie": "micontexto.frontera42.com"

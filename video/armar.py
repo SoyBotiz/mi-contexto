@@ -49,13 +49,13 @@ toma("paraquien", [(d["n00b"] + 0.6, "n00b", None, 0)], tipo="titulo", sub="Para
 toma("gancho", [(d["n01"] + 0.9, "n01", (p["llega"] - 2.4, p["llega"] - 0.1), 0)], tipo="gancho", clip="persona", ancho=600, cambio=round(d["n01"] * 0.5 + 0.3, 2))
 a = p["oir"] - 0.3
 toma("oir", [(d["app-rosa"] + 0.5, "app-rosa", [a, a + d["app-rosa"] + 0.5, 1], 1), (d["n02"] + 0.7, "n02", [a + d["app-rosa"] + 0.5, a + d["app-rosa"] + d["n02"] + 1.2, 1], 0)],
-     clip="persona", ancho=600, cap=["LA VOZ REAL DE LA APP", "Primero, quién le habla.", "Después, el mensaje."], cam=[[0, 1, 0.5], [0.6, 1.25, 0.42], [99, 1.25, 0.42]])
+     clip="persona", ancho=600, cap=["LA VOZ REAL DE LA APP", "Quién le habla y de quién", "Su hija y su nieto, cada uno con su foto."], cam=[[0, 1, 0.5], [0.6, 1.25, 0.42], [99, 1.25, 0.42]])
 toma("titulo", [(d["n00c"] + 0.8, "n00c", None, 0)], tipo="titulo", grande="No es una maqueta", sub="Ya funciona: una app para ella, un sitio para la familia.")
 x = toma("entrevista", [
     (d["n03"] + 0.5, "n03", (en["toca"] - 3.0, en["toca"] + 0.5), 0),
     (min(d["app-pregunta"], 6.5) + 0.3, "app-pregunta", [en["toca"] + 0.5, en["toca"] + 0.8 + min(d["app-pregunta"], 6.5), 1], 1),
     (d["mic-entrevista"] + 0.4, "mic-entrevista", [en["escucha"] + 1.3, en["escucha"] + 1.7 + d["mic-entrevista"], 1], 1),
-    (2.4, None, (en["anotado"] - 0.4, en["anotado"] + 2.6), 0),
+    (1.9, None, (en["anotado"] - 0.4, en["anotado"] + 2.6), 0),
     (d["n04"] + 1.0, "n04", (en["corregir"] - 0.5, en["corregir"] + 2.8), 0)],
     clip="entrevista", cap=["01 · ENTREVISTADOR Y ARCHIVISTA", "Arma el expediente platicando", "Pregunta en voz alta, escucha y anota."], lado="der")
 x["cam"] = [[0, 1, 0.5], [1.2, 1, 0.5], [2.4, 1.22, 0.42], [x["dur"] - 4.5, 1.22, 0.42], [x["dur"] - 3.4, 1.3, 0.62], [99, 1.3, 0.62]]
@@ -64,7 +64,7 @@ x = toma("enviar", [
     (d["mic-nota"] + 0.6, "mic-nota", [ev["graba"] + 0.75, ev["graba"] + 1.35 + d["mic-nota"], 1], 1),
     (n5 + 0.3, "n05", (ev["prepara"] - 0.4, ev["asi-lo-oira"] - 0.3), 0),
     # Con el contexto ya en pantalla se explica de dónde sale.
-    (d["n05b"] + 1.2, "n05b", (ev["asi-lo-oira"] - 0.3, ev["enviado"] + 2.0), 0)],
+    (d["n05b"] + 0.9, "n05b", (ev["asi-lo-oira"] - 0.3, ev["enviado"] + 2.0), 0)],
     clip="enviar", lado="izq", cap=["02 · CUATRO AGENTES", "Preparan cada mensaje", ""])
 t5 = d["mic-nota"] + 0.6 + 0.25
 x["chips"] = [[round(t5 + n5 * 0.30, 2), 0, "transcribe"], [round(t5 + n5 * 0.47, 2), 0, "elige el dato"], [round(t5 + n5 * 0.66, 2), 0, "revisa"], [round(t5 + n5 * 0.84, 2), round(t5 + n5 + 0.4, 2), "lo dice"]]
@@ -82,8 +82,8 @@ toma("cuidado", [(C8, None, [cu["graba"] + 0.75, cu["graba"] + 0.75 + C8, 1], 0)
      clip="cuidado", lado="der", cap=["05 · MEMORIA", "Contesta a quien la cuida", "Sólo con lo que la familia escribió."], cam=[[0, 1, 0.3], [C8, 1, 0.3], [C8 + 1.3, 1.25, 0.5], [99, 1.25, 0.5]])
 D9 = d["n09"] + 2.6
 toma("ia", [(D9, "n09", (ia["dialogo"] - 2.4, ia["llave"] + 3.2), 0)], clip="ia", lado="izq", cap=["06 · MEMORIA ABIERTA", "Otras IA pueden leerla", "Con permiso de la familia. Sólo lectura."], cam=zoom(0.6, D9, 1.2))
-toma("agentes", [(d["n10"] + 2.6, "n10", None, 0)], tipo="agentes", cambio=0.3)
-toma("final", [(3.0, None, None, 0)], tipo="titulo", sub="Mensajes de la familia, cada uno con su contexto.", pie="micontexto.frontera42.com")
+toma("agentes", [(d["n10"] + 2.2, "n10", None, 0)], tipo="agentes", cambio=0.3)
+toma("final", [(2.6, None, None, 0)], tipo="titulo", sub="Mensajes de la familia, cada uno con su contexto.", pie="micontexto.frontera42.com")
 toma("cierre", [(3.0, None, None, 0)], tipo="video", clip="cierre")
 
 # La cámara se acerca más de lo que pide cada toma: la pantalla tiene que leerse,

@@ -14,8 +14,9 @@ async function api(llave, metodo, ruta, cuerpo, form) {
 async function mandar(llave, texto) {
   const f = new FormData(); f.append('texto', texto);
   const m = await api(llave, 'POST', 'mensajes', f, true);
-  for (let i = 0; i < 60; i++) { await espera(700); const x = await api(llave, 'GET', `mensajes/${m.id}`); if (x.estado !== 'preparando') break; }
-  await api(llave, 'POST', `mensajes/${m.id}/enviar`, {});
+  let x; for (let i = 0; i < 60; i++) { await espera(700); x = await api(llave, 'GET', `mensajes/${m.id}`); if (x.estado !== 'preparando') break; }
+  await api(llave, 'POST', `mensajes/${m.id}/enviar`, { contexto: x.contexto });
+  console.log('mensaje:', x.contexto, '| nombrado:', x.nombrado && x.nombrado.nombre);
   return m.id;
 }
 async function clip(nombre, { ancho = 390, alto = 844, mic }, hacer) {
@@ -88,7 +89,7 @@ async function entrarEjemplo(p) {
     await api(llave, 'POST', 'restaurar');
     await entrarEjemplo(p);
     await p.goto(`${B}/web/#/enviar`); await p.waitForSelector('[data-accion=nota-grabar]'); await espera(1200);
-    marca('graba'); await p.click('[data-accion=nota-grabar]'); await espera(5200);
+    marca('graba'); await p.click('[data-accion=nota-grabar]'); await espera(6600);
     await p.click('[data-accion=nota-lista]'); await espera(1200);
     marca('prepara'); await p.click('[data-accion=nota-enviar]');
     await p.waitForSelector('#ctx', { timeout: 60000 }); marca('asi-lo-oira'); await espera(1500);
@@ -123,7 +124,10 @@ async function entrarEjemplo(p) {
 
   await clip('persona', { ancho: 600, alto: 844 }, async (p, marca) => {
     await api(llave, 'POST', 'restaurar');
-    await mandar(llave, 'Mami, hoy vi a Leo en su partido y metió un gol.');
+    // Que el mensaje nuevo sea el que sigue: lo demás se marca como oído.
+    const kp = pantalla.split('#k=')[1];
+    for (const m of (await api(kp, 'GET', 'estado')).mensajes) if (m.estado === 'pendiente') await api(kp, 'POST', `mensajes/${m.id}/oido`, {});
+    await mandar(llave, 'Hola, ma. Te cuento que hoy jugó Leo y metió un gol. Salió bien contento.');
     await p.goto(pantalla); await espera(2500); marca('llega');
     await p.getByRole('button', { name: /Oír mensaje/ }).click(); marca('oir'); await espera(14000);
     marca('fin');
