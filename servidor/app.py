@@ -380,7 +380,9 @@ def vista(fid: str, s: dict) -> dict:
     """Cada rol recibe sólo lo que necesita."""
     doc, version = A.leer(fid)
     comun = {"version": version, "rol": s["rol"], "yo": s["quien"], "demo": doc.get("demo", False),
-             "ajustes": saneo.ajustes(doc.get("ajustes")), "cuido": cuida(s, doc)}
+             "ajustes": saneo.ajustes(doc.get("ajustes")), "cuido": cuida(s, doc),
+             # avisos en el aparato: cada quien decide los suyos; apagados por omisión
+             "avisos": (doc.get("avisos") or {}).get(s["quien"]) is True}
     cuidado = {"medicamentos": doc.get("medicamentos", []), "consultas": doc.get("consultas", [])[-20:]}
     if s["rol"] == "admin":
         return {**doc, **cuidado, **comun, "mensajes": visibles(doc), "conCuenta": A.con_cuenta(fid),
@@ -632,6 +634,15 @@ def clave_nueva(pedido: Request, datos: dict = Body(...)):
 def estado(v: int = 0, s: dict = Depends(solo(*GENTE))):
     if v and v == A.leer(s["familia"])[1]:
         return Response(status_code=204)
+    return vista(s["familia"], s)
+
+
+@app.put("/api/avisos")
+def guardar_avisos(datos: dict = Body(...), s: dict = Depends(solo("admin", "familiar"))):
+    """Si a quien entró se le avisa cuando la persona escucha o responde."""
+    def aplicar(doc):
+        doc.setdefault("avisos", {})[s["quien"]] = datos.get("activos") is True
+    A.cambiar(s["familia"], aplicar)
     return vista(s["familia"], s)
 
 
