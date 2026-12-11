@@ -475,7 +475,7 @@
     // Una sola voz en toda la plática: si el servidor tiene voz, se espera a
     // que la pregunta esté grabada en vez de decirla con la voz del aparato.
     let blob = null;
-    for (let i = 0; q.voz && !blob && i < 20 && sigue(); i++) {
+    for (let i = 0; q.voz && !blob && i < 30 && sigue(); i++) {
       try { blob = await (await api.pedir('GET', `entrevista/voz/${q.voz}`)).blob(); }
       catch { await new Promise((ok) => setTimeout(ok, 1000)); }
     }
