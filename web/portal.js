@@ -174,6 +174,11 @@
         </div>
       </section>` : ''}
 
+      ${admin() && E.entrevista?.faltan && (E.familia.length < 2 || !E.anecdotas.length) ? `<section class="mc-tarjeta duda">
+        <div class="mc-crece"><p style="font-weight:800">Te hago unas preguntas y armo el expediente de ${esc(p.nombre)}.</p></div>
+        <a class="mc-boton mc-boton--chico" href="#/entrevista">${ico('mic')}Empezar</a>
+      </section>` : ''}
+
       ${sug ? `<section class="mc-tarjeta duda">
         <div class="mc-crece"><p style="font-weight:800">${dijo} «${esc(sug.titulo)}». Puedes añadir una foto si quieres.</p></div>
         <div class="mc-fila">
@@ -360,7 +365,7 @@
         </section>
       </div>
 
-      <p style="text-align:center"><button class="entrada-salir" data-accion="ia">Conectar otra IA</button></p>
+      <p style="text-align:center">${E.entrevista?.faltan ? `<a class="entrada-salir" href="#/entrevista">Contestar preguntas (${E.entrevista.faltan})</a>` : ''}<button class="entrada-salir" data-accion="ia">Conectar otra IA</button></p>
 
       ${E.demo ? `<p class="mc-mini mc-texto-2" style="text-align:center">Familia de ejemplo, ficticia. <button data-accion="restaurar" style="border:0;background:none;font:inherit;font-weight:800;color:var(--mc-coral-700);cursor:pointer;text-decoration:underline">Restaurar</button></p>` : ''}`;
   };
@@ -430,6 +435,67 @@
         <div class="mc-fila" style="justify-content:center"><button class="mc-boton mc-boton--linea" data-accion="cerrar">Cerrar</button><button class="mc-boton" data-accion="copiar-enlace" data-que="${que}">${ico('copiar')}Copiar enlace</button></div>
       </div>`);
     } catch (e) { aviso(e.message); }
+  }
+
+  /* Entrevista: una pregunta a la vez. Se contesta por voz, el Archivista
+     propone los datos y la familia los acepta con un toque. */
+  let ent = null;
+  let anotando = false;
+  async function entrevistar(metodo, ruta, cuerpo) {
+    try {
+      const r = await api.json(metodo, ruta, cuerpo);
+      if (r.estado) recibir(r.estado);
+      ent = r;
+    } catch (e) { aviso(e.message); }
+    anotando = false;
+    pintar();
+  }
+  vistas.entrevista = () => {
+    const marco = (dentro) => `<div class="enviar"><section class="mc-tarjeta mc-tarjeta--alta mc-pila">${dentro}</section></div>`;
+    if (!ent) { entrevistar('GET', 'entrevista'); return marco('<p class="mc-texto-2">Un momento…</p>'); }
+    if (anotando) return marco('<p class="mc-texto-2" style="text-align:center">Anotando tu respuesta…</p>');
+    const d = ent.pendiente;
+    if (d) {
+      return marco(`<form class="mc-pila" data-form="entrevista-guardar">
+        <p class="mc-rotulo">${esc(d.pregunta.texto)}</p>
+        <p>«${esc(d.respuesta)}»</p>
+        ${d.propuestas.length
+          ? `<h1 class="mc-subtitulo">Esto entendí</h1>
+             ${d.propuestas.map((x) => `<label class="mc-fila" style="cursor:pointer"><input type="checkbox" name="p" value="${esc(x.id)}" checked style="width:22px;height:22px;flex:none;accent-color:var(--mc-coral-600)"><span>${esc(x.texto)}</span></label>`).join('')}`
+          : '<h1 class="mc-subtitulo">No encontré datos para anotar</h1>'}
+        <p class="mc-mini mc-texto-2">${esc(d.pasos.join(' '))}</p>
+        <div class="mc-fila mc-fila--envuelve">
+          <button class="mc-boton mc-boton--grande mc-crece">${d.propuestas.length ? 'Guardar y seguir' : 'Seguir'}</button>
+          <button type="button" class="mc-boton mc-boton--linea" data-accion="entrevista-otra">Contestar otra vez</button>
+        </div>
+      </form>`);
+    }
+    const q = ent.pregunta;
+    if (!q) {
+      return marco(`<h1 class="mc-subtitulo">Listo por ahora</h1>
+        <p class="mc-texto-2">El expediente de ${esc(E.persona.nombre)} ya tiene lo básico. Puedes cambiar lo que quieras.</p>
+        <a class="mc-boton mc-boton--grande mc-boton--ancho" href="#/expediente">Ver el expediente</a>`);
+    }
+    return marco(`
+      <p class="mc-rotulo">Faltan ${ent.faltan} ${ent.faltan === 1 ? 'pregunta' : 'preguntas'}</p>
+      <h1 class="mc-subtitulo">${esc(q.texto)}</h1>
+      ${grabando === 'entrevista'
+        ? `${onda}<button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="entrevista-lista">${ico('listo')}Ya terminé</button>`
+        : `<button class="mc-boton mc-boton--grande mc-boton--ancho" data-accion="entrevista-grabar">${ico('mic')}Responder</button>
+           <details>
+             <summary class="mc-chico" style="font-weight:800;cursor:pointer">Prefiero escribirla</summary>
+             <form class="mc-pila" data-form="entrevista-texto" style="margin-top:var(--mc-3)">
+               <div class="mc-campo"><label for="e-texto" class="mc-oculto">Tu respuesta</label><textarea id="e-texto" name="texto" rows="3" required></textarea></div>
+               <button class="mc-boton mc-boton--suave">Anotar</button>
+             </form>
+           </details>
+           <button class="entrada-salir" style="align-self:center" data-accion="entrevista-saltar">Saltar esta pregunta</button>`}`);
+  };
+  function responderEntrevista(datos) {
+    datos.append('pregunta', ent.pregunta.id);
+    anotando = true;
+    pintar();
+    entrevistar('POST', 'entrevista/respuesta', datos);
   }
 
   /* Cuidados: para quien cuida a la persona. Preguntas que Memoria contesta
@@ -659,6 +725,15 @@
       guardar(); pintar();
       dialogoFamiliar(d.fam);
     },
+    'entrevista-grabar': () => grabar('entrevista'),
+    'entrevista-lista': async () => {
+      const { blob } = await terminarGrabacion();
+      const datos = new FormData();
+      datos.append('audio', blob, 'respuesta');
+      responderEntrevista(datos);
+    },
+    'entrevista-saltar': () => entrevistar('POST', 'entrevista/saltar', { pregunta: ent.pregunta.id }),
+    'entrevista-otra': () => { ent.pregunta = ent.pendiente.pregunta; ent.pendiente = null; pintar(); },
     'pregunta-grabar': () => grabar('pregunta'),
     'pregunta-lista': async () => {
       const { blob } = await terminarGrabacion();
@@ -786,6 +861,8 @@
       aviso('Contexto corregido. La voz se vuelve a grabar.');
     },
     pregunta: (datos) => preguntar(datos),
+    'entrevista-texto': (datos) => responderEntrevista(datos),
+    'entrevista-guardar': (datos) => { anotando = true; pintar(); entrevistar('POST', 'entrevista/guardar', { aceptadas: datos.getAll('p') }); },
     medicamento: (datos) => {
       const nuevo = { id: `x${uid()}` };
       for (const k of ['nombre', 'dosis', 'cuando', 'nota']) nuevo[k] = String(datos.get(k) || '').trim();
@@ -849,7 +926,7 @@
 
   function ruta() {
     const [, nombre = 'inicio', id] = location.hash.split('/');
-    const permitida = vistas[nombre] && (nombre === 'cuidado' ? E.cuido : admin() || !['expediente', 'bitacora'].includes(nombre));
+    const permitida = vistas[nombre] && (nombre === 'cuidado' ? E.cuido : admin() || !['expediente', 'bitacora', 'entrevista'].includes(nombre));
     return { nombre: permitida ? nombre : 'inicio', id };
   }
 
@@ -892,10 +969,10 @@
   // Cuando la persona escucha o responde en su aparato, el portal se entera
   // solo. No se repinta mientras alguien escribe, para no borrarle el texto.
   async function refrescar() {
-    if (!E || borrador || grabando || buscando || nota || $('#dialogo').open) return;
+    if (!E || borrador || grabando || buscando || nota || ent || $('#dialogo').open) return;
     try {
       const nuevo = await api.json('GET', `estado?v=${E.version}`);
-      if (!nuevo || borrador || grabando || buscando || nota || $('#dialogo').open) return;
+      if (!nuevo || borrador || grabando || buscando || nota || ent || $('#dialogo').open) return;
       E = nuevo;
       if (!document.activeElement?.matches('input, textarea, select')) pintar();
     } catch { /* sin conexión: se intenta en la siguiente vuelta */ }
@@ -910,6 +987,7 @@
     if (!E) return;
     soltarMicrofono();
     if (ruta().nombre !== 'enviar') nota = null;
+    if (ruta().nombre !== 'entrevista') ent = null;
     if (ruta().nombre !== 'enviar' && borrador) {
       // Salió a medio preparar: el borrador no se queda guardado.
       if (borrador.id) api.json('DELETE', `mensajes/${borrador.id}`).catch(() => {});
