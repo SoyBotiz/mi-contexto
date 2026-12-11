@@ -1,9 +1,10 @@
 /* Mi Contexto — conexión con el servidor, compartida por el portal y la
    pantalla de la persona.
 
-   No hay cuentas: cada quien entra con su enlace (o su QR), que trae una
-   llave después de «#k=». La llave se guarda en el aparato y se quita de la
-   dirección para que no quede a la vista ni en el historial.
+   La familia entra con correo y contraseña (web/entrar.html) y el servidor
+   le da una llave de sesión. La persona no tiene cuenta: su pantalla se abre
+   con un enlace o QR que trae la llave después de «#k=». La llave se guarda
+   en el aparato y se quita de la dirección para que no quede a la vista.
 
    Uso: const api = window.MC_API('web')  // o 'app'  */
 window.MC_API = (parte) => {
@@ -55,19 +56,21 @@ window.MC_API = (parte) => {
     } catch { return null; }
   }
 
-  // Entra con la llave del enlace o con la guardada. Si no hay ninguna y se
-  // permite, entra a la familia de ejemplo.
-  async function entrar(conEjemplo) {
+  // Recupera la sesión: la llave del enlace (pantalla de la persona) o la que
+  // dejó el login en este aparato. Sin sesión devuelve null.
+  async function entrar() {
     const k = delEnlace() || guardada();
-    if (k) {
-      recordar(k);
-      try { return await json('GET', 'estado'); } catch (e) { if (e.codigo !== 401) throw e; recordar(''); }
-    }
-    if (!conEjemplo) return null;
-    const r = await fetch('/api/demo', { cache: 'no-store' });
-    recordar((await r.json()).llave);
-    return json('GET', 'estado');
+    if (!k) return null;
+    recordar(k);
+    try { return await json('GET', 'estado'); } catch (e) { if (e.codigo !== 401) throw e; recordar(''); return null; }
   }
 
-  return { entrar, pedir, json, audio, salir: () => recordar('') };
+  // Pide sin llave: entrar, registrarse y la familia de ejemplo.
+  async function abierto(metodo, ruta, cuerpo) {
+    const antes = llave;
+    llave = '';
+    try { return await json(metodo, ruta, cuerpo); } finally { llave = antes; }
+  }
+
+  return { entrar, abierto, usar: recordar, pedir, json, audio, salir: async () => { try { await json('POST', 'salir'); } catch { /* igual se sale */ } recordar(''); } };
 };

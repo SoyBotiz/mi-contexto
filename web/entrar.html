@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d6363b">
+<title>Mi Contexto — entrar</title>
+<link rel="stylesheet" href="../kit/mc.css">
+<link rel="stylesheet" href="entrar.css">
+</head>
+<body class="mc">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sello" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8.5 10.5h7"/></symbol>
+  <symbol id="i-oir" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+</svg>
+
+<div class="entrada">
+  <!-- La mitad de imagen: así se ve un mensaje en la pantalla de la persona. -->
+  <aside class="entrada__imagen" aria-hidden="true">
+    <div class="escena">
+      <div class="escena__burbuja escena__burbuja--a"><span class="mc-retrato mc-retrato--sol mc-retrato--chico">A</span><span class="escena__onda"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="escena__tarjeta">
+        <span class="mc-retrato mc-retrato--grande escena__retrato">R</span>
+        <p class="escena__quien">Rosa, tu hija</p>
+        <p class="escena__dato">Rosa vive en Francia.</p>
+        <span class="escena__boton"><svg class="mc-icono"><use href="#i-oir"/></svg>Oír mensaje</span>
+      </div>
+      <div class="escena__burbuja escena__burbuja--b"><span class="mc-retrato mc-retrato--hoja mc-retrato--chico">L</span><span class="escena__onda"><i></i><i></i><i></i><i></i><i></i></span></div>
+    </div>
+    <p class="entrada__lema">Cada mensaje llega con su contexto.</p>
+  </aside>
+
+  <main class="entrada__forma">
+    <a class="mc-marca" href="entrar.html"><span class="mc-marca__sello"><svg class="mc-icono"><use href="#i-sello"/></svg></span>Mi Contexto</a>
+    <div id="forma"></div>
+  </main>
+</div>
+
+<script src="../comun/api.js"></script>
+<script src="entrar.js"></script>
+</body>
+</html>

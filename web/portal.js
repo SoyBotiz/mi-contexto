@@ -1,7 +1,7 @@
 /* Mi Contexto — portal de la familia.
    Sin compilación ni dependencias. El estado vive en el servidor y cada
-   quien entra con su enlace (ver comun/api.js). Quien armó la familia ve
-   todo; un familiar ve sus mensajes y puede mandar más.
+   quien entra con su cuenta (web/entrar.html). Quien creó la familia ve
+   todo; los demás ven sus propios mensajes y pueden mandar más.
 
    Los agentes corren en el servidor (servidor/agentes.py). Aquí sólo se
    muestra, paso por paso, lo que cada uno fue haciendo. */
@@ -16,7 +16,7 @@
   /* ——— Servidor ——— */
   const api = window.MC_API('web');
   let E = null;       // lo que el servidor le muestra a quien entró
-  let enlaces = null; // enlaces y QR de la familia (sólo quien la armó)
+  let invitacion = null; // código de familia y enlace de la pantalla (sólo quien la creó)
   const admin = () => E.rol === 'admin';
   const recibir = (nuevo) => { if (nuevo) E = nuevo; };
 
@@ -28,7 +28,6 @@
         persona: E.persona, familia: E.familia, anecdotas: E.anecdotas,
         vetos: E.vetos, notas: E.notas, ajustes: E.ajustes, dudas: E.dudas,
       }));
-      enlaces = null;
     } catch (e) {
       aviso(e.message);
       try { recibir(await api.json('GET', 'estado')); } catch { /* sin conexión */ }
@@ -131,7 +130,8 @@
         </div>
       </section>` : ''}
 
-      <div class="lista">${ordenados().map(filaMensaje).join('') || '<div class="mc-tarjeta vacio">Aún no hay mensajes.</div>'}</div>`;
+      <div class="lista">${ordenados().map(filaMensaje).join('') || '<div class="mc-tarjeta vacio">Aún no hay mensajes.</div>'}</div>
+      <p class="solo-movil" style="text-align:center"><button class="entrada-salir" data-accion="salir">Salir</button></p>`;
   };
 
   // Lo principal a la vista: qué oyó y si respondió. Lo demás, bajo «Más».
@@ -177,18 +177,11 @@
   vistas.enviar = () => {
     if (borrador?.paso === 2) return vistaPreparando();
     if (borrador?.paso === 3) return vistaRevisar();
-    // Quien armó la familia puede mandar a nombre de cualquiera (por ejemplo,
-    // la nota de voz que el nieto le pasó). Un familiar sólo a su nombre.
-    const opciones = E.familia.filter((f) => !f.vetado && (admin() || f.id === E.yo));
     return `
       <div class="enviar">
         ${pasosEnviar(1)}
         <form class="mc-tarjeta mc-tarjeta--alta mc-pila" data-form="enviar">
           <h1 class="mc-subtitulo">Mensaje para ${esc(E.persona.nombre)}</h1>
-          ${opciones.length > 1 ? `<fieldset style="border:0;padding:0;margin:0">
-            <legend class="mc-rotulo" style="margin-bottom:var(--mc-2)">¿Quién lo manda?</legend>
-            <div class="quien">${opciones.map((f) => `<label><input type="radio" name="de" value="${esc(f.id)}" ${f.id === E.yo ? 'checked' : ''} required><span class="opcion">${retrato(f, 'mc-retrato--chico')}${esc(f.nombre)}</span></label>`).join('')}</div>
-          </fieldset>` : `<input type="hidden" name="de" value="${esc(opciones[0]?.id)}">`}
           <label class="mc-soltar" id="soltar">
             <input type="file" name="audio" accept="audio/*,video/*">
             ${ico('subir')}
@@ -236,7 +229,6 @@
   // Una fila por persona: tocar el lápiz la edita, «QR» le da su entrada.
   vistas.expediente = () => {
     const p = E.persona;
-    const suPantalla = enlaceDe('persona');
     const datosDe = [p.apodo && `Le dicen ${p.apodo}`, p.nacio && `nació en ${p.nacio}`, p.vive && `vive en ${p.vive}`].filter(Boolean).join(', ');
     return `
       <header class="vista__cabeza"><h1 class="mc-titulo">Expediente</h1></header>
@@ -247,14 +239,17 @@
           <h2 class="mc-subtitulo">${esc(p.nombre)}</h2>
           ${datosDe ? `<p class="mc-texto-2">${esc(datosDe)}.</p>` : ''}
         </div>
-        ${suPantalla ? `<button class="mc-boton mc-boton--chico" data-accion="ver-qr" data-llave="${esc(suPantalla.llave)}">Su pantalla</button>` : ''}
+        <button class="mc-boton mc-boton--chico" data-accion="su-pantalla">Su pantalla</button>
         <button class="icono-boton" data-accion="editar-persona" aria-label="Editar a ${esc(p.nombre)}">${ico('lapiz')}</button>
       </section>
 
       <section>
         <div class="vista__cabeza" style="margin-bottom:var(--mc-3)">
           <h2 class="mc-encabezado">Familia</h2>
-          <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nuevo-familiar">${ico('mas')}Agregar</button>
+          <div class="mc-fila">
+            <button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="nuevo-familiar">${ico('mas')}Agregar</button>
+            <button class="mc-boton mc-boton--chico" data-accion="invitar">Invitar</button>
+          </div>
         </div>
         <div class="lista">${E.familia.map((f) => `
           <div class="mc-persona">
@@ -264,7 +259,7 @@
               <div class="mc-persona__lazo">${esc(f.lazo.charAt(0).toUpperCase() + f.lazo.slice(1))}${f.datos.length ? ` · ${esc(f.datos.join(' · '))}` : ''}</div>
             </div>
             ${f.vetado ? '<span class="mc-chip mc-chip--veto">No se menciona</span>' : ''}
-            ${enlaceFam(f.id) ? `<button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="ver-qr" data-llave="${esc(enlaceFam(f.id).llave)}" aria-label="Código QR de ${esc(f.nombre)}">QR</button>` : ''}
+            ${!f.vetado && (E.conCuenta || []).includes(f.id) ? '<span class="mc-chip mc-chip--ok">Ya entró</span>' : ''}
             <button class="icono-boton" data-accion="editar-familiar" data-id="${esc(f.id)}" aria-label="Editar a ${esc(f.nombre)}">${ico('lapiz')}</button>
           </div>`).join('')}</div>
       </section>
@@ -294,12 +289,22 @@
       ${E.demo ? `<p class="mc-mini mc-texto-2" style="text-align:center">Familia de ejemplo, ficticia. <button data-accion="restaurar" style="border:0;background:none;font:inherit;font-weight:800;color:var(--mc-coral-700);cursor:pointer;text-decoration:underline">Restaurar</button></p>` : ''}`;
   };
 
-  const enlaceFam = (id) => (enlaces || []).find((x) => x.rol === 'familiar' && x.quien === id);
-  const enlaceDe = (llaveORol) => (enlaces || []).find((x) => x.llave === llaveORol || x.rol === llaveORol);
-  async function cargarEnlaces() {
-    if (enlaces || !admin()) return;
-    try { enlaces = await api.json('GET', 'enlaces'); } catch { return; }
-    if (ruta().nombre === 'expediente' && !$('#dialogo').open) pintar();
+  // Un diálogo para las dos cosas que se comparten: el código de la familia
+  // y la pantalla de la persona.
+  async function compartir(que) {
+    try {
+      invitacion ??= await api.json('GET', 'invitacion');
+      const imagen = URL.createObjectURL(await (await api.pedir('GET', `qr/${que}`)).blob());
+      const p = esc(E.persona.nombre);
+      const esCodigo = que === 'codigo';
+      abrir(`<div class="mc-pila" style="text-align:center">
+        <h2 class="mc-subtitulo">${esCodigo ? 'Invita a tu familia' : `La pantalla de ${p}`}</h2>
+        ${esCodigo ? `<p class="mc-titulo" style="letter-spacing:0.14em;margin:0">${esc(invitacion.codigo)}</p>` : `<p class="mc-texto-2">Ábrela en su tableta o teléfono y déjala ahí.</p>`}
+        <img src="${imagen}" alt="Código QR" style="width:min(240px,66vw);margin:0 auto;border-radius:var(--mc-r-chico);background:#fff;padding:8px">
+        ${esCodigo ? '' : `<a class="mc-chico" href="${esc(invitacion.pantalla)}" target="_blank" rel="noopener" style="color:var(--mc-coral-700);font-weight:800">Abrir en este aparato</a>`}
+        <div class="mc-fila" style="justify-content:center"><button class="mc-boton mc-boton--linea" data-accion="cerrar">Cerrar</button><button class="mc-boton" data-accion="copiar-enlace" data-que="${que}">${ico('copiar')}Copiar enlace</button></div>
+      </div>`);
+    } catch (e) { aviso(e.message); }
   }
 
   /* Bitácora: sólo hechos de los últimos 7 días, sin puntajes ni diagnósticos. */
@@ -473,25 +478,13 @@
       borrador = null;
       location.hash = '#/inicio';
     },
-    'ver-qr': async (b) => {
-      const x = enlaceDe(b.dataset.llave);
-      if (!x) return;
-      // El QR se pide con la llave de quien armó la familia y se muestra como imagen.
-      let imagen = '';
-      try { imagen = URL.createObjectURL(await (await fetchQR(x.llave)).blob()); } catch { aviso('No se pudo generar el código.'); return; }
-      abrir(`<div class="mc-pila" style="text-align:center">
-        <h2 class="mc-subtitulo">${x.rol === 'persona' ? `La pantalla de ${esc(x.nombre)}` : `Enlace de ${esc(x.nombre)}`}</h2>
-        <p class="mc-texto-2">${x.rol === 'persona' ? 'Ábrelo en su tableta o teléfono y déjalo ahí.' : `Que ${esc(x.nombre)} lo escanee con su teléfono.`}</p>
-        <img src="${imagen}" alt="Código QR del enlace de ${esc(x.nombre)}" style="width:min(260px,70vw);margin:0 auto;border-radius:var(--mc-radio-2,16px);background:#fff;padding:8px">
-        <a class="mc-mini" href="${esc(x.url)}" target="_blank" rel="noopener" style="word-break:break-all;color:var(--mc-coral-700);font-weight:800">Abrir en este aparato</a>
-        <div class="mc-fila" style="justify-content:center"><button class="mc-boton mc-boton--linea" data-accion="cerrar">Cerrar</button><button class="mc-boton" data-accion="copiar-enlace" data-llave="${esc(x.llave)}">${ico('copiar')}Copiar enlace</button></div>
-      </div>`);
-    },
+    invitar: () => compartir('codigo'),
+    'su-pantalla': () => compartir('pantalla'),
     'copiar-enlace': async (b) => {
-      const x = enlaceDe(b.dataset.llave);
-      try { await navigator.clipboard.writeText(x.url); aviso(`Enlace de ${x.nombre} copiado.`); }
-      catch { aviso('No se pudo copiar aquí. Abre el QR y copia la dirección.'); }
+      try { await navigator.clipboard.writeText(b.dataset.que === 'codigo' ? invitacion.url : invitacion.pantalla); aviso('Enlace copiado.'); }
+      catch { aviso('No se pudo copiar aquí. Usa el código QR.'); }
     },
+    salir: async () => { await api.salir(); location.replace('entrar.html'); },
     'oir-audio': async (b) => {
       const blob = await api.audio(b.dataset.id, String(Date.now()));
       if (!blob) { aviso('Ese audio no está guardado.'); return; }
@@ -501,7 +494,7 @@
       audio.play().catch(() => aviso('No se pudo reproducir el audio.'));
     },
     restaurar: async () => {
-      try { recibir(await api.json('POST', 'restaurar')); enlaces = null; pintar(); aviso('Datos de ejemplo restaurados.'); }
+      try { recibir(await api.json('POST', 'restaurar')); pintar(); aviso('Datos de ejemplo restaurados.'); }
       catch (e) { aviso(e.message); }
     },
     'copiar-resumen': async () => {
@@ -602,8 +595,6 @@
     aviso(texto);
   }
 
-  const fetchQR = (llave) => api.pedir('GET', `qr/${encodeURIComponent(llave)}`);
-
   /* ——— Navegación y pintado ——— */
   const MENU_TODO = [
     ['inicio', 'sobre', 'Mensajes'],
@@ -622,7 +613,6 @@
   function pintar() {
     const MENU = menu();
     const r = ruta();
-    if (r.nombre === 'expediente') cargarEnlaces();
     const activa = r.nombre === 'mensaje' ? 'inicio' : r.nombre;
     const sinOir = E.mensajes.filter((m) => m.estado === 'pendiente').length;
     const actual = (n) => (n === activa ? 'aria-current="page"' : '');
@@ -636,6 +626,7 @@
 
     const yo = fam(E.yo);
     $('#pie').innerHTML = yo ? `<div class="mc-persona">${retrato(yo)}<div class="mc-crece"><div class="mc-persona__nombre">${esc(yo.nombre)}</div><div class="mc-persona__lazo">${esc(yo.lazo.charAt(0).toUpperCase() + yo.lazo.slice(1))} de ${esc(E.persona.nombre)}</div></div></div>` : '';
+    $('#pie').innerHTML += `<button class="entrada-salir" data-accion="salir">Salir</button>`;
 
     $('#vista').innerHTML = vistas[r.nombre](r.id);
     document.title = `Mi Contexto — ${r.nombre === 'bitacora' ? 'bitácora' : r.nombre}`;
@@ -690,7 +681,8 @@
 
   (async () => {
     try {
-      E = await api.entrar(true);
+      E = await api.entrar();
+      if (!E) { location.replace('entrar.html'); return; }
       if (E.rol === 'persona') { location.replace('../app/'); return; }
     } catch {
       $('#vista').innerHTML = '<div class="mc-tarjeta vacio">No hay conexión con el servidor. Recarga la página en un momento.</div>';

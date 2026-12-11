@@ -1,0 +1,68 @@
+/* Mi Contexto — entrada. Mitad imagen, mitad formulario.
+   La imagen no es una foto: es la pantalla que ve la persona, dibujada con
+   las mismas piezas del kit, para que se entienda el producto sin leer. */
+
+.entrada { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--mc-papel); }
+
+.entrada__imagen {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mc-7);
+  padding: var(--mc-7) var(--mc-6);
+  color: #fff;
+  background:
+    radial-gradient(circle at 18% 14%, rgba(255, 255, 255, 0.18) 0, transparent 42%),
+    radial-gradient(circle at 88% 92%, rgba(255, 255, 255, 0.12) 0, transparent 46%),
+    linear-gradient(160deg, var(--mc-coral-600) 0%, #c22d33 100%);
+}
+.entrada__lema { font-size: clamp(1.5rem, 2.6vw, 2.2rem); font-weight: 900; line-height: 1.15; text-align: center; max-width: 14ch; margin: 0; }
+
+.escena { position: relative; width: min(320px, 80%); }
+.escena__tarjeta {
+  display: flex; flex-direction: column; align-items: center; gap: var(--mc-2);
+  padding: var(--mc-6) var(--mc-5); text-align: center;
+  color: var(--mc-tinta); background: var(--mc-coral-50);
+  border-radius: var(--mc-r-grande); box-shadow: 0 30px 60px rgba(90, 12, 18, 0.35);
+  transform: rotate(-2deg);
+}
+.escena__retrato { box-shadow: 0 0 0 6px #fff; margin-bottom: var(--mc-2); }
+.escena__quien { font-size: 1.5rem; font-weight: 900; margin: 0; }
+.escena__dato { font-size: 1.1rem; color: var(--mc-tinta-2); margin: 0; }
+.escena__boton {
+  display: inline-flex; align-items: center; gap: var(--mc-2); margin-top: var(--mc-4);
+  padding: var(--mc-3) var(--mc-5); font-weight: 800; color: #fff;
+  background: var(--mc-coral-600); border-radius: var(--mc-r-pildora); box-shadow: var(--mc-sombra-coral);
+}
+.escena__burbuja {
+  position: absolute; z-index: 1; display: flex; align-items: center; gap: var(--mc-2);
+  padding: var(--mc-2) var(--mc-3); background: #fff; border-radius: var(--mc-r-pildora); box-shadow: 0 12px 28px rgba(90, 12, 18, 0.28);
+}
+.escena__burbuja--a { top: -26px; right: -34px; transform: rotate(4deg); }
+.escena__burbuja--b { bottom: -22px; left: -38px; transform: rotate(-5deg); }
+.escena__onda { display: flex; align-items: center; gap: 3px; height: 22px; }
+.escena__onda i { width: 4px; border-radius: 2px; background: var(--mc-coral-500); }
+.escena__onda i:nth-child(odd) { height: 60%; }
+.escena__onda i:nth-child(even) { height: 100%; }
+.escena__onda i:nth-child(3n) { height: 35%; }
+
+.entrada__forma { display: flex; flex-direction: column; justify-content: center; gap: var(--mc-6); padding: var(--mc-7) var(--mc-6); width: 100%; max-width: 460px; margin: 0 auto; }
+.entrada__forma form { display: flex; flex-direction: column; gap: var(--mc-4); }
+.entrada__forma h1 { margin: 0; }
+.entrada__otros { display: flex; flex-direction: column; gap: var(--mc-3); margin-top: var(--mc-5); }
+.entrada__liga { border: 0; padding: 0; background: none; font: inherit; font-weight: 800; color: var(--mc-coral-700); cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.entrada__volver { display: inline-flex; align-items: center; gap: var(--mc-1); border: 0; padding: 0; background: none; font: inherit; font-weight: 800; color: var(--mc-tinta-2); cursor: pointer; }
+.entrada__error { color: var(--mc-veto); background: var(--mc-veto-fondo); padding: var(--mc-3) var(--mc-4); border-radius: var(--mc-r-chico); font-weight: 700; }
+.entrada__codigo { font-size: 1.6rem; font-weight: 900; letter-spacing: 0.18em; text-align: center; text-transform: uppercase; }
+.entrada__quien { display: grid; gap: var(--mc-2); }
+.entrada__quien label { display: flex; align-items: center; gap: var(--mc-3); padding: var(--mc-3) var(--mc-4); border: 2px solid var(--mc-linea, #e6e3e0); border-radius: var(--mc-r-chico); cursor: pointer; font-weight: 800; }
+.entrada__quien label:has(input:checked) { border-color: var(--mc-coral-600); background: var(--mc-coral-50); }
+.entrada__quien input { width: 20px; height: 20px; accent-color: var(--mc-coral-600); }
+.entrada__quien small { font-weight: 600; color: var(--mc-tinta-2); }
+
+@media (max-width: 860px) {
+  .entrada { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .entrada__imagen { padding: var(--mc-6) var(--mc-5); gap: 0; }
+  .escena { display: none; }
+  .entrada__lema { font-size: 1.5rem; max-width: none; }
+  .entrada__forma { justify-content: flex-start; padding: var(--mc-6) var(--mc-5); }
+}
+.entrada__forma .mc-marca { color: var(--mc-tinta); text-decoration: none; align-self: flex-start; }

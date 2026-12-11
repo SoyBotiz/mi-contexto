@@ -144,3 +144,8 @@ a.mc-persona:hover { transform: translateY(-2px); box-shadow: var(--mc-sombra-2)
 .portal__avisos .mc-aviso { animation: aviso 0.35s var(--mc-suave); }
 @keyframes aviso { from { opacity: 0; transform: translateY(12px); } }
 @media (min-width: 900px) { .portal__avisos { bottom: 32px; } }
+
+/* Salir: discreto, al pie. En teléfono no hay barra lateral, va bajo la lista. */
+.entrada-salir { border: 0; background: none; font: inherit; font-size: var(--mc-t-chico); font-weight: 800; color: var(--mc-tinta-2); cursor: pointer; padding: var(--mc-2) var(--mc-3); text-decoration: underline; text-underline-offset: 3px; }
+.solo-movil { display: none; }
+@media (max-width: 899px) { .solo-movil { display: block; } }
