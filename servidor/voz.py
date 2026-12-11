@@ -22,6 +22,19 @@ def disponible() -> bool:
         return False
 
 
+def calentar():
+    """Carga el modelo al arrancar (tarda unos 15 s) para que el primer
+    mensaje del día no espere."""
+    global _motor
+    try:
+        from supertonic import TTS
+        with _candado:
+            if _motor is None:
+                _motor = TTS()
+    except Exception:
+        pass
+
+
 def decir(texto: str) -> bytes | None:
     global _motor
     try:

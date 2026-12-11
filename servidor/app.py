@@ -217,6 +217,7 @@ def enlace(pedido: Request, ll: dict) -> str:
 
 
 app = FastAPI(title="Mi Contexto", docs_url=None, redoc_url=None, openapi_url=None)
+threading.Thread(target=voz.calentar, daemon=True).start()
 
 
 # ——— Entrada ———
