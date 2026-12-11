@@ -101,3 +101,16 @@ El frente no tiene compilación ni dependencias.
 ## Créditos
 
 Fuente Nunito, licencia SIL Open Font 1.1 (`kit/fuentes/OFL.txt`).
+
+## El expediente como memoria abierta
+
+El expediente también se entrega como memoria que cualquier IA puede leer: un hecho por entrada, con id, tipo, quién lo escribió y cuándo. Quien creó la familia crea (y quita) una llave de sólo lectura en «Expediente → Conectar otra IA».
+
+| Ruta | Qué entrega |
+|---|---|
+| `GET /api/memoria` | JSON: hechos, lista «no se menciona» y preguntas sin respuesta |
+| `GET /api/memoria.md` | Lo mismo en un solo Markdown |
+| `GET /api/memoria.zip` | Un archivo Markdown con encabezado por hecho, más `MEMORIA.md` y `NO_SE_MENCIONA.md` |
+| `POST /api/mcp` | Servidor MCP por HTTP con `buscar_hecho`, `que_no_se_menciona` y `contexto_para` |
+
+La llave va en `X-Llave` o en `Authorization: Bearer`. Sólo lee: no ve mensajes ni audios y no cambia nada. De lo vetado sale el nombre o el tema, nunca el detalle; un hecho que lo nombra no sale. Lo que la familia corrige a mano en un contexto se guarda como hecho con su origen.
