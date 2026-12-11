@@ -36,6 +36,8 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 28 | Corrector de nombres | La transcripción se corrige sólo en ortografía | «cuernabaca» → «Cuernavaca» en 2.2 s |
 | 29 | Alta y correo | «Repite la contraseña» al crearla; correo con formato y texto plano | Aviso en el campo sin borrar lo escrito |
 | 30 | Contraste | El botón del menú ya no se pone gris al pasar el cursor | — |
+| 31 | Entrevista retomable | Se retoma cuando sea; las preguntas parten de lo que ya hay («Ya tengo a Rosa y Leo. ¿Alguien más…?») | 58 pruebas |
+| 32 | Guion del video | `docs/guion-video.md`, con el formato del video de referencia | — |
 
 ## Tropiezos y cómo se resolvieron
 

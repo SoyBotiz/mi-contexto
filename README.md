@@ -81,7 +81,7 @@ El frente no tiene compilación ni dependencias.
 - Foto del recuerdo junto al mensaje; se sube desde el teléfono con un QR.
 - Cuidados: medicamentos y preguntas por voz que se contestan sólo con el expediente.
 - Expediente como memoria abierta para otras IA, con servidor MCP.
-- Base de datos cifrada y 57 pruebas automáticas.
+- Base de datos cifrada y 58 pruebas automáticas.
 
 **Aún no**
 - Panel de Deska.
@@ -137,4 +137,4 @@ Una familia nueva no llena formularios: platica (`#/entrevista` en el portal). S
 | Archivista | Separa de la respuesta personas, lazos, datos, recuerdos y lo que no se menciona | Cada dato debe estar hecho con palabras de la respuesta (regla fija) |
 | Voz | Dice las preguntas | Se graban de antemano, mientras se contesta la anterior; si aún no está, la dice el aparato |
 
-Todo lo dicho queda en pantalla como historial, con lo que se anotó de cada respuesta y un botón «Corregir» que deshace exactamente lo que esa respuesta puso. Sin modelo, la respuesta se guarda tal cual donde la pregunta lo permite, y la pantalla lo dice. Código en `servidor/entrevista.py`.
+La entrevista se retoma cuando sea desde Expediente: no empieza de cero, pregunta a partir de lo que ya hay («Ya tengo a Rosa y Leo. ¿Alguien más le va a escribir?»). Todo lo dicho queda en pantalla como historial, con lo que se anotó de cada respuesta y un botón «Corregir» que deshace exactamente lo que esa respuesta puso. Sin modelo, la respuesta se guarda tal cual donde la pregunta lo permite, y la pantalla lo dice. Código en `servidor/entrevista.py`.
