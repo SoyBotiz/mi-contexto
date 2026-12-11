@@ -6,7 +6,7 @@ E=~/promo/estudio2; V=~/micontexto/video; T=~/promo/tr-mc; COMP=mi-contexto
 cd $E; B=$(find ~/.cache/ms-playwright/chromium_headless_shell-1255 -name chrome-headless-shell -type f | head -1)
 rm -rf $T; mkdir -p $T/cuadros
 TOTAL=$(python3 -c "import json;print(json.load(open('$V/audio.json'))['total'])")
-N=$(awk -v t=$TOTAL 'BEGIN{printf "%d", t*30+0.5}')
+N=$(awk -v t=$TOTAL 'BEGIN{printf "%d", t*30+0.0001}')
 npx remotion bundle src/index.ts --out-dir=$T/paquete --public-dir=$E/public-mc </dev/null > $T/paquete.log 2>&1 || { tail -5 $T/paquete.log; exit 1; }
 for ((a=${DESDE:-0}; a<${HASTA:-$N}; a+=400)); do b=$((a+399<N-1 ? a+399 : N-1))
   for intento in 1 2 3; do

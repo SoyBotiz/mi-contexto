@@ -84,7 +84,7 @@ toma("cuidado", [(C8, None, [cu["graba"] + 0.75, cu["graba"] + 0.75 + C8, 1], 0)
 # donde la familia contesta. Es Deska de verdad, con un agente de verdad.
 E9, D9 = 1.2, d["n09"] + 1.9
 toma("deska", [(E9, None, [0.2, 0.2 + E9, 1], 0), (D9, "n09", (1.6, dk["listas"] + 2.3), 0)],
-     clip="deska", ancho=595, lado="izq", cap=["06 · DENTRO DE DESKA", "Un agente ordena las fotos", "La familia confirma. Nada entra solo."], cam=[[0, 1, 0.5], [E9, 1, 0.5], [E9 + 1.2, 1.12, 0.5], [99, 1.12, 0.5]])
+     clip="deska", ancho=595, lado="izq", cap=["06 · DENTRO DE DESKA", "Un agente clasifica las fotos", "La familia confirma. Nada entra solo."], cam=[[0, 1, 0.5], [E9, 1, 0.5], [E9 + 1.2, 1.12, 0.5], [99, 1.12, 0.5]])
 toma("agentes", [(d["n10"] + 2.2, "n10", None, 0)], tipo="agentes", cambio=0.3)
 toma("final", [(2.6, None, None, 0)], tipo="titulo", sub="Mensajes de la familia, cada uno con su contexto.", pie="micontexto.frontera42.com")
 toma("cierre", [(3.0, None, None, 0)], tipo="video", clip="cierre")

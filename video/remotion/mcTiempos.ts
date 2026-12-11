@@ -130,7 +130,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "entrevista",
-  "dur": 19.33,
+  "dur": 19.84,
   "clip": "entrevista",
   "cap": [
    "01 · ENTREVISTADOR Y ARCHIVISTA",
@@ -146,7 +146,7 @@ export const ESCENAS: Escena[] = [
    ],
    [
     80.68,
-    85.05275,
+    85.56594100000001,
     1
    ],
    [
@@ -174,19 +174,19 @@ export const ESCENAS: Escena[] = [
    ],
    [
     4.2,
-    8.42,
+    8.94,
     "«¿Quiénes le van a mandar mensajes? Dime el nombre de cada quien y qué es de Carmen.»",
     1
    ],
    [
-    8.57,
-    13.82,
+    9.09,
+    14.33,
     "«También le va a escribir su sobrina, Marisol, que vive en Cuernavaca.»",
     1
    ],
    [
-    15.87,
-    19.28,
+    16.38,
+    19.79,
     "Si algo se entendió mal, lo corriges ahí mismo.",
     0
    ]
@@ -208,12 +208,12 @@ export const ESCENAS: Escena[] = [
     0.42
    ],
    [
-    14.829999999999998,
+    15.34,
     1.396,
     0.42
    ],
    [
-    15.929999999999998,
+    16.44,
     1.54,
     0.62
    ],
@@ -226,7 +226,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "enviar",
-  "dur": 19.87,
+  "dur": 17.07,
   "clip": "enviar",
   "lado": "izq",
   "cap": [
@@ -243,12 +243,12 @@ export const ESCENAS: Escena[] = [
    [
     12.26,
     21.98,
-    1.385
+    1.468
    ],
    [
     21.98,
     32.91,
-    1.548
+    2.345
    ]
   ],
   "subs": [
@@ -260,36 +260,36 @@ export const ESCENAS: Escena[] = [
    ],
    [
     5.89,
-    12.76,
-    "Grabas tu nota como siempre. Cuatro agentes la transcriben, eligen el dato que hace falta, revisan que no lastime y lo graban en voz.",
+    12.36,
+    "Tu nota la grabas como siempre. Cuatro agentes la transcriben, eligen el dato que hace falta, revisan que no lastime y lo graban en voz.",
     0
    ],
    [
-    12.91,
-    19.82,
-    "El contexto no se inventa. Los agentes leen tu mensaje y eligen, del expediente que dictó la familia, el dato que lo explica.",
+    12.51,
+    17.02,
+    "El contexto no se inventa. Los agentes lo toman de lo que la familia ya contó.",
     0
    ]
   ],
   "chips": [
    [
-    8.06,
+    7.94,
     0,
     "transcribe"
    ],
    [
-    9.2,
+    9.01,
     0,
     "elige el dato"
    ],
    [
-    10.47,
+    10.21,
     0,
     "revisa"
    ],
    [
-    11.68,
-    13.16,
+    11.35,
+    12.76,
     "lo dice"
    ]
   ],
@@ -484,13 +484,13 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "deska",
-  "dur": 9.02,
+  "dur": 8.94,
   "clip": "deska",
   "ancho": 595,
   "lado": "izq",
   "cap": [
    "06 · DENTRO DE DESKA",
-   "Un agente ordena las fotos",
+   "Un agente clasifica las fotos",
    "La familia confirma. Nada entra solo."
   ],
   "cam": [
@@ -524,14 +524,14 @@ export const ESCENAS: Escena[] = [
    [
     1.6,
     12.75,
-    1.426
+    1.441
    ]
   ],
   "subs": [
    [
     1.3,
-    8.97,
-    "También vive dentro de Deska. Un agente mira las fotos de una carpeta, y la familia solo confirma quién sale en cada una.",
+    8.89,
+    "Con Deska va un paso más allá: un agente clasifica las fotos de una carpeta, y la familia solo confirma quién sale.",
     0
    ]
   ]
