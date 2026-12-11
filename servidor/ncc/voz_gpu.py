@@ -12,6 +12,7 @@ import copy
 import io
 import json
 import os
+import subprocess
 import threading
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -38,6 +39,8 @@ TOPE_TEXTO = 400
 NIVEL = 0.17  # volumen (RMS) al que se lleva toda frase
 # Entonación de la voz principal cuando el pedido no la dice (0 = la del modelo).
 TEMPERATURA = float(os.environ.get("MC_VOZ_TEMPERATURA", "0") or 0)
+# Ritmo de la voz principal: 0.92 la deja un poco más pausada sin cambiarle el tono.
+RITMO = float(os.environ.get("MC_VOZ_RITMO", "1") or 1)
 
 torch.backends.cuda.matmul.allow_tf32 = True
 torch.backends.cudnn.allow_tf32 = True
@@ -98,6 +101,14 @@ def decir(texto: str, voz: str = "", temperatura: float | None = None) -> bytes:
         w.setsampwidth(2)
         w.setframerate(sr)
         w.writeframes((muestras * 32767).astype(np.int16).tobytes())
+    if not voz and 0.6 <= RITMO < 0.99:
+        try:  # si falla, se entrega a ritmo normal
+            lento = subprocess.run(["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0", "-af", f"atempo={RITMO}", "-f", "wav", "pipe:1"],
+                                   input=salida.getvalue(), capture_output=True, timeout=30)
+            if lento.returncode == 0 and len(lento.stdout) > 1000:
+                return lento.stdout
+        except Exception:
+            pass
     return salida.getvalue()
 
 
@@ -128,7 +139,7 @@ class Manejador(BaseHTTPRequestHandler):
             if not texto:
                 return self._responder(400, b'{"error": "falta el texto"}')
             temp = pedido.get("temperatura")
-            temp = min(1.1, max(0.4, float(temp))) if isinstance(temp, (int, float)) else None
+            temp = min(1.25, max(0.4, float(temp))) if isinstance(temp, (int, float)) else None
             self._responder(200, decir(texto, voz, temp or (not voz and TEMPERATURA) or None), "audio/wav")
         except Exception as e:  # el servidor principal tiene su respaldo
             self._responder(500, json.dumps({"error": str(e)[:200]}).encode())
