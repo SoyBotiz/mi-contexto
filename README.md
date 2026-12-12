@@ -33,7 +33,7 @@ Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante
 | Extra: panel de comunidad de Deska | `deska/mi-contexto` y `deska/mi-contexto-memoria`, probados dentro de Deska 2.10.0 |
 | Extra: acciones MCP para otros agentes | Cinco en `deska/mi-contexto-memoria/panel.json`, cuatro en `servidor/memoria.py` (`POST /api/mcp`). Conexión, seguridad y pruebas en [docs/deska-y-mcp.md](docs/deska-y-mcp.md) |
 
-No es una propuesta ni una maqueta: corre en producción y se puede usar completo ahora. Se construyó en más de 185 commits entre el 10 y el 11 de diciembre de 2026, con 62 pasos anotados y medidos en [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md).
+No es una propuesta ni una maqueta: corre en producción y se puede usar completo ahora. Se construyó en más de 180 commits entre el 10 y el 11 de diciembre de 2026, con 62 pasos anotados y medidos en [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md).
 
 El detalle de cada criterio, cómo comprobarlo en cinco minutos y qué prueba respalda cada afirmación están en [docs/criterios-deskathon.md](docs/criterios-deskathon.md).
 
