@@ -105,7 +105,7 @@ El modelo de texto se cambia con variables de entorno (`MC_MODELO_URL`, `MC_MODE
 | Máquina | Qué hace | Detalle |
 |---|---|---|
 | Servidor (VPS) | Sitio, API y base de datos | Ubuntu 24.04, Caddy 2.11 al frente, uvicorn como servicio de usuario de systemd |
-| Nodo con tarjeta gráfica | Transcripción y voz | RTX 2060 de 12 GB; usa unos 6.4 GB con los dos modelos |
+| Nodo con tarjeta gráfica | Transcripción y voz | RTX 2060 de 12 GB, Ryzen 5 5500, 32 GB; usa 7.4 GB de memoria de video con los dos modelos. Detalle en `docs/hardware-y-modelos.md` |
 
 Las dos máquinas se hablan por una red privada. El nodo abre túneles de SSH hacia el servidor, así no se abre ningún puerto en su cortafuegos. Si el nodo se apaga, el servidor sigue funcionando con sus respaldos.
 

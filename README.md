@@ -58,6 +58,8 @@ Cuando alguien manda un mensaje, cuatro agentes lo preparan y dejan escrito lo q
 | Cuidado | Aprueba, le devuelve el trabajo a Contexto, o avisa a la familia si el mensaje toca algo que no se menciona | Modelo de lenguaje con una herramienta, más una regla fija que el modelo no puede saltarse |
 | Voz | Graba la frase de contexto | Qwen3-TTS en tarjeta gráfica, con una voz clonada con permiso; respaldo en el procesador |
 
+La transcripción y la voz corren en modelos abiertos, en una computadora propia con una tarjeta gráfica de consumo (RTX 2060 de 12 GB): los audios de la familia no van a servicios de voz de terceros. Equipo, modelos y tiempos medidos en [docs/hardware-y-modelos.md](docs/hardware-y-modelos.md).
+
 Tres decisiones de diseño:
 
 - **El modelo elige, la plantilla habla.** La frase que oye la persona sale de una plantilla fija con datos del expediente. El modelo no puede inventar un recuerdo porque nunca escribe la frase.
@@ -131,6 +133,7 @@ El frente no tiene compilación ni dependencias.
 | Documento | Qué explica |
 |---|---|
 | [docs/criterios-deskathon.md](docs/criterios-deskathon.md) | Cada criterio del Deskathon y cómo se cumple |
+| [docs/hardware-y-modelos.md](docs/hardware-y-modelos.md) | Con qué equipo y qué modelos locales se generan la voz y la transcripción, y cuánto tardan |
 | [docs/stack.md](docs/stack.md) | El stack completo: frente, servidor, base, agentes, máquinas y seguridad |
 | [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md) | Qué se hizo paso a paso y qué se midió |
 | [docs/memoria-deteriorada.md](docs/memoria-deteriorada.md) | La investigación de diseño |

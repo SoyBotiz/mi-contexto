@@ -48,8 +48,12 @@ No es magia ni maqueta; son decisiones que quitan trabajo, y cada una se ve en e
 - **Un servidor pequeño.** FastAPI sobre SQLite, un documento sellado por familia. Unas 6 300 líneas entre el servidor, el JavaScript del frente y las pruebas.
 - **Escrito con agentes de código bajo reglas fijas.** `AGENTS.md` trae el mapa, las reglas técnicas y las diez reglas de producto; cada paso terminado quedó en la bitácora con su medición. Por eso hay más de 165 commits pequeños y no unos cuantos grandes.
 - **El modelo elige y la plantilla escribe.** Como ningún modelo redacta lo que la persona oye, no hubo que afinar instrucciones largas ni revisar textos generados: se prueba con reglas fijas (`pruebas/`), sin modelo.
-- **Infraestructura propia ya disponible.** Un servidor con dominio y certificado, y una máquina con tarjeta gráfica para transcripción y voz (`docs/stack.md`). Durante el evento se escribió el código, no se montó la infraestructura.
+- **Infraestructura propia ya disponible.** Un servidor con dominio y certificado, y una computadora con tarjeta gráfica para transcripción y voz (`docs/hardware-y-modelos.md`). Durante el evento se escribió el código, no se montó la infraestructura.
 - **Cada pieza tiene respaldo y lo dice.** Sin modelo, sin tarjeta gráfica o sin voz, el mensaje sale igual por regla fija, y el paso lo cuenta en pantalla. Por eso el sitio no depende de que todo esté encendido para funcionar.
+
+### De dónde salen las voces
+
+La transcripción (Whisper `large-v3-turbo`) y la voz (Qwen3-TTS 1.7B, con una voz clonada con permiso) corren en modelos abiertos, en una computadora propia con una RTX 2060 de 12 GB. No se usa ningún servicio de voz de terceros: los audios de la familia no salen de equipo propio. Una nota de voz queda lista de punta a punta en 15.8 s, medido en producción. Equipo, memoria usada, tiempos y cómo comprobarlo: `docs/hardware-y-modelos.md`.
 
 ### Qué prueba respalda cada afirmación
 
@@ -139,6 +143,7 @@ Cómo se cumple:
 - No es un chat ni un recordatorio. Es **el dato que hace falta, dicho antes del mensaje**: «Este mensaje te lo manda Rosa, tu hija. Leo es tu nieto.»
 - **La lista de lo que no se menciona** es pieza central: detiene mensajes, filtra respuestas, rechaza fotos y viaja como aviso a otras IA.
 - **El modelo elige y la plantilla escribe.** Ningún modelo redacta lo que la persona oye; por eso nada se inventa.
+- **Voz y transcripción en modelos locales,** en hardware propio de consumo: privacidad de la familia, sin costo por mensaje y con respaldo si se apaga (`docs/hardware-y-modelos.md`).
 - **El expediente es de la familia y es abierto:** otras IA lo leen con permiso, en JSON, Markdown o MCP.
 - **Armar el expediente platicando y con fotos clasificadas por un agente**, en vez de llenar un formulario.
 

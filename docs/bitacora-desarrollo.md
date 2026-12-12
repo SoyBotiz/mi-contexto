@@ -144,3 +144,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Cuadrícula.** En vez de pasar una persona a la vez, se ven los retratos juntos, con nombre, lazo y número de mensajes. Orden fijo; a lo mucho seis por hoja; marca «Nuevo» sobre el retrato de quien tiene mensaje sin oír.
 - **Excepción documentada** a la regla de dos botones, sólo en esa pantalla: `docs/cruce-ui-ux.md`.
 - **Probado** a 375×667, 375×812 y 1280×800 con las cuatro personas de la familia de ejemplo: sin desborde ni errores.
+
+## Paso 60 · Evidencia para quien evalúa, hardware y entrega (11 de diciembre)
+
+- **Criterios con evidencia.** `docs/criterios-deskathon.md` dice cómo comprobar desde fuera que el producto corre, qué prueba respalda cada afirmación y por qué cabe en dos días.
+- **Hardware y modelos.** `docs/hardware-y-modelos.md`: RTX 2060 de 12 GB, Whisper `large-v3-turbo` (2.2 GB) y Qwen3-TTS 1.7B (5.2 GB); 1.4 s por transcripción, 4.7 s por frase de voz, 15.8 s una nota de voz de punta a punta.
+- **Video** en YouTube, no listado. **Entrega:** textos del formulario en `docs/entrega.md`.
