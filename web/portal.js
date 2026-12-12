@@ -153,6 +153,8 @@
   const vistas = {};
 
   // Inicio es la lista de mensajes: una sola cosa que ver y una que hacer.
+  // La guía de la familia de ejemplo se oculta sólo en esta visita: el frente no guarda nada.
+  let guiaOculta = false;
   vistas.inicio = () => {
     const hoy = deHoy();
     const oyo = hoy.filter((m) => m.estado !== 'pendiente').length;
@@ -169,6 +171,22 @@
         ${hoy.length ? '' : `<p class="saludo__nota">Mándale uno. Antes de oírlo, sabrá quién le habla.</p>
         <a class="mc-boton mc-boton--claro" href="#/enviar">${ico('mic')}Enviar un mensaje</a>`}
       </section>
+
+      ${E.demo && !guiaOculta ? `<section class="mc-tarjeta mc-pila guia">
+        <div>
+          <h2 class="mc-encabezado">Estás en la familia de ejemplo</h2>
+          <p class="mc-chico mc-texto-2">Es ficticia. Prueba lo que quieras; con «Empezar de nuevo» vuelve a como estaba.</p>
+        </div>
+        <ol class="guia__pasos">
+          <li><a class="mc-boton mc-boton--chico" href="#/enviar">${ico('mic')}Envíale un mensaje a ${esc(p.nombre)}</a><span class="mc-chico mc-texto-2">Grábalo o escríbelo y mira cómo lo preparan los agentes.</span></li>
+          <li><button class="mc-boton mc-boton--chico mc-boton--suave" data-accion="su-pantalla">Abre la pantalla de ${esc(p.nombre)}</button><span class="mc-chico mc-texto-2">Así lo recibe: primero quién le habla, luego el mensaje.</span></li>
+          ${E.cuido ? `<li><a class="mc-boton mc-boton--chico mc-boton--suave" href="#/cuidado">Pregunta algo en Cuidados</a><span class="mc-chico mc-texto-2">Por ejemplo: «¿Cómo se llamaba su gato?»</span></li>` : ''}
+        </ol>
+        <div class="mc-fila">
+          <button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="restaurar">Empezar de nuevo</button>
+          <button class="mc-boton mc-boton--chico mc-boton--linea" data-accion="guia-ocultar">Ocultar</button>
+        </div>
+      </section>` : ''}
 
       ${duda ? `<section class="mc-tarjeta duda">
         <div class="mc-crece"><p style="font-weight:800">${esc(duda.pregunta)}</p></div>
@@ -1180,6 +1198,7 @@
     },
     invitar: () => compartir('codigo'),
     'su-pantalla': () => compartir('pantalla'),
+    'guia-ocultar': () => { guiaOculta = true; pintar(); },
     'foto-sugerida': (b) => {
       const sug = (E.sugerencias || []).find((x) => x.id === b.dataset.id);
       if (sug) pedirFoto({ sugerencia: sug.id }, sug.titulo, (n) => !(n.sugerencias || []).some((x) => x.id === sug.id));

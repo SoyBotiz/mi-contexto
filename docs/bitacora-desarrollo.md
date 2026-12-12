@@ -125,3 +125,10 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Video.** La toma «Otras IA» sale y entra «Dentro de Deska» (9 s), grabada en Deska: la respuesta del agente y el panel con las preguntas. La toma de quien la cuida baja de 9.3 a 6.8 s. Total 1:56.9.
 - **Voces regrabadas.** La pregunta de la entrevista, en tono más calmado con la misma voz; «Tu nota la grabas como siempre», que ya no arranca fuerte; «Los agentes lo toman de lo que la familia ya contó»; y Deska: «va un paso más allá: un agente clasifica las fotos». Total 1:54.5. El guion de render contaba un cuadro de más cuando el total caía en medio cuadro.
 - **Entrevista regrabada.** El video decía la pregunta vieja. La toma se grabó otra vez del sitio en línea con la vigente («Cuéntame quiénes le van a escribir a Carmen…») y el flujo actual, que tras la respuesta pide la foto de quien se nombró; `grabar.cjs` espera ahora esa pantalla. «Cuatro agentes» arrancaba 3 veces más fuerte que el resto de la frase y chocaba con el limitador: se comprimió esa toma y en la mezcla mide 1.8. Total 1:55.6.
+
+## Paso 57 · La familia de ejemplo, lista para quien llega a probar (11 de diciembre)
+
+- **Entrada.** «Ver la familia de ejemplo» pasa de enlace entre otros a botón propio bajo «Entrar», con su aviso: sin cuenta y ficticia.
+- **Inicio de la familia de ejemplo.** Una guía dice dónde se está y propone tres cosas, en orden: enviarle un mensaje, abrir la pantalla de la persona y preguntar algo en Cuidados. «Empezar de nuevo» restaura los datos; «Ocultar» la quita sólo en esa visita, porque el frente no guarda nada.
+- **Probado** a 375 y 1280 px: sin desborde ni errores de consola; los tres enlaces llevan a donde dicen.
+- **Servicios.** Transcripción y voz en el nodo con tarjeta gráfica, y sus dos túneles, activos; un mensaje de voz de la familia de ejemplo quedó listo en 15.8 s por el sitio en línea.

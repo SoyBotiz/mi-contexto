@@ -35,10 +35,13 @@
         <button type="button" class="entrada__liga entrada__olvide" data-ir="olvide">Olvidé mi contraseña</button>
         ${boton('Entrar')}
       </form>
+      <div class="entrada__prueba">
+        <button class="mc-boton mc-boton--suave" data-ir="ejemplo">Ver la familia de ejemplo</button>
+        <p class="mc-mini mc-texto-2">Sin cuenta. Es ficticia: prueba lo que quieras.</p>
+      </div>
       <div class="entrada__otros">
         <button class="entrada__liga" data-ir="codigo">Tengo un código de familia</button>
         <button class="entrada__liga" data-ir="crear">Crear una familia</button>
-        <button class="entrada__liga" data-ir="ejemplo">Ver una familia de ejemplo</button>
       </div>
       <div class="entrada__pie">
         <a class="entrada__liga" href="ayuda.html">¿Cómo funciona?</a>

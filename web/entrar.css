@@ -88,3 +88,7 @@
 
 /* Enlaces que se atinan con el dedo */
 .entrada__liga { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* La familia de ejemplo se ve desde la entrada: quien llega a probar no tiene cuenta. */
+.entrada__prueba { display: grid; gap: var(--mc-1); margin-top: var(--mc-3); text-align: center; }
+.entrada__prueba .mc-boton { width: 100%; }

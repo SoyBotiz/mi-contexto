@@ -265,3 +265,7 @@ form.charla__respuesta { width: 90%; }
 .cuido__forma { width: 100%; }
 .cuido__estado { margin: 0; font-size: var(--mc-t-medio); font-weight: 800; text-align: center; }
 .cuido__pregunta > .mc-boton--grande { align-self: center; }
+
+/* Guía de la familia de ejemplo: tres cosas que probar, en orden. */
+.guia__pasos { display: grid; gap: var(--mc-2); margin: 0; padding: 0; list-style: none; counter-reset: guia; }
+.guia__pasos li { display: grid; gap: 4px; justify-items: start; }
