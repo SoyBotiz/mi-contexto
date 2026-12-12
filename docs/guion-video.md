@@ -1,40 +1,34 @@
-# Guion del video (2 minutos)
+# Guion del video
 
-Formato tomado de un video de lanzamiento de 106 s que el dueño del repo eligió como referencia. Se copia la estructura, no el contenido. Todo lo que se ve son pantallas reales del sitio en línea, grabadas con la familia de ejemplo (ficticia).
-
-## El formato de referencia
-
-| Rasgo | Cómo es allá | Cómo lo hacemos |
-|---|---|---|
-| Duración | 106 s | 110 a 120 s |
-| Arranque | Una frase sobre imagen que se tacha y se corrige | Igual: «Tu mamá recibió un mensaje» → «Tu mamá entendió un mensaje» |
-| Presentación | «Meet…» con el logo, al segundo 16 | «Mi Contexto», al segundo 14 |
-| Capítulos | Seis, de 8 a 12 s, cada uno con un rótulo abajo a la izquierda: nombre y una línea de qué hace | Seis, cada uno con el nombre del agente y qué hace |
-| Imagen | Primeros planos de pantallas reales, inclinadas y con acercamientos; cortes cada 1.5 s | Pantallas reales grabadas del sitio, con acercamiento e inclinación |
-| Voz | Testimonios de personas | Narración. No hay testimonios: nadie lo ha usado aún y no se inventan |
-| Música | Constante, sube al final | Pista con licencia libre; baja bajo la narración |
-| Cierre | Logo sobre blanco | Logo, dirección del sitio y «Hecho para el Deskathon 2026» |
+Video final: <https://youtu.be/l4KkAaZpzGk>, 1:54. Todo lo que se ve son grabaciones del producto real: el sitio en línea con la familia de ejemplo y Deska 2.10.0 con un agente real. Cómo se arma: `video/LEEME.md`.
 
 ## Escenas
 
-| Seg | En pantalla (real) | Rótulo | Narración |
-|---|---|---|---|
-| 0–6 | Pantalla de la persona: llega un mensaje de Rosa | Texto: «Tu mamá ~~recibió~~ entendió un mensaje» | «Mi mamá recibía nuestros mensajes. Pero no siempre sabía de quién eran.» |
-| 6–14 | La misma pantalla: «Oír mensaje»; aparece «Este mensaje te lo manda Rosa, tu hija» | — | «Ahora, antes de cada mensaje, oye quién le habla y qué es de ella.» |
-| 14–18 | Logo | Mi Contexto · Cada mensaje llega con su contexto | — |
-| 18–34 | Entrevista: «Empezar a platicar», la pregunta, la onda del micrófono, la respuesta anotada, «Escucha corrigió cuernabaca por Cuernavaca» | Entrevistador y Archivista · Arman el expediente platicando | «No llenas formularios. Te pregunta en voz alta, te escucha y lo anota. Si algo quedó mal, lo corriges ahí mismo.» |
-| 34–52 | Enviar: se graba una nota; los pasos de los agentes aparecen uno por uno; «Así lo oirá Carmen»; «Oír cómo suena» | Escucha, Contexto, Cuidado y Voz · Preparan cada mensaje | «Grabas tu nota como siempre. Cuatro agentes la transcriben, eligen el dato que hace falta, revisan que no lastime y lo dicen en voz.» |
-| 52–64 | Mensaje detenido: «No se envió» y el motivo | Cuidado · Detiene lo que no se menciona | «Si un mensaje toca un tema que la familia decidió no mencionar, no se envía. Y te dice por qué.» |
-| 64–78 | Pantalla de la persona: mensaje de Ana con la foto de Clementino; dos botones | Su pantalla · Dos botones, sin contraseña | «Ella sólo toca un botón. Si el mensaje habla de su gato, ve a su gato.» |
-| 78–90 | Cuidados: se pregunta por voz «¿cómo se llamaba su gato?» y sale la respuesta con el hecho citado | Memoria · Contesta sólo lo que consta | «Quien la cuida pregunta en voz alta lo que ella pregunta. Si no está en el expediente, lo dice.» |
-| 90–102 | Expediente → «Conectar otra IA»; la llave de lectura; una llamada MCP con su respuesta | Memoria abierta · Cualquier IA puede leerla, con permiso | «El expediente es de la familia. Cualquier otra IA puede leerlo, y también lo que no debe mencionar.» |
-| 102–112 | Montaje rápido de las seis pantallas | — | «Siete agentes. Ninguno inventa. Lo que ella oye, lo escribió su familia.» |
-| 112–118 | Logo sobre blanco, `micontexto.frontera42.com` | Hecho para el Deskathon 2026 | — |
+| Minuto | En pantalla | Lo que se oye |
+|---|---|---|
+| 0:02 | Apertura | «Cuando la memoria falla, por una enfermedad, un golpe o la edad, un mensaje de la familia…» |
+| 0:09 | Mi Contexto | «Mi Contexto es para esa persona y para su familia. Cada mensaje llega con su contexto…» |
+| 0:15 | Pantalla de la persona: llega un mensaje de Rosa | «Mi mamá recibía nuestros mensajes, pero no siempre sabía de quién eran.» |
+| 0:19 | La app dice el contexto | Voz de la app: «Este mensaje te lo manda Rosa, tu hija. Leo es tu nieto.» |
+| 0:24 | La misma pantalla | «Ahora, desde un inicio, sabe quién le habla y el contexto necesario para entender el mensaje.» |
+| 0:30 | La app y el sitio | «No es una maqueta. Ya funciona: una app para ella y un sitio para la familia.» |
+| 0:35 | **01 · Entrevistador y Archivista.** La entrevista | «No llenas formularios. Te pregunta en voz alta, te escucha y lo anota.» |
+| 0:39 | La app pregunta y la familia contesta por voz | Voz de la app: «¿Quiénes le van a escribir a Carmen?» · «También le va a escribir su sobrina, Marisol, que vive en Cuernavaca.» |
+| 0:49 | La app pide la foto de Marisol; después, la respuesta anotada | «Si algo se entendió mal, lo corriges ahí mismo.» |
+| 0:55 | **02 · Cuatro agentes.** Se graba una nota de voz | «Hola, ma. Te cuento que hoy jugó Leo y metió un gol. Salió bien contento.» |
+| 1:01 | Los pasos de Escucha, Contexto, Cuidado y Voz, uno por uno | «Tu nota la grabas como siempre. Cuatro agentes la transcriben, eligen el dato que hace falta, revisan que no lastime y lo graban en voz.» |
+| 1:08 | Cómo quedó el contexto | «El contexto no se inventa. Los agentes lo toman de lo que la familia ya contó.» |
+| 1:13 | **Cuidado.** Un mensaje detenido, con su motivo | «Si un mensaje toca un tema que la familia pidió no mencionar, se detiene.» |
+| 1:20 | **Su pantalla.** Mensaje de Ana con la foto de Clementino | «Ella solo toca un botón. Si el mensaje habla de su gato, ve a su gato.» · Voz de la app: «Este mensaje te lo manda Ana, tu hija. Ana vive en Guadalajara.» |
+| 1:30 | **Memoria.** Cuidados: pregunta por voz y respuesta con el hecho citado | «Quien la cuida puede preguntar en voz alta. Recibe solo lo que la familia escribió.» |
+| 1:37 | **06 · Dentro de Deska.** Una tarea con un agente real y las tarjetas de fotos en el panel | «Con Deska va un paso más allá: un agente clasifica las fotos de una carpeta, y la familia solo confirma quién sale.» |
+| 1:45 | Los siete agentes | «Siete agentes. Ninguno inventa. Lo que ella oye, lo escribió su familia.» |
+| 1:51 | Cierre de Frontera42 | — |
 
 ## Reglas del video
 
-- Sólo pantallas reales del sitio en línea; nada dibujado aparte.
-- No se nombra ningún diagnóstico.
-- No se promete tratamiento ni mejoría.
+- Sólo pantallas reales; nada dibujado aparte.
+- No se nombra ningún diagnóstico ni se promete tratamiento o mejoría.
 - La familia es la de ejemplo; no aparece ninguna persona real.
-- La narración dice «mi mamá» como ejemplo de uso, no como testimonio de alguien.
+- La narración dice «mi mamá» como ejemplo de uso, no como testimonio: nadie lo ha usado aún con su familia y no se inventan testimonios.
+- La narración y las voces de la app son voces generadas en equipo propio, con muestras dadas con permiso (`docs/hardware-y-modelos.md`).

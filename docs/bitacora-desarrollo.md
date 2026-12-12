@@ -68,7 +68,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | El túnel de voz no levantaba | El puerto ya estaba ocupado en el servidor | Otro puerto |
 | El servicio de voz quería salir a internet | Buscaba el modelo por nombre | Usa la carpeta ya descargada |
 
-## Sin probar todavía
+## Sin probar al cierre del 10 de diciembre
+
+Se deja como estaba ese día. Un cliente MCP real se probó el 11 de diciembre (pasos 56 y 61).
 
 - Micrófono, cámara y tamaños en un teléfono y una tableta reales.
 - La entrevista con una voz real en un cuarto con ruido; el silencio se midió con un micrófono simulado.
@@ -77,11 +79,10 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - Un cliente MCP real.
 - Una persona con memoria deteriorada y su familia.
 
-## Falta
+## Lo que faltaba al cierre del 10 de diciembre, y cuándo se hizo
 
-- Panel de comunidad en Deska.
-- Video de 2 minutos y descripción.
-- Repositorio público.
+- Panel de comunidad en Deska: hecho, pasos 45 y 56.
+- Video de 2 minutos y descripción: hecho, paso 60.
 
 ## Paso 51 — Foto en la entrevista, copy de los paneles y README (11 de diciembre)
 

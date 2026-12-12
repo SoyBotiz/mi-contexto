@@ -1,5 +1,7 @@
 # Mi Contexto
 
+[![pruebas](https://github.com/SoyBotiz/mi-contexto/actions/workflows/pruebas.yml/badge.svg)](https://github.com/SoyBotiz/mi-contexto/actions/workflows/pruebas.yml)
+
 **Ya resolvimos la ventana de contexto de la IA. ¿Y la de los humanos?**
 
 Una persona con memoria deteriorada recibe el mensaje, pero le falta el contexto. Mi Contexto se lo da antes. No es un chat: es un generador de contexto humano.
@@ -47,7 +49,9 @@ El detalle de cada criterio, cómo comprobarlo en cinco minutos y qué prueba re
 | `kit/` | Lenguaje visual y de voz: `mc.css`, guía viva y reglas |
 | `comun/` | Conexión con el servidor que comparten `web/` y `app/` |
 | `deska/` | Dos paneles de comunidad para Deska; ver `deska/LEEME.md` |
-| `docs/` | Lo estudiado sobre diseño para memoria deteriorada y su cruce con nuestro diseño |
+| `docs/` | Criterios y evidencia, Deska y MCP, hardware y modelos, stack, bitácora y la investigación de diseño |
+| `pruebas/` | 72 pruebas del servidor; corren solas en cada cambio (`.github/workflows/pruebas.yml`) |
+| `video/` | Con qué se graba y se arma el video sobre el producto real |
 
 ## Los agentes
 
@@ -104,6 +108,34 @@ Así corre sin modelo, sin transcripción y sin voz: los agentes usan sus reglas
 
 El frente no tiene compilación ni dependencias.
 
+## El expediente como memoria abierta
+
+El expediente también se entrega como memoria que cualquier IA puede leer: un hecho por entrada, con id, tipo, quién lo escribió y cuándo. Quien creó la familia crea (y quita) una llave de sólo lectura en «Expediente → Conectar otra IA».
+
+| Ruta | Qué entrega |
+|---|---|
+| `GET /api/memoria` | JSON: hechos, lista «no se menciona» y preguntas sin respuesta |
+| `GET /api/memoria.md` | Lo mismo en un solo Markdown |
+| `GET /api/memoria.zip` | Un archivo Markdown con encabezado por hecho, más `MEMORIA.md` y `NO_SE_MENCIONA.md` |
+| `POST /api/mcp` | Servidor MCP por HTTP con `buscar_hecho`, `que_no_se_menciona`, `resumen_de_la_semana` y `contexto_para` |
+
+La llave va en `X-Llave` o en `Authorization: Bearer`. Sólo lee: no ve mensajes ni audios y no cambia nada. De lo vetado sale el nombre o el tema, nunca el detalle; un hecho que lo nombra no sale. Lo que la familia corrige a mano en un contexto se guarda como hecho con su origen.
+
+## Alta por entrevista
+
+Una familia nueva no llena formularios: platica (`#/entrevista` en el portal). Se toca «Empezar a platicar» una vez; la pregunta se oye en voz, el micrófono se abre solo y, al callar, la respuesta se anota y sigue la siguiente.
+
+| Agente | Qué hace | Candado |
+|---|---|---|
+| Entrevistador | Decide qué preguntar según lo que falta en el expediente | Las preguntas son plantillas; el modelo sólo elige cuál sigue, por id |
+| Escucha | Transcribe y corrige nombres mal escritos («cuernabaca» → «Cuernavaca») | La corrección sólo pasa si son las mismas palabras, en el mismo orden y casi con las mismas letras |
+| Archivista | Separa de la respuesta personas, lazos, datos, recuerdos y lo que no se menciona | Cada dato debe estar hecho con palabras de la respuesta (regla fija) |
+| Voz | Dice las preguntas | Se graban de antemano, mientras se contesta la anterior; si aún no está, la dice el aparato |
+
+Cuando una respuesta deja a una persona o un recuerdo nuevo, la entrevista pide su foto ahí mismo: «Tomar foto» abre la cámara del teléfono (la de enfrente si la foto es de quien contesta), «Elegir una» abre las fotos guardadas y «Ahora no» sigue con la plática sin volver a pedirla.
+
+Además de lo básico hay un banco de 24 preguntas que sirven para casi cualquier persona (música, comida, oficio, mascotas, lo que le da calma); salen de cinco en cinco y cada una deja un recuerdo. Si ya hay familia pero ningún recuerdo, se empieza por los recuerdos. La entrevista se retoma cuando sea desde Expediente: no empieza de cero, pregunta a partir de lo que ya hay («Ya tengo a Rosa y Leo. ¿Alguien más le va a escribir?»). Todo lo dicho queda en pantalla como historial, con lo que se anotó de cada respuesta y un botón «Corregir» que deshace exactamente lo que esa respuesta puso. Sin modelo, la respuesta se guarda tal cual donde la pregunta lo permite, y la pantalla lo dice. Código en `servidor/entrevista.py`.
+
 ## Estado
 
 **Funciona hoy, en línea**
@@ -141,6 +173,10 @@ El frente no tiene compilación ni dependencias.
 | [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md) | Qué se hizo paso a paso y qué se midió |
 | [docs/memoria-deteriorada.md](docs/memoria-deteriorada.md) | La investigación de diseño |
 | [docs/cruce-ui-ux.md](docs/cruce-ui-ux.md) | Esa investigación cruzada con cada pantalla |
+| [docs/guion-video.md](docs/guion-video.md) | El video escena por escena, con sus minutos |
+| [docs/entrega.md](docs/entrega.md) | Lo que se escribió en el formulario de entrega |
+| [docs/pendientes.md](docs/pendientes.md) | Lo que sigue |
+| [AGENTS.md](AGENTS.md) | Las reglas con las que trabajaron los agentes de código |
 
 ## Límites que nos pusimos
 
@@ -152,31 +188,3 @@ El frente no tiene compilación ni dependencias.
 ## Créditos
 
 Fuente Nunito, licencia SIL Open Font 1.1 (`kit/fuentes/OFL.txt`).
-
-## El expediente como memoria abierta
-
-El expediente también se entrega como memoria que cualquier IA puede leer: un hecho por entrada, con id, tipo, quién lo escribió y cuándo. Quien creó la familia crea (y quita) una llave de sólo lectura en «Expediente → Conectar otra IA».
-
-| Ruta | Qué entrega |
-|---|---|
-| `GET /api/memoria` | JSON: hechos, lista «no se menciona» y preguntas sin respuesta |
-| `GET /api/memoria.md` | Lo mismo en un solo Markdown |
-| `GET /api/memoria.zip` | Un archivo Markdown con encabezado por hecho, más `MEMORIA.md` y `NO_SE_MENCIONA.md` |
-| `POST /api/mcp` | Servidor MCP por HTTP con `buscar_hecho`, `que_no_se_menciona` y `contexto_para` |
-
-La llave va en `X-Llave` o en `Authorization: Bearer`. Sólo lee: no ve mensajes ni audios y no cambia nada. De lo vetado sale el nombre o el tema, nunca el detalle; un hecho que lo nombra no sale. Lo que la familia corrige a mano en un contexto se guarda como hecho con su origen.
-
-## Alta por entrevista
-
-Una familia nueva no llena formularios: platica (`#/entrevista` en el portal). Se toca «Empezar a platicar» una vez; la pregunta se oye en voz, el micrófono se abre solo y, al callar, la respuesta se anota y sigue la siguiente.
-
-| Agente | Qué hace | Candado |
-|---|---|---|
-| Entrevistador | Decide qué preguntar según lo que falta en el expediente | Las preguntas son plantillas; el modelo sólo elige cuál sigue, por id |
-| Escucha | Transcribe y corrige nombres mal escritos («cuernabaca» → «Cuernavaca») | La corrección sólo pasa si son las mismas palabras, en el mismo orden y casi con las mismas letras |
-| Archivista | Separa de la respuesta personas, lazos, datos, recuerdos y lo que no se menciona | Cada dato debe estar hecho con palabras de la respuesta (regla fija) |
-| Voz | Dice las preguntas | Se graban de antemano, mientras se contesta la anterior; si aún no está, la dice el aparato |
-
-Cuando una respuesta deja a una persona o un recuerdo nuevo, la entrevista pide su foto ahí mismo: «Tomar foto» abre la cámara del teléfono (la de enfrente si la foto es de quien contesta), «Elegir una» abre las fotos guardadas y «Ahora no» sigue con la plática sin volver a pedirla.
-
-Además de lo básico hay un banco de 24 preguntas que sirven para casi cualquier persona (música, comida, oficio, mascotas, lo que le da calma); salen de cinco en cinco y cada una deja un recuerdo. Si ya hay familia pero ningún recuerdo, se empieza por los recuerdos. La entrevista se retoma cuando sea desde Expediente: no empieza de cero, pregunta a partir de lo que ya hay («Ya tengo a Rosa y Leo. ¿Alguien más le va a escribir?»). Todo lo dicho queda en pantalla como historial, con lo que se anotó de cada respuesta y un botón «Corregir» que deshace exactamente lo que esa respuesta puso. Sin modelo, la respuesta se guarda tal cual donde la pregunta lo permite, y la pantalla lo dice. Código en `servidor/entrevista.py`.
