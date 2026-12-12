@@ -23,15 +23,17 @@ Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante
 
 | Criterio del Deskathon | Dónde se comprueba |
 |---|---|
-| Funciona de punta a punta | `https://micontexto.frontera42.com` → «Ver la familia de ejemplo», sin cuenta. 72 pruebas en `pruebas/` |
+| Funciona de punta a punta | `https://micontexto.frontera42.com` → «Ver la familia de ejemplo», sin cuenta. `curl https://micontexto.frontera42.com/api/salud` dice qué está conectado. 72 pruebas en `pruebas/` |
 | Los agentes hacen el trabajo | Siete agentes en `servidor/agentes.py` y `servidor/entrevista.py`; un agente de Deska clasifica fotos por MCP |
-| Para el consumidor | La familia sólo habla; la persona sólo toca un botón. Reglas en `AGENTS.md` |
+| Para el consumidor | La familia sólo habla; la persona toca un botón. Reglas en `AGENTS.md` |
 | Originalidad | El contexto antes del mensaje y la lista de lo que no se menciona |
-| Video y descripción | Grabado sobre el producto real; se arma con `video/` |
+| Video y descripción | <https://youtu.be/l4KkAaZpzGk> (1:54), grabado sobre el producto real; se arma con `video/` |
 | Extra: panel de comunidad de Deska | `deska/mi-contexto` y `deska/mi-contexto-memoria`, probados dentro de Deska 2.10.0 |
 | Extra: acciones MCP para otros agentes | Cinco en `deska/mi-contexto-memoria/panel.json`, tres en `servidor/memoria.py` (`POST /api/mcp`) |
 
-El detalle de cada criterio está en [docs/criterios-deskathon.md](docs/criterios-deskathon.md).
+No es una propuesta ni una maqueta: corre en producción y se puede usar completo ahora. Se construyó en más de 165 commits entre el 10 y el 11 de diciembre de 2026, con 59 pasos anotados y medidos en [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md).
+
+El detalle de cada criterio, cómo comprobarlo en cinco minutos y qué prueba respalda cada afirmación están en [docs/criterios-deskathon.md](docs/criterios-deskathon.md).
 
 ## Partes
 
@@ -64,7 +66,7 @@ Tres decisiones de diseño:
 
 ## Probarlo
 
-En línea: <https://micontexto.frontera42.com>. En la entrada, **Ver una familia de ejemplo** abre una familia ficticia sin registrarte. En **Expediente → Su pantalla** está el QR que abre la pantalla de Carmen en otro aparato.
+En línea: <https://micontexto.frontera42.com>. En la entrada, **Ver la familia de ejemplo** abre una familia ficticia sin registrarte, con una guía de tres cosas para probar. En **Expediente → Su pantalla** está el QR que abre la pantalla de Carmen en otro aparato.
 
 Quién ve qué:
 
@@ -103,9 +105,10 @@ El frente no tiene compilación ni dependencias.
 **Funciona hoy, en línea**
 - Alta por entrevista: la familia contesta por voz y los agentes arman el expediente.
 - Cuentas con código de familia, recuperación de contraseña y roles: quien crea la familia ve todo; cada familiar, lo suyo. La persona entra con un QR, sin contraseña.
-- Mensajes entre aparatos con siete agentes reales; un mensaje queda listo en unos 11 s.
+- Mensajes entre aparatos con siete agentes reales; un mensaje de voz queda listo en 11 a 16 s.
 - Mensajes que tocan un tema sensible se detienen y dicen por qué.
 - Contexto dicho con una voz elegida, y se puede oír antes de enviar.
+- La persona vuelve a oír sus mensajes guardados, por quien los mandó y con su foto.
 - Foto del recuerdo junto al mensaje. La entrevista la pide en cuanto se habla de alguien o de algo («¿Tienes una foto de Clementino?») y abre la cámara del teléfono; también se sube con un QR.
 - Cuidados: medicamentos y preguntas por voz que se contestan sólo con el expediente.
 - Expediente como memoria abierta para otras IA, con servidor MCP.
