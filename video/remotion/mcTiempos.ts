@@ -61,7 +61,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "oir",
-  "dur": 8.9,
+  "dur": 10.74,
   "clip": "persona",
   "ancho": 600,
   "cap": [
@@ -94,7 +94,7 @@ export const ESCENAS: Escena[] = [
    ],
    [
     21.78875,
-    25.68875,
+    27.52875,
     1
    ]
   ],
@@ -107,8 +107,8 @@ export const ESCENAS: Escena[] = [
    ],
    [
     5.1,
-    8.85,
-    "Ahora, antes de cada mensaje, oye quién le habla y de quién le hablan.",
+    10.69,
+    "Ahora, desde un inicio, sabe quién le habla y el contexto necesario para entender el mensaje.",
     0
    ]
   ]
@@ -226,7 +226,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "enviar",
-  "dur": 17.07,
+  "dur": 17.47,
   "clip": "enviar",
   "lado": "izq",
   "cap": [
@@ -243,7 +243,7 @@ export const ESCENAS: Escena[] = [
    [
     12.26,
     21.98,
-    1.468
+    1.385
    ],
    [
     21.98,
@@ -260,36 +260,36 @@ export const ESCENAS: Escena[] = [
    ],
    [
     5.89,
-    12.36,
+    12.76,
     "Tu nota la grabas como siempre. Cuatro agentes la transcriben, eligen el dato que hace falta, revisan que no lastime y lo graban en voz.",
     0
    ],
    [
-    12.51,
-    17.02,
+    12.91,
+    17.42,
     "El contexto no se inventa. Los agentes lo toman de lo que la familia ya contó.",
     0
    ]
   ],
   "chips": [
    [
-    7.94,
+    8.06,
     0,
     "transcribe"
    ],
    [
-    9.01,
+    9.2,
     0,
     "elige el dato"
    ],
    [
-    10.21,
+    10.47,
     0,
     "revisa"
    ],
    [
-    11.35,
-    12.76,
+    11.68,
+    13.16,
     "lo dice"
    ]
   ],
