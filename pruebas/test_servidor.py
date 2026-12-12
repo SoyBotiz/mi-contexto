@@ -816,7 +816,7 @@ if __name__ == "__main__":
 
 
 class PanelVinculado(unittest.TestCase):
-    """Un panel (Deska) entra con un código de un solo uso, sin contraseña."""
+    """Un panel de escritorio entra con un código de un solo uso, sin contraseña."""
 
     def test_el_codigo_da_una_llave_propia_y_sirve_una_vez(self):
         llave, _ = familia_nueva()
