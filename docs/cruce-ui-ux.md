@@ -106,3 +106,14 @@ La memoria deteriorada puede venir de una enfermedad, de un golpe, de una operac
 En el portal de la familia, que también se usa con cansancio y prisa: cada icono de la barra lleva su palabra, todo toque mide al menos 44 px, la letra mínima es de 14 px y «Sin escuchar» va en ámbar, no en rojo de error.
 
 Después de oír el mensaje, la pantalla no deja sólo un botón: pregunta «¿Quieres decirle algo a Rosa?», en voz (la misma del contexto) y por escrito, con «Sí, decirle algo» y «Oír otra vez». La frase es fija y sólo lleva el nombre de quien escribió; no pregunta por la memoria.
+
+## Mensajes guardados y «oír otra vez» (11 de diciembre)
+
+| Necesidad | Cómo se cumple |
+|---|---|
+| Volver a un mensaje sin tener que recordarlo | «Mensajes guardados» en el inicio. Se reconoce a la persona por su foto, nombre y lazo: no se pide recordar nada ni se pregunta nada. |
+| No saturar | Una persona a la vez y un mensaje a la vez, con los dos botones de siempre. No hay lista ni desplazamiento. |
+| Saber dónde se está | Arriba dice «Mensajes guardados» o «Mensaje 1 de 2 de Leo»; «Inicio» sigue en su lugar. |
+| Saber qué se va a repetir | Sin mensajes nuevos, el inicio muestra el retrato de quien mandó el último que oyó y cuándo lo mandó; el botón lo nombra: «Oír otra vez el de Ana». |
+| Que «el último» sea el último de verdad | El servidor anota cuándo se oyó cada mensaje (`oido`). Antes se tomaba el más nuevo por fecha de envío, que podía no ser el que acababa de oír. |
+| Oír uno guardado | Suena igual que uno nuevo: primero el contexto, luego el mensaje, y puede responder. |

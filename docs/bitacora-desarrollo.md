@@ -132,3 +132,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Inicio de la familia de ejemplo.** Una guía dice dónde se está y propone tres cosas, en orden: enviarle un mensaje, abrir la pantalla de la persona y preguntar algo en Cuidados. «Empezar de nuevo» restaura los datos; «Ocultar» la quita sólo en esa visita, porque el frente no guarda nada.
 - **Probado** a 375 y 1280 px: sin desborde ni errores de consola; los tres enlaces llevan a donde dicen.
 - **Servicios.** Transcripción y voz en el nodo con tarjeta gráfica, y sus dos túneles, activos; un mensaje de voz de la familia de ejemplo quedó listo en 15.8 s por el sitio en línea.
+
+## Paso 58 · Mensajes guardados en la pantalla de la persona (11 de diciembre)
+
+- **Mensajes guardados.** Desde el inicio, la persona ve los mensajes que ya oyó, ordenados por quien los mandó, con su foto. Una persona a la vez y un mensaje a la vez; nunca más de dos botones.
+- **«Oír otra vez» dice de quién.** Sin mensajes nuevos, el inicio muestra el retrato de quien mandó el último que oyó y el botón lo nombra. El servidor anota cuándo se oyó cada mensaje (`oido`), y ése es el que se repite.
+- **Probado** a 375×667, 375×812 y 1280×800: sin desborde, sin errores, botones dentro de la pantalla. 72 pruebas pasan.
