@@ -15,7 +15,8 @@
 
   let E = null;        // lo que el servidor le muestra a la persona
   let fase = 'inicio'; // inicio · guardados · guardado · oyendo · listo · grabando · enviando · enviada · fallo
-  let gQuien = 0;      // en «guardados»: a quién se está viendo
+  let gQuien = '';     // en «guardado»: de quién son los mensajes
+  let gHoja = 0;       // en «guardados»: qué hoja de retratos (seis por hoja)
   let gCual = 0;       // en «guardado»: cuál de sus mensajes
   let porque = '';     // por qué falló: 'oir' (micrófono) o 'mandar' (conexión)
   let actual = null;   // id del mensaje en curso
@@ -31,12 +32,11 @@
   // El último que oyó de verdad, no el más nuevo por fecha de envío: «otra vez» repite ése.
   const cuandoOyo = (m) => m.oido || m.cuando;
   const ultimoOido = () => oidos().sort((a, b) => cuandoOyo(b).localeCompare(cuandoOyo(a)))[0];
-  // Mensajes guardados: por quien los mandó, primero quien escribió más reciente; de cada quien, del más nuevo al más viejo.
-  const guardados = () => {
-    const por = new Map();
-    oidos().sort((a, b) => b.cuando.localeCompare(a.cuando)).forEach((m) => { if (fam(m.de)) por.set(m.de, [...(por.get(m.de) || []), m]); });
-    return [...por].map(([id, suyos]) => ({ f: fam(id), suyos }));
-  };
+  // Mensajes guardados: una cara por persona, siempre en el orden en que la familia está anotada.
+  // Las caras no cambian de lugar según quién escribió último: se reconoce por posición, no hay que buscar.
+  const suyos = (id) => E.mensajes.filter((m) => m.de === id).sort((a, b) => b.cuando.localeCompare(a.cuando));
+  const guardados = () => E.familia.map((f) => ({ f, suyos: suyos(f.id) })).filter((g) => g.suyos.length);
+  const POR_HOJA = 6;
   const quien = (f) => `${f.nombre}, tu ${f.lazo}`;
   // En voz se dice el contexto completo. En pantalla el título ya dice quién
   // manda el mensaje, así que sólo se escribe lo que sigue: el dato.
@@ -190,9 +190,9 @@
     inicio: () => { callar(); if (grabadora) { grabadora.onstop = null; try { grabadora.stop(); } catch { /* nada */ } grabadora = null; } fase = 'inicio'; actual = null; pintar(); },
     oir: (b) => oir(b.dataset.id || actual),
     // Guardados: una persona a la vez y un mensaje a la vez; siempre con un toque.
-    guardados: () => { callar(); fase = 'guardados'; gQuien = 0; actual = null; pintar(); },
-    'otra-persona': () => { gQuien = (gQuien + 1) % Math.max(1, guardados().length); pintar(); },
-    'sus-mensajes': () => { fase = 'guardado'; gCual = 0; pintar(); },
+    guardados: () => { callar(); fase = 'guardados'; gHoja = 0; actual = null; pintar(); },
+    'mas-personas': () => { gHoja += 1; pintar(); },
+    'sus-mensajes': (b) => { fase = 'guardado'; gQuien = b.dataset.id; gCual = 0; pintar(); },
     'otro-mensaje': () => { gCual += 1; pintar(); },
     grabar,
     terminar: () => { try { grabadora?.stop(); } catch { fase = 'fallo'; pintar(); } },
@@ -236,18 +236,26 @@
     if (fase === 'guardados' || fase === 'guardado') {
       const todos = guardados();
       if (!todos.length) return { centro: `<h1 class="p__quien">Mensajes guardados</h1>${frase('Aquí se guardan los mensajes que ya oíste.')}`, botones: boton('inicio', 'casa', 'Volver al inicio') };
-      const g = todos[Math.min(gQuien, todos.length - 1)];
-      const otraPersona = todos.length > 1 ? boton('otra-persona', 'sigue', 'Ver a otra persona', true) : boton('inicio', 'casa', 'Volver al inicio', true);
       if (fase === 'guardados') {
-        const n = g.suyos.length;
-        return { centro: `<p class="p__rotulo">Mensajes guardados</p>${retrato(g.f)}<h1 class="p__quien">${esc(quien(g.f))}</h1>${frase(n === 1 ? 'Tienes un mensaje suyo.' : `Tienes ${n} mensajes suyos.`)}`,
-          botones: boton('sus-mensajes', 'oir', n === 1 ? 'Ver su mensaje' : 'Ver sus mensajes') + otraPersona };
+        // Excepción a «dos botones por pantalla»: aquí cada retrato se toca. Son caras, no opciones que leer,
+        // van en orden fijo y a lo mucho seis por hoja. Ver docs/cruce-ui-ux.md.
+        const hojas = Math.ceil(todos.length / POR_HOJA);
+        const hoja = gHoja % hojas;
+        const caras = todos.slice(hoja * POR_HOJA, (hoja + 1) * POR_HOJA).map((g) => {
+          const n = g.suyos.length;
+          const nuevo = g.suyos.some((m) => m.estado === 'pendiente');
+          return `<button class="p__cara" data-accion="sus-mensajes" data-id="${esc(g.f.id)}">${retrato(g.f, true)}${nuevo ? '<span class="p__nuevo">Nuevo</span>' : ''}<b>${esc(g.f.nombre)}</b><span>tu ${esc(g.f.lazo)}</span><span class="p__cuantos">${n === 1 ? '1 mensaje' : `${n} mensajes`}</span></button>`;
+        }).join('');
+        return { centro: `<p class="p__rotulo">Mensajes guardados</p>${frase('Toca a quien quieras oír.')}<div class="p__caras ${todos.length > 4 ? 'p__caras--muchas' : ''}">${caras}</div>`,
+          botones: hojas > 1 ? boton('mas-personas', 'sigue', 'Ver más personas', true) : '' };
       }
+      const g = todos.find((x) => x.f.id === gQuien) || todos[0];
       const i = Math.min(gCual, g.suyos.length - 1);
       const m = g.suyos[i];
       const hayMas = i < g.suyos.length - 1;
-      return { centro: `<p class="p__rotulo">Mensaje ${i + 1} de ${g.suyos.length} de ${esc(g.f.nombre)}</p>${retrato(g.f, true)}<h1 class="p__quien">${esc(quien(g.f))}</h1>${frase(`Te lo mandó ${llego(m.cuando)}.`)}${m.texto ? `<p class="p__dicho p__dicho--corto">«${esc(m.texto)}»</p>` : ''}`,
-        botones: boton('oir', 'oir', 'Oír este mensaje', false, m.id) + (hayMas ? boton('otro-mensaje', 'sigue', `Ver otro de ${g.f.nombre}`, true) : otraPersona) };
+      const cuando = m.estado === 'pendiente' ? `Es nuevo. Te lo mandó ${llego(m.cuando)}.` : `Te lo mandó ${llego(m.cuando)}.`;
+      return { centro: `<p class="p__rotulo">Mensaje ${i + 1} de ${g.suyos.length} de ${esc(g.f.nombre)}</p>${retrato(g.f, true)}<h1 class="p__quien">${esc(quien(g.f))}</h1>${frase(cuando)}${m.texto && m.estado !== 'pendiente' ? `<p class="p__dicho p__dicho--corto">«${esc(m.texto)}»</p>` : ''}`,
+        botones: boton('oir', 'oir', 'Oír este mensaje', false, m.id) + (hayMas ? boton('otro-mensaje', 'sigue', `Ver otro de ${g.f.nombre}`, true) : boton('guardados', 'guardados', 'Ver a otra persona', true)) };
     }
 
     const m = mensaje();

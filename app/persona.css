@@ -100,3 +100,20 @@ body.mc { background: var(--mc-coral-50); overflow-x: hidden; }
 .p__ultimo .p__retrato { flex: none; }
 .p--grande .p__ultimo p { font-size: 1.45rem; }
 @media (max-height: 720px) { .p__dicho--corto { -webkit-line-clamp: 2; font-size: 1.2rem; line-height: 1.25; margin-top: -6px; } .p__rotulo { font-size: 1rem; } .p__botones { gap: 20px; } .p__ultimo { padding: var(--mc-3); } .p__ultimo .p__retrato--chico { width: 68px; height: 68px; font-size: 1.8rem; } }
+
+/* Cuadrícula de retratos: cada cara es un botón grande con su nombre, su lazo y cuántos mensajes tiene. Nada se mueve. */
+.p__caras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mc-3); width: 100%; max-width: 30rem; }
+.p__cara { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 148px; padding: var(--mc-3) var(--mc-2); border: 0; border-radius: var(--mc-r-medio); font: inherit; color: var(--mc-tinta); background: var(--mc-papel); box-shadow: var(--mc-sombra-1); cursor: pointer; }
+.p__cara:active { transform: scale(0.97); }
+.p__cara .p__retrato { margin-bottom: var(--mc-2); }
+.p__cara b { font-size: 1.375rem; font-weight: 900; line-height: 1.15; }
+.p__cara span { font-size: 1.0625rem; color: var(--mc-tinta-2); }
+.p__cara .p__cuantos { font-weight: 800; }
+/* Quien tiene mensaje nuevo lleva su marca en el retrato; la cara se queda en su lugar. */
+.p__nuevo { position: absolute; top: var(--mc-2); right: var(--mc-2); padding: 2px var(--mc-3); border-radius: var(--mc-r-pildora); font-size: 0.95rem !important; font-weight: 800; color: var(--mc-papel) !important; background: var(--mc-coral-700); }
+.p--grande .p__cara b { font-size: 1.55rem; }
+.p--grande .p__cara span { font-size: 1.2rem; }
+@media (min-width: 700px) { .p__caras--muchas { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 36rem; } }
+/* Con cinco o seis caras en un teléfono, los retratos se achican para que todo quepa sin deslizar. */
+@media (max-width: 699px) { .p__caras--muchas .p__cara { min-height: 0; padding: var(--mc-2); } .p__caras--muchas .p__retrato--chico { width: 64px; height: 64px; font-size: 1.7rem; margin-bottom: 2px; } .p__caras--muchas .p__cara b { font-size: 1.2rem; } .p__caras--muchas .p__cara span { font-size: 0.95rem; } }
+@media (max-height: 720px) { .p__cara { min-height: 0; padding: var(--mc-2); } .p__cara .p__retrato--chico { width: 64px; height: 64px; font-size: 1.7rem; } }
