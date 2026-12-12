@@ -1,6 +1,8 @@
 # Mi Contexto
 
-**No es un chat. Es un generador de contexto humano.**
+**Ya resolvimos la ventana de contexto de la IA. ¿Y la de los humanos?**
+
+Una persona con memoria deteriorada recibe el mensaje, pero le falta el contexto. Mi Contexto se lo da antes. No es un chat: es un generador de contexto humano.
 
 Una persona con memoria deteriorada (por una enfermedad, un traumatismo, la edad o algo temporal) recibe una nota de voz de su hija y no siempre sabe quién le habla ni de qué. El mensaje llega; lo que falta es el contexto.
 
