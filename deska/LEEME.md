@@ -33,6 +33,15 @@ Probado el 10 de diciembre dentro de **Deska 2.10.0 en Linux**, con las dos carp
 
 También dentro de Deska, el 11 de diciembre: el tablero con la semana de la familia de ejemplo y `resumen_de_la_semana` desde «Probar una acción».
 
-El 11 de diciembre Deska 2.10.0 aceptó la versión 0.3.0 con `proponer_foto`. El recorrido de fotos (traer, contestar, guardar el archivo y subirlo al portal) se probó con un doble del SDK, sin agente real.
+El 11 de diciembre Deska 2.10.0 aceptó la versión 0.3.0 con `proponer_foto`.
 
-No probado: un agente real (Dex u otro) llamando al MCP en una tarea, el aviso de «escuchó o respondió», entrar con código de vínculo desde Deska, y la revisión de Deska para publicar (no se ha enviado).
+**Con un agente real, en una tarea de Deska (11 de diciembre).** Se abrió una tarea con Deska Harness en una carpeta con cuatro fotos y se le pidió ordenarlas para el expediente. El agente:
+
+1. Encontró el panel y sus acciones por MCP.
+2. Llamó a `leer_expediente` y leyó a la persona, su familia, sus recuerdos y lo que no se menciona.
+3. Abrió cada foto y llamó a `proponer_foto` cuatro veces, describiendo sólo lo que se ve.
+4. Propuso «El Datsun rojo», «El gato Clementino» y «Leo»; en el retrato de una mujer no propuso nada, para no adivinar quién es.
+
+El panel mostró las cuatro tarjetas, la familia contestó y quedó «Guardar para el portal (4)». El archivo se sube en el portal: Expediente → Recuerdos → Traer fotos. Esta tarea sale en el video.
+
+Los dos paneles traen `icon.svg` y `screenshots/`, lo que Deska pide para publicarlos en Discover.

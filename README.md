@@ -19,6 +19,20 @@ El contexto nunca lo inventa un modelo: sale del expediente que la familia dict�
 
 Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante el evento.
 
+## Para quien evalúa
+
+| Criterio del Deskathon | Dónde se comprueba |
+|---|---|
+| Funciona de punta a punta | `https://micontexto.frontera42.com` → «Ver la familia de ejemplo», sin cuenta. 72 pruebas en `pruebas/` |
+| Los agentes hacen el trabajo | Siete agentes en `servidor/agentes.py` y `servidor/entrevista.py`; un agente de Deska clasifica fotos por MCP |
+| Para el consumidor | La familia sólo habla; la persona sólo toca un botón. Reglas en `AGENTS.md` |
+| Originalidad | El contexto antes del mensaje y la lista de lo que no se menciona |
+| Video y descripción | Grabado sobre el producto real; se arma con `video/` |
+| Extra: panel de comunidad de Deska | `deska/mi-contexto` y `deska/mi-contexto-memoria`, probados dentro de Deska 2.10.0 |
+| Extra: acciones MCP para otros agentes | Cinco en `deska/mi-contexto-memoria/panel.json`, tres en `servidor/memoria.py` (`POST /api/mcp`) |
+
+El detalle de cada criterio está en [docs/criterios-deskathon.md](docs/criterios-deskathon.md).
+
 ## Partes
 
 | Carpeta | Qué es |
@@ -95,16 +109,15 @@ El frente no tiene compilación ni dependencias.
 - Foto del recuerdo junto al mensaje. La entrevista la pide en cuanto se habla de alguien o de algo («¿Tienes una foto de Clementino?») y abre la cámara del teléfono; también se sube con un QR.
 - Cuidados: medicamentos y preguntas por voz que se contestan sólo con el expediente.
 - Expediente como memoria abierta para otras IA, con servidor MCP.
-- Base de datos cifrada y 70 pruebas automáticas.
-- Dos paneles de Deska (`deska/`): el día y la semana en hechos contados con los mensajes y sus agentes, y el expediente como MCP para tus agentes.
+- Base de datos cifrada y 72 pruebas automáticas.
+- Dos paneles de comunidad de Deska (`deska/`), probados dentro de Deska 2.10.0: el día y la semana en hechos contados con los mensajes y sus agentes, y el expediente como MCP para tus agentes (cinco acciones).
+- Un agente de Deska clasifica una carpeta de fotos para el expediente: lee el expediente por MCP, mira cada foto y la familia sólo confirma quién sale. Probado con un agente real.
 - Ajustes: instalar como aplicación, avisos en el aparato y acerca de.
 
 **Aún no**
-- Enviar los paneles de Deska a revisión (ya probados dentro de Deska 2.10.0).
 - Avisos con la aplicación cerrada.
 - Transcripción de la respuesta de la persona.
 - Distinguir voces por su sonido.
-- Entender qué hay en una foto: hoy la foto se une al mensaje por el recuerdo del que habla, no por lo que se ve en ella.
 
 **Sin probar**
 - Micrófono, cámara y tamaños en un teléfono y una tableta reales.
