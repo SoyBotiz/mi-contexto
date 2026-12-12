@@ -11,6 +11,6 @@ El video final está en <https://youtu.be/l4KkAaZpzGk> (1:54). Todas las pantall
 | `nivel.py` | Iguala el volumen de una voz antes de mezclarla |
 | `calificar.py` | Mide tono, cierre, ritmo y pausas de cada voz generada, para regrabar las que suenan planas |
 
-El guion, con los tiempos del video final, está en `docs/guion-video.md`. La toma de Deska se grabó de una tarea real con un agente (ver `docs/deska-y-mcp.md`).
+El guion, con los tiempos del video final, está en `docs/guion-video.md`.
 
 Los clips, las voces y el video no se suben al repositorio: las voces son de personas que dieron permiso para usarlas, no para publicarlas.
