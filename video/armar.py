@@ -56,7 +56,8 @@ x = toma("entrevista", [
     # La app dice sólo la pregunta; queda un segundo más para leerla completa en pantalla.
     (d["app-pregunta"] + 1.3, "app-pregunta", [en["toca"] + 0.5, en["toca"] + 1.8 + d["app-pregunta"], 1], 1),
     (d["mic-entrevista"] + 0.4, "mic-entrevista", [en["escucha"] + 1.3, en["escucha"] + 1.7 + d["mic-entrevista"], 1], 1),
-    (1.9, None, (en["anotado"] - 0.4, en["anotado"] + 2.6), 0),
+    # La app pide la foto de quien se acaba de nombrar: es la prueba de que anotó, y se deja leer.
+    (3.3, None, (en["anotado"] - 0.3, en["anotado"] + 3.0), 0),
     (d["n04"] + 1.0, "n04", (en["corregir"] - 0.5, en["corregir"] + 2.8), 0)],
     clip="entrevista", cap=["01 · ENTREVISTADOR Y ARCHIVISTA", "Arma el expediente platicando", "Pregunta en voz alta, escucha y anota."], lado="der")
 x["cam"] = [[0, 1, 0.5], [1.2, 1, 0.5], [2.4, 1.22, 0.42], [x["dur"] - 4.5, 1.22, 0.42], [x["dur"] - 3.4, 1.3, 0.62], [99, 1.3, 0.62]]
@@ -87,7 +88,7 @@ E9, D9 = 1.2, d["n09"] + 1.9
 toma("deska", [(E9, None, [0.2, 0.2 + E9, 1], 0), (D9, "n09", (1.6, dk["listas"] + 2.3), 0)],
      clip="deska", ancho=595, lado="izq", cap=["06 · DENTRO DE DESKA", "Un agente clasifica las fotos", "La familia confirma. Nada entra solo."], cam=[[0, 1, 0.5], [E9, 1, 0.5], [E9 + 1.2, 1.12, 0.5], [99, 1.12, 0.5]])
 toma("agentes", [(d["n10"] + 2.2, "n10", None, 0)], tipo="agentes", cambio=0.3)
-toma("final", [(2.6, None, None, 0)], tipo="titulo", sub="Mensajes de la familia, cada uno con su contexto.", pie="micontexto.frontera42.com")
+# Sin rótulo final propio: del cierre de los agentes se pasa directo al de Frontera42, para que no parezca que el video ya acabó.
 toma("cierre", [(3.0, None, None, 0)], tipo="video", clip="cierre")
 
 # La cámara se acerca más de lo que pide cada toma: la pantalla tiene que leerse,

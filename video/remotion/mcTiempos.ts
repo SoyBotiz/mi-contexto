@@ -130,7 +130,7 @@ export const ESCENAS: Escena[] = [
  },
  {
   "id": "entrevista",
-  "dur": 18.42,
+  "dur": 19.82,
   "clip": "entrevista",
   "cap": [
    "01 · ENTREVISTADOR Y ARCHIVISTA",
@@ -155,9 +155,9 @@ export const ESCENAS: Escena[] = [
     1
    ],
    [
-    97.72,
-    100.72,
-    1.579
+    97.82,
+    101.12,
+    1.0
    ],
    [
     103.72,
@@ -185,8 +185,8 @@ export const ESCENAS: Escena[] = [
     1
    ],
    [
-    14.96,
-    18.37,
+    16.36,
+    19.77,
     "Si algo se entendió mal, lo corriges ahí mismo.",
     0
    ]
@@ -208,12 +208,12 @@ export const ESCENAS: Escena[] = [
     0.42
    ],
    [
-    13.920000000000002,
+    15.32,
     1.396,
     0.42
    ],
    [
-    15.020000000000001,
+    16.42,
     1.54,
     0.62
    ],
@@ -549,13 +549,6 @@ export const ESCENAS: Escena[] = [
     0
    ]
   ]
- },
- {
-  "id": "final",
-  "dur": 2.6,
-  "tipo": "titulo",
-  "sub": "Mensajes de la familia, cada uno con su contexto.",
-  "pie": "micontexto.frontera42.com"
  },
  {
   "id": "cierre",
