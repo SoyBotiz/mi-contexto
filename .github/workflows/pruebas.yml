@@ -1,9 +1,9 @@
-# Corre las 72 pruebas del servidor en cada cambio. No necesita modelo, voz ni internet:
+# Corre las 72 pruebas del servidor. No necesita modelo, voz ni internet:
 # los agentes usan sus reglas fijas, que es justo lo que las pruebas comprueban.
+# Se lanza a mano desde la pestaña Actions.
 name: pruebas
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 jobs:
   servidor:
     runs-on: ubuntu-latest

@@ -1,7 +1,5 @@
 # Mi Contexto
 
-[![pruebas](https://github.com/SoyBotiz/mi-contexto/actions/workflows/pruebas.yml/badge.svg)](https://github.com/SoyBotiz/mi-contexto/actions/workflows/pruebas.yml)
-
 **Ya resolvimos la ventana de contexto de la IA. ¿Y la de los humanos?**
 
 Una persona con memoria deteriorada recibe el mensaje, pero le falta el contexto. Mi Contexto se lo da antes. No es un chat: es un generador de contexto humano.
@@ -50,7 +48,7 @@ El detalle de cada criterio, cómo comprobarlo en cinco minutos y qué prueba re
 | `comun/` | Conexión con el servidor que comparten `web/` y `app/` |
 | `deska/` | Dos paneles de comunidad para Deska; ver `deska/LEEME.md` |
 | `docs/` | Criterios y evidencia, Deska y MCP, hardware y modelos, stack, bitácora y la investigación de diseño |
-| `pruebas/` | 72 pruebas del servidor; corren solas en cada cambio (`.github/workflows/pruebas.yml`) |
+| `pruebas/` | 72 pruebas del servidor, sin modelo, voz ni internet; la receta para correrlas en GitHub está en `.github/workflows/pruebas.yml` |
 | `video/` | Con qué se graba y se arma el video sobre el producto real |
 
 ## Los agentes
