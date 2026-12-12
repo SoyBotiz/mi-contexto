@@ -27,12 +27,12 @@ Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante
 
 | Criterio del Deskathon | Dónde se comprueba |
 |---|---|
-| Funciona de punta a punta | `https://micontexto.frontera42.com` → «Ver la familia de ejemplo», sin cuenta. `curl https://micontexto.frontera42.com/api/salud` dice qué está conectado. 72 pruebas en `pruebas/` |
+| Funciona de punta a punta | Qué se pide: «dile esto a mi mamá», con una nota de voz. Qué se recibe: el mensaje entregado en su pantalla, con quién le habla, el dato que ayuda a entenderlo, la voz y la foto. `https://micontexto.frontera42.com` → «Ver la familia de ejemplo», sin cuenta. `curl https://micontexto.frontera42.com/api/salud` dice qué está conectado. 72 pruebas en `pruebas/` |
 | Los agentes hacen el trabajo | Siete agentes en `servidor/agentes.py` y `servidor/entrevista.py`; un agente de Deska clasifica fotos por MCP |
 | Para el consumidor | La familia sólo habla; la persona toca un botón. Reglas en `AGENTS.md` |
 | Originalidad | El contexto antes del mensaje y la lista de lo que no se menciona |
 | Video y descripción | <https://youtu.be/l4KkAaZpzGk> (1:54), grabado sobre el producto real; se arma con `video/` |
-| Extra: panel de comunidad de Deska | `deska/mi-contexto` y `deska/mi-contexto-memoria`, probados dentro de Deska 2.10.0 |
+| Extra: panel de comunidad de Deska | `deska/mi-contexto` y `deska/mi-contexto-memoria`, probados dentro de Deska 2.10.0 y enviados a su revisión. Cómo instalarlos: [abajo](#instalar-en-deska). En el video, 1:37 |
 | Extra: acciones MCP para otros agentes | Cinco en `deska/mi-contexto-memoria/panel.json`, cuatro en `servidor/memoria.py` (`POST /api/mcp`). Conexión, seguridad y pruebas en [docs/deska-y-mcp.md](docs/deska-y-mcp.md) |
 
 No es una propuesta ni una maqueta: corre en producción y se puede usar completo ahora. Corre en un servidor propio (Ubuntu, Caddy con HTTPS, servicio de systemd), no en una plataforma de demos. Se construyó en más de 180 commits entre el 10 y el 11 de diciembre de 2026, con 62 pasos anotados y medidos en [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md).
@@ -107,6 +107,22 @@ Así corre sin modelo, sin transcripción y sin voz: los agentes usan sus reglas
 | Dirección pública para enlaces y QR | `MC_BASE` |
 
 El frente no tiene compilación ni dependencias.
+
+## Instalar en Deska
+
+Son dos paneles de comunidad, en la carpeta `deska/`. Hace falta Deska 1.26 o más nuevo.
+
+1. Descarga este repositorio.
+2. En Deska: **Marketplace → Mis paneles → Crear un panel → Cargar una carpeta**, y elige `deska/mi-contexto`. Después **Agregar al lienzo**.
+3. En el panel, pulsa **Ver la familia de ejemplo**. No pide cuenta ni contraseña.
+4. Para que tus agentes usen el expediente, carga igual `deska/mi-contexto-memoria`. En el portal, **Expediente → Conectar otra IA → Descargar el archivo**, y tráelo al panel.
+5. Pide en una tarea de Deska, por ejemplo: «Ordena las fotos de esta carpeta para el expediente». El agente usa las acciones del panel y la familia sólo confirma los nombres.
+
+| Panel | Acciones que otros agentes pueden usar |
+|---|---|
+| `mi-contexto-memoria` | `leer_expediente`, `buscar_hecho`, `resumen_de_la_semana` (lectura); `proponer_mensaje`, `proponer_foto` (sólo proponen) |
+
+Los dos están enviados a la revisión de Deska; al aprobarse se instalan desde el Marketplace. Detalle en [deska/LEEME.md](deska/LEEME.md) y [docs/deska-y-mcp.md](docs/deska-y-mcp.md).
 
 ## El expediente como memoria abierta
 
