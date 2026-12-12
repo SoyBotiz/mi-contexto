@@ -14,7 +14,7 @@ Lo que se escribió en el formulario de entrega, para tenerlo a la mano.
 
 **Cómo usaron agentes de IA.** En el producto, 7 agentes: Entrevistador y Archivista arman el expediente platicando; Escucha transcribe; Contexto elige el dato; Cuidado revisa lo vetado y puede devolver el trabajo o detener el mensaje; Voz lo dice; Memoria contesta a quien cuida. El modelo elige y una plantilla escribe: ninguno inventa. Voz y transcripción son modelos locales en GPU propia. Lo construimos con agentes de código.
 
-**Qué lo hace distinto.** Ya resolvimos la ventana de contexto de la IA. ¿Y la de los humanos? No es un chat: es el dato que hace falta, dicho antes del mensaje. Lo que la familia marca «no se menciona» detiene mensajes, filtra respuestas y fotos, y avisa a otras IA. Ningún modelo redacta lo que la persona oye. Voz y transcripción en modelos locales con GPU propia: los audios no van a terceros. En producción; 72 pruebas.
+**Qué lo hace distinto.** Ya resolvimos la ventana de contexto de la IA. ¿Y la de los humanos? No es un chat: es el dato que hace falta, dicho antes del mensaje. Lo que la familia marca «no se menciona» detiene mensajes, filtra respuestas y fotos, y avisa a otras IA. La IA elige el dato, no escribe la frase: no puede inventar. Voz y transcripción locales, en GPU propia: los audios no van a terceros. En producción; 72 pruebas.
 
 **Qué falta.** Lo siguiente: desarrollo de módulos para especialistas que permitan llevar un monitoreo medico del estado cognitivo, permitiendo que el sistema pueda distribuirse en clínicas y nucleos medicos. Todo lo que se ve en el video y en el sitio ya funciona hoy.
 
