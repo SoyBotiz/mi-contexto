@@ -33,7 +33,7 @@ Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante
 | Extra: panel de comunidad de Deska | `deska/mi-contexto` y `deska/mi-contexto-memoria`, probados dentro de Deska 2.10.0 |
 | Extra: acciones MCP para otros agentes | Cinco en `deska/mi-contexto-memoria/panel.json`, cuatro en `servidor/memoria.py` (`POST /api/mcp`). Conexión, seguridad y pruebas en [docs/deska-y-mcp.md](docs/deska-y-mcp.md) |
 
-No es una propuesta ni una maqueta: corre en producción y se puede usar completo ahora. Se construyó en más de 165 commits entre el 10 y el 11 de diciembre de 2026, con 59 pasos anotados y medidos en [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md).
+No es una propuesta ni una maqueta: corre en producción y se puede usar completo ahora. Se construyó en más de 185 commits entre el 10 y el 11 de diciembre de 2026, con 62 pasos anotados y medidos en [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md).
 
 El detalle de cada criterio, cómo comprobarlo en cinco minutos y qué prueba respalda cada afirmación están en [docs/criterios-deskathon.md](docs/criterios-deskathon.md).
 
@@ -155,6 +155,7 @@ Además de lo básico hay un banco de 24 preguntas que sirven para casi cualquie
 - Avisos con la aplicación cerrada.
 - Transcripción de la respuesta de la persona.
 - Distinguir voces por su sonido.
+- Entender qué hay en una foto dentro del producto; en Deska la describe el agente de quien lo usa.
 
 **Sin probar**
 - Micrófono, cámara y tamaños en un teléfono y una tableta reales.
@@ -183,6 +184,9 @@ Además de lo básico hay un banco de 24 preguntas que sirven para casi cualquie
 - No se promete tratamiento, diagnóstico ni mejoría. La bitácora cuenta hechos; no es una evaluación clínica.
 - La familia de ejemplo es ficticia.
 
-## Créditos
+## Licencia y créditos
 
-Fuente Nunito, licencia SIL Open Font 1.1 (`kit/fuentes/OFL.txt`).
+El código es de Frontera42 y se publica con licencia MIT ([LICENSE](LICENSE)).
+
+- Fuente Nunito, licencia SIL Open Font 1.1 (`kit/fuentes/OFL.txt`).
+- Las fotos de la familia de ejemplo son de banco libre; su origen está en `servidor/ejemplo/CREDITOS.md`.

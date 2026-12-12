@@ -1,6 +1,6 @@
 # Cruce: guía de memoria deteriorada × nuestro diseño
 
-Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay hoy en `app/` (pantalla de la persona). Estado al 10 de diciembre de 2026.
+Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay hoy en `app/` (pantalla de la persona). Estado al 11 de diciembre de 2026.
 
 **Cumple** = está en el código y se midió en el navegador. **Parcial** = existe con un hueco conocido. **Falta** = no está.
 
@@ -9,19 +9,19 @@ Cada regla de [memoria-deteriorada.md](memoria-deteriorada.md) contra lo que hay
 | Regla | Cómo lo hacemos | Dónde | Estado |
 |---|---|---|---|
 | Decir quién es: nombre y lazo, como afirmación | Título fijo «Rosa, tu hija» en todas las pantallas del mensaje | `app/persona.js` (`quien`) | Cumple |
-| Foto clara y sin recortar | El expediente acepta foto por persona; se recorta al centro a 320 px. Sin foto se muestra la inicial | `web/portal.js` (`achicarFoto`) | Parcial: la familia de ejemplo no trae fotos |
-| Dos opciones, cada una una acción | Nunca hay más de dos botones: «Responderle» y «Oír otra vez» | `app/persona.js` (`pantalla`) | Cumple |
+| Foto clara y sin recortar | El expediente acepta foto por persona; se recorta al centro a 320 px. Sin foto se muestra la inicial | `web/portal.js` (`achicarFoto`) | Cumple. La familia de ejemplo trae fotos de banco libre |
+| Dos opciones, cada una una acción | Nunca hay más de dos botones: «Sí, decirle algo» y «Oír otra vez». Única excepción, explicada abajo: la cuadrícula de retratos de «Mensajes guardados» | `app/persona.js` (`pantalla`) | Cumple |
 | Texto e icono en cada botón | Todos los botones llevan icono y texto | `app/persona.js` (`boton`) | Cumple |
 | No distinguir sólo por color | Principal: relleno coral. Segundo: blanco con contorno oscuro. Cambian relleno, icono y texto | `app/persona.css` | Cumple |
-| Frases cortas, una idea por frase | El contexto se arma con plantilla: quién y lazo, más un dato. A lo mucho dos datos | `web/portal.js` (`armarContexto`) | Cumple; la familia puede editarlo a mano y alargarlo |
+| Frases cortas, una idea por frase | El contexto se arma con plantilla: quién y lazo, más un dato. A lo mucho dos datos | `servidor/contexto.py` (`armar`) | Cumple; la familia puede editarlo a mano y alargarlo |
 | Contraste alto, fondo liso, letra sin remates y grande | Fondo liso coral 50; texto de 24 px o más; botones blanco sobre coral 600 (4.7 a 1, medido) | `kit/mc.css`, `app/persona.css` | Cumple |
-| Todo en una pantalla, sin desplazarse | Medido a 375 × 812: el contenido cabe sin desplazarse | `app/persona.css` | Cumple en ese tamaño; falta medir en tableta |
+| Todo en una pantalla, sin desplazarse | Medido a 375 × 812: el contenido cabe sin desplazarse | `app/persona.css` | Cumple a 375 × 667, 375 × 812 y 1280 × 800; falta medir en una tableta real |
 | Respuesta inmediata a cada toque | Tono breve y botón que se hunde al tocar | `app/persona.js` (`tic`) | Cumple |
 | Camino simple para volver al inicio | Botón «Inicio» con icono y texto, siempre arriba a la izquierda | `app/persona.js` (`pintar`) | Cumple |
 | Esperar lo que haga falta | Ninguna pantalla caduca; la grabación no tiene límite | `app/persona.js` | Cumple |
 | Recordar con suavidad tras un rato sin actividad | — | — | Falta |
 | Lo dicho también va escrito | En pantalla van el título («Rosa, tu hija») y el dato («Rosa vive en Francia.»); no se repite la frase completa para no saturar. El texto del mensaje se muestra mientras suena | `app/persona.js` (fase `oyendo`) | Cumple |
-| Voz calmada, clara, con pausas | El agente Voz graba el contexto (Supertonic 3, velocidad 0.95). Si no hay grabación, voz del aparato a 0.92 | `servidor/voz.py`, `app/persona.js` | Parcial: falta que la familia elija la voz |
+| Voz calmada, clara, con pausas | El agente Voz graba el contexto con una voz elegida, clonada con permiso de una muestra de frases completas y 8 % más pausada. Si no contesta, voz de respaldo del servidor; si tampoco, la del aparato a 0.92 | `servidor/voz.py`, `servidor/ncc/voz_gpu.py`, `app/persona.js` | Cumple. La familia aún no cambia la voz desde el portal |
 | Botones de unos 20 mm con 10 mm entre ellos | 88 px de alto y 40 px de separación | `app/persona.css` | Parcial: falta medir en milímetros en el aparato real |
 | Probar con personas que viven con memoria deteriorada | — | — | Falta |
 
@@ -79,18 +79,17 @@ La familia los cambia en «Expediente», al editar a la persona. Todos apagados 
 | Mostrar fotos de recuerdos | Apagado, ningún mensaje lleva foto | — |
 | De noche no suenan solos | De 9 p.m. a 8 a.m. no hay reproducción automática aunque esté encendida | Reproducción automática apagada por omisión (8) |
 
-## Pendiente
+Lo que llega del servidor nunca interrumpe: la pantalla no cambia mientras la persona oye o habla (`recibir` en `app/persona.js`).
+
+## Lo que sigue
 
 - Aviso suave tras inactividad.
-- Que la familia elija la voz, o usar una conocida.
-- Que la familia elija las horas del silencio de noche; hoy son fijas.
-- Lo que llega del servidor nunca interrumpe: se revisó que la pantalla no cambie mientras la persona oye o habla (`recibir` en `app/persona.js`).
-- Medir tamaños en milímetros en la tableta o teléfono real.
-- Fotos reales en la familia de ejemplo, con permiso de quien aparezca.
+- Que la familia elija la voz y las horas del silencio de noche desde el portal; hoy la voz la elige quien instala y las horas son fijas.
+- Medir tamaños en milímetros en una tableta y un teléfono reales.
 - Prueba con una persona con memoria deteriorada y su familia.
 - Revisar guías específicas de traumatismo y evento vascular; lo leído es sobre todo de demencia.
 
-## Revisión del 11 de diciembre: memoria y funciones ejecutivas, cualquiera que sea la causa
+## Memoria y funciones ejecutivas, cualquiera que sea la causa
 
 La memoria deteriorada puede venir de una enfermedad, de un golpe, de una operación o de una temporada difícil, y puede ser pasajera. La pantalla no supone ninguna.
 
@@ -107,7 +106,7 @@ En el portal de la familia, que también se usa con cansancio y prisa: cada icon
 
 Después de oír el mensaje, la pantalla no deja sólo un botón: pregunta «¿Quieres decirle algo a Rosa?», en voz (la misma del contexto) y por escrito, con «Sí, decirle algo» y «Oír otra vez». La frase es fija y sólo lleva el nombre de quien escribió; no pregunta por la memoria.
 
-## Mensajes guardados y «oír otra vez» (11 de diciembre)
+## Mensajes guardados y «oír otra vez»
 
 | Necesidad | Cómo se cumple |
 |---|---|

@@ -1,6 +1,6 @@
 # El stack de Mi Contexto
 
-Qué se usa, dónde corre y por qué se eligió. Las versiones son las que están corriendo el 10 de diciembre de 2026 en `micontexto.frontera42.com`.
+Qué se usa, dónde corre y por qué se eligió. Las versiones son las que están corriendo el 11 de diciembre de 2026 en `micontexto.frontera42.com`.
 
 ## De un vistazo
 
@@ -45,7 +45,7 @@ Qué se usa, dónde corre y por qué se eligió. Las versiones son las que está
 | Cifrado | `cryptography` (AES-256-GCM) y `hashlib.scrypt` | 51.0 |
 | Códigos QR | `segno`, en SVG | 1.6 |
 | Subida de archivos | `python-multipart` | — |
-| Pruebas | `unittest` con el cliente de pruebas de FastAPI | 60 pruebas |
+| Pruebas | `unittest` con el cliente de pruebas de FastAPI | 72 pruebas |
 
 Archivos y lo que hace cada uno:
 
@@ -83,14 +83,14 @@ Se eligió SQLite porque el servicio corre en un solo proceso y una familia gene
 
 | Agente | Motor | Dónde corre | Tiempo medido | Sin ese motor |
 |---|---|---|---|---|
-| Escucha | faster-whisper `small` | Tarjeta gráfica | 2 s por nota de 6 s | El mismo modelo en el procesador del servidor (unos 12 s) |
+| Escucha | Whisper `large-v3-turbo` con faster-whisper | Tarjeta gráfica | 1.4 s por nota de 5 s | Whisper `small` en el procesador del servidor (unos 10 s) |
 | Contexto | DeepSeek `deepseek-chat` | Servicio externo | 2 s | Regla fija de `contexto.py` |
 | Cuidado | DeepSeek `deepseek-chat` | Servicio externo | 2 s | Regla fija: nombres y temas vetados |
-| Voz | Qwen3-TTS 1.7B, voz clonada de una muestra autorizada | Tarjeta gráfica | 7 a 8 s por frase | Supertonic 3 en el procesador; y si falta, la voz del navegador |
+| Voz | Qwen3-TTS 1.7B, voz clonada de una muestra autorizada | Tarjeta gráfica | 4.7 s por frase; 7 a 8 s las largas | Supertonic 3 en el procesador; y si falta, la voz del navegador |
 | Memoria | DeepSeek `deepseek-chat` | Servicio externo | 2 s | Búsqueda por palabras |
 | Entrevistador y Archivista | DeepSeek `deepseek-chat` | Servicio externo | 2 s | Guarda la respuesta tal cual |
 
-Un mensaje completo queda listo en unos 11 s con la voz elegida.
+Una nota de voz queda lista de punta a punta en 11 a 16 s con la voz elegida: 11 s si la frase que presenta a quien escribe ya estaba grabada.
 
 Tres decisiones de diseño valen para todos:
 
@@ -123,7 +123,7 @@ Caddy sirve los archivos del frente, pasa `/api/*` al servidor y limita el tama�
 | Texto que se pinta | Todo pasa por `esc()` antes de insertarse en la página |
 | Archivo disfrazado de audio | Sólo tipos de audio; se sirve con `nosniff` y política de contenido cerrada |
 | Instrucciones escondidas en un mensaje | El texto llega al modelo entre etiquetas, como dato; lo vetado lo decide una regla fija |
-| Acceso de otra IA | Llave aparte que sólo lee la memoria; no ve mensajes ni audios |
+| Acceso de otra IA | Llave aparte que sólo lee la memoria; no ve mensajes ni audios. Lo vetado se filtra con una regla que peca de cuidadosa. Detalle en `docs/deska-y-mcp.md` |
 | Sesiones abiertas | Caducan a los 30 días; cambiar la contraseña las cierra todas |
 
 ## Variables de entorno
@@ -136,6 +136,8 @@ Caddy sirve los archivos del frente, pasa `/api/*` al servidor y limita el tama�
 | `DEEPSEEK_API_KEY` o `MC_MODELO_LLAVE`, `MC_MODELO_URL`, `MC_MODELO` | Modelo de texto |
 | `MC_ESCUCHA_URL` | Transcripción en la tarjeta gráfica |
 | `MC_VOZ_URL`, `MC_VOZ`, `MC_VOZ_VELOCIDAD` | Voz elegida y voz de respaldo |
+| `MC_VOZ_MUESTRA`, `MC_VOZ_TEMPERATURA`, `MC_VOZ_RITMO`, `MC_VOZ_OTRAS` | En el nodo con tarjeta gráfica: la muestra de la voz, su entonación, su ritmo y voces adicionales |
+| `MC_HUSO` | Huso horario para decir «hoy en la mañana» o «ayer» |
 | `MC_CORREO_HOST`, `_PUERTO`, `_USUARIO`, `_CLAVE`, `_REMITENTE` | Correo para cambiar la contraseña |
 | `MC_TOPE_INTENTOS` | Intentos permitidos por dirección cada 5 minutos |
 
@@ -143,13 +145,13 @@ Ninguna llave ni contraseña vive en el repositorio.
 
 ## Tamaño
 
-Unas 5,500 líneas entre servidor, frente, estilos y pruebas. Sin frameworks de frente, sin paso de compilación y con cinco dependencias en el servidor.
+Unas 6 300 líneas entre el servidor, el JavaScript del frente y las pruebas; unas 8 000 contando estilos, páginas y los paneles de Deska. Sin frameworks de frente, sin paso de compilación y con cinco dependencias en el servidor.
 
 ## Con qué se construyó
 
-El código se escribió con Claude Code como agente de programación, dirigido por una sola persona. Cada cambio visible se revisó en el navegador y el servidor tiene 60 pruebas automáticas.
+El código se escribió con Claude Code como agente de programación, dirigido por una sola persona. Cada cambio visible se revisó en el navegador y el servidor tiene 72 pruebas automáticas. Las reglas que siguió el agente están en `AGENTS.md` y cada paso, en `docs/bitacora-desarrollo.md`.
 
-## Agregado el 10 de diciembre por la noche
+## Video, Deska, instalación y avisos
 
 | Pieza | Qué se usa | Por qué |
 |---|---|---|
@@ -159,7 +161,7 @@ El código se escribió con Claude Code como agente de programación, dirigido p
 | Instalación | `web/manifest.json` e iconos en `kit/iconos/`, sin service worker | Basta para «Instalar»; los avisos con la app cerrada no están conectados y la pantalla lo dice |
 | Avisos | `Notification` del navegador mientras el portal está abierto; la preferencia va por cuenta en el servidor | Sin servicio de push de terceros |
 
-## Agregado el 11 de diciembre
+## Voz y transcripción, como corren hoy
 
 - **Voz del contexto:** muestra nueva (`MC_VOZ_MUESTRA`), temperatura 1.2 y `MC_VOZ_RITMO=0.92`, que la deja más pausada sin cambiar el tono (ffmpeg `atempo`). Las frases y las preguntas de la entrevista cambiaron de llave para regenerarse.
 - **Muestras de voz:** extracto de unos 22 s cortado entre pausas, de frases completas, con su texto exacto y puntuado. Un extracto cortado a media frase deja todas las frases con final suspendido. Las muestras no viven en el repo.

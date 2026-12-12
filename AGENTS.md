@@ -16,7 +16,9 @@ Mi Contexto: mensajes de la familia para una persona con memoria deteriorada (de
 | `servidor/` | API, llaves por persona y agentes | `app.py`, `agentes.py`, `contexto.py`, `entrevista.py` (alta por preguntas), `memoria.py` (expediente para otras IA y MCP), `semilla.py` (familia de ejemplo) |
 | `comun/` | Compartido por `web/` y `app/` | `api.js` (conexión con el servidor) |
 | `pruebas/` | Pruebas del servidor | `test_servidor.py` |
-| `docs/` | Investigación, decisiones y entrega | `memoria-deteriorada.md`, `cruce-ui-ux.md`, `stack.md`, `criterios-deskathon.md`, `bitacora-desarrollo.md` |
+| `docs/` | Investigación, decisiones y entrega | `memoria-deteriorada.md`, `cruce-ui-ux.md`, `stack.md`, `criterios-deskathon.md`, `deska-y-mcp.md`, `hardware-y-modelos.md`, `bitacora-desarrollo.md`, `guion-video.md`, `entrega.md`, `pendientes.md` |
+| `deska/` | Dos paneles de comunidad para Deska | `LEEME.md`, `mi-contexto/panel.json`, `mi-contexto-memoria/panel.json` |
+| `video/` | Con qué se graba y se arma el video | `LEEME.md` |
 
 ## Cómo correrlo y revisarlo
 

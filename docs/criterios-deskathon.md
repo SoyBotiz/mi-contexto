@@ -32,8 +32,8 @@ Todo lo que este documento afirma se puede comprobar desde fuera, sin pedirnos n
 
 | Qué | Cuánto | Dónde se cuenta |
 |---|---|---|
-| Commits | Más de 165, del 10 de diciembre a las 18:07 al 11 de diciembre, uno por parte y con su motivo | `git log --reverse --date=iso` |
-| Pasos de trabajo, cada uno con lo que se midió | 59 | `docs/bitacora-desarrollo.md` |
+| Commits | Más de 185, del 10 de diciembre a las 18:07 al 11 de diciembre, uno por parte y con su motivo | `git log --reverse --date=iso` |
+| Pasos de trabajo, cada uno con lo que se midió | 62 | `docs/bitacora-desarrollo.md` |
 | Pruebas automáticas del servidor | 72 | `pruebas/test_servidor.py` |
 | Rutas del servidor, cada una con quién puede usarla | 47 | `servidor/app.py`, `solo(...)` |
 | Agentes dentro del producto | 7 | `servidor/agentes.py`, `servidor/entrevista.py`, `servidor/escucha.py`, `servidor/voz.py`, `servidor/memoria.py` |
@@ -46,7 +46,7 @@ No es magia ni maqueta; son decisiones que quitan trabajo, y cada una se ve en e
 
 - **Frente sin compilación ni dependencias.** HTML, CSS y JavaScript planos (`web/`, `app/`, `kit/`). No hay framework que configurar ni paquetes que instalar.
 - **Un servidor pequeño.** FastAPI sobre SQLite, un documento sellado por familia. Unas 6 300 líneas entre el servidor, el JavaScript del frente y las pruebas.
-- **Escrito con agentes de código bajo reglas fijas.** `AGENTS.md` trae el mapa, las reglas técnicas y las diez reglas de producto; cada paso terminado quedó en la bitácora con su medición. Por eso hay más de 165 commits pequeños y no unos cuantos grandes.
+- **Escrito con agentes de código bajo reglas fijas.** `AGENTS.md` trae el mapa, las reglas técnicas y las diez reglas de producto; cada paso terminado quedó en la bitácora con su medición. Por eso hay más de 185 commits pequeños y no unos cuantos grandes.
 - **El modelo elige y la plantilla escribe.** Como ningún modelo redacta lo que la persona oye, no hubo que afinar instrucciones largas ni revisar textos generados: se prueba con reglas fijas (`pruebas/`), sin modelo.
 - **Infraestructura propia ya disponible.** Un servidor con dominio y certificado, y una computadora con tarjeta gráfica para transcripción y voz (`docs/hardware-y-modelos.md`). Durante el evento se escribió el código, no se montó la infraestructura.
 - **Cada pieza tiene respaldo y lo dice.** Sin modelo, sin tarjeta gráfica o sin voz, el mensaje sale igual por regla fija, y el paso lo cuenta en pantalla. Por eso el sitio no depende de que todo esté encendido para funcionar.

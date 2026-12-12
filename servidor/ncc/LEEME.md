@@ -2,8 +2,8 @@
 
 ## Transcripción
 
-`escucha_gpu.py` corre en una máquina con tarjeta gráfica y contesta en
-décimas de segundo. Es opcional: sin él, el servidor transcribe en su propio
+`escucha_gpu.py` corre Whisper `large-v3-turbo` en una máquina con tarjeta
+gráfica y transcribe una nota de 5 s en 1.4 s. Es opcional: sin él, el servidor transcribe en su propio
 procesador (unos 10 s por nota de voz).
 
 Necesita `faster-whisper` y las bibliotecas de CUDA a la vista:
@@ -31,8 +31,8 @@ No tiene contraseña: sólo debe escuchar en la red privada o en el túnel.
 ## Voz elegida
 
 `voz_gpu.py` dice el contexto con una voz clonada de una muestra corta
-(`ref.wav`, de 10 a 15 segundos, y `ref.txt` con lo que dice). Tarda de 7 a
-8 segundos por frase; alcanza porque se graba mientras la familia revisa el
+(`ref.wav`, unos 20 segundos de frases completas, y `ref.txt` con lo que
+dice). Tarda 4.7 segundos por frase, de 7 a 8 las largas; alcanza porque se graba mientras la familia revisa el
 mensaje. Si no contesta, el servidor usa su voz de respaldo.
 
 ```bash

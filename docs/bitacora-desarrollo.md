@@ -50,7 +50,7 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 32 | Guion del video | `docs/guion-video.md`, con el formato del video de referencia | — |
 | 43 | Video en Remotion | Rehecho en la fábrica de videos: teléfono en 3D con los clips reales, tiempos sacados de la narración, intro y outro de Frontera42; 1:36 | — |
 | 44 | Voz más viva y más limpia | Narración del video con entonación 1.05; la voz de la app usa otro extracto de la misma grabación y entonación 0.9 (`MC_VOZ_TEMPERATURA`) | — |
-| 45 | Paneles de Deska | `deska/mi-contexto` (mensajes, agentes, Cuidados) y `deska/mi-contexto-memoria` (MCP con tres acciones). El servidor acepta origen opaco y vincula el panel con un código de un solo uso | 64 pruebas |
+| 45 | Paneles de Deska | `deska/mi-contexto` (mensajes, agentes, Cuidados) y `deska/mi-contexto-memoria` (MCP con tres acciones; hoy son cinco). El servidor acepta origen opaco y vincula el panel con un código de un solo uso | 64 pruebas |
 | 46 | Ajustes, logo e instalación | Pantalla de Ajustes (instalar, avisos en el aparato, pantalla de la persona, acerca de), logo propio, manifiesto para instalar; Cuidados y el inicio sin mensajes pulidos | 65 pruebas |
 | 47 | Paneles de Deska con propósito | El panel de mensajes pasa a ser tablero del día y la semana en hechos contados, con un recuerdo del expediente para escribirle hoy; el MCP suma `resumen_de_la_semana`. Probados dentro de Deska 2.10.0 | 67 pruebas |
 | 48 | Revisión de interfaz con ojos de memoria y funciones ejecutivas | Medidas todas las pantallas a 375 y 1280 px (toques menores a 44 px, letra menor a 14 px). La persona ve qué día es y qué parte del día, cuándo llegó el mensaje, lo dicho se queda escrito al responder y la pantalla dice cuando la respuesta va subiendo. El portal lleva palabra bajo cada icono, toques de 44 px y «Sin escuchar» deja de verse como error | 67 pruebas |
@@ -68,26 +68,18 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | El túnel de voz no levantaba | El puerto ya estaba ocupado en el servidor | Otro puerto |
 | El servicio de voz quería salir a internet | Buscaba el modelo por nombre | Usa la carpeta ya descargada |
 
-## Sin probar al cierre del 10 de diciembre
-
-Se deja como estaba ese día. Un cliente MCP real se probó el 11 de diciembre (pasos 56 y 61).
+## Sin probar
 
 - Micrófono, cámara y tamaños en un teléfono y una tableta reales.
-- La entrevista con una voz real en un cuarto con ruido; el silencio se midió con un micrófono simulado.
-- Cómo se ve el correo con formato en un programa de correo real.
-- Cómo suena la voz elegida; sólo se comprobó que dice el texto palabra por palabra.
-- Un cliente MCP real.
-- Una persona con memoria deteriorada y su familia.
+- La entrevista en un cuarto con ruido; el silencio se midió con un micrófono simulado.
+- Con una persona con memoria deteriorada y su familia.
 
-## Lo que faltaba al cierre del 10 de diciembre, y cuándo se hizo
-
-- Panel de comunidad en Deska: hecho, pasos 45 y 56.
-- Video de 2 minutos y descripción: hecho, paso 60.
+## Viernes 11 de diciembre de 2026
 
 ## Paso 51 — Foto en la entrevista, copy de los paneles y README (11 de diciembre)
 
 - **Foto en la entrevista.** Cuando una respuesta deja a una persona o un recuerdo nuevo, la entrevista pregunta por su foto antes de seguir: «Tomar foto» abre la cámara del teléfono (la de enfrente si es de quien contesta), «Elegir una» abre las fotos guardadas y «Ahora no» sigue sin volver a pedirla. A quien no se menciona no se le pide foto. Ruta `POST /api/entrevista/foto` (sólo quien creó la familia; sólo vale para lo que anotó la última respuesta). Medido en 375 y 1280 px con un recuerdo: sin desborde, la foto quedó guardada y la plática siguió. Sin probar en un teléfono real: ahí se sabrá si la cámara abre directo.
-- **Paneles de Deska (0.2.1).** Pasada de copy: la entrada dice «No es un chat», «escuchados / respondidos» en vez de «escuchó / respondió», «hace 1 día» en singular, «← Inicio», y el paso de agentes explica que leen el mensaje para armar su contexto. Sin volver a probar dentro de Deska.
+- **Paneles de Deska (0.2.1).** Pasada de copy: la entrada dice «No es un chat», «escuchados / respondidos» en vez de «escuchó / respondió», «hace 1 día» en singular, «← Inicio», y el paso de agentes explica que leen el mensaje para armar su contexto. Se volvieron a probar dentro de Deska en los pasos 55 y 56.
 - **README.** Abre con «No es un chat. Es un generador de contexto humano» y una tabla que lo compara con una mensajería. Dice también lo que aún no hace: entender qué hay en una foto.
 - 70 pruebas.
 
@@ -95,7 +87,7 @@ Se deja como estaba ese día. Un cliente MCP real se probó el 11 de diciembre (
 
 - **Medidor.** `video/calificar.py` mide tono, cierre, ritmo, pausas y cortes de cada audio y dice cuáles regrabar. No detecta IA: mide lo que hace que una voz suene a máquina. Umbrales calibrados con demos calificados de oído.
 - **Voces.** Ocho regrabadas (cinco tomas de cada una, se queda la que pasa el medidor y dice el texto completo). De la frase nueva hicieron falta diez tomas.
-- **Video.** La cámara se acerca 1.8 veces más a cada pantalla, una frase nueva explica de dónde sale el contexto y la parte de otras IA nombra el conector MCP. Dura 116.7 s. Es versión de trabajo: las tomas de pantalla se vuelven a grabar al final.
+- **Video.** La cámara se acerca 1.8 veces más a cada pantalla, una frase nueva explica de dónde sale el contexto y la parte de otras IA nombra el conector MCP. Dura 116.7 s. Las tomas de pantalla se volvieron a grabar para el video final (pasos 56 y 60).
 
 ## Paso 53 — Editar recuerdos y temas que no se mencionan (11 de diciembre)
 
@@ -116,7 +108,7 @@ Se deja como estaba ese día. Un cliente MCP real se probó el 11 de diciembre (
 - **Panel `mi-contexto-memoria` 0.3.0.** Acción nueva `proponer_foto`: el agente pasa la foto, dice qué se ve (sin nombres) y a qué hecho del expediente se parece. El panel pregunta a la familia «¿Es Rosa?», «¿Es del recuerdo "El gato Clementino"?» o «¿Quién o qué sale aquí?». El agente nunca pone nombres.
 - **Lo que no se menciona.** Una foto descrita con algo vetado se rechaza con regla fija; un recuerdo nuevo que toca algo vetado no pasa.
 - **Portal.** Expediente → Recuerdos → «Traer fotos» recibe el archivo que guarda el panel y pone cada foto en su persona o su recuerdo; lo que no coincide se queda fuera y se dice. Nada entra solo: un panel con MCP no tiene red.
-- **Probado.** Deska 2.10.0 acepta el panel 0.3.0. El recorrido completo (cuatro fotos, respuestas, archivo, portal a 375 y 1280 px) se probó con un doble del SDK de Deska, no con un agente real: en esta computadora Hermes no arranca y el agente de Deska no tiene sesión.
+- **Probado.** Deska 2.10.0 acepta el panel 0.3.0. El recorrido completo (cuatro fotos, respuestas, archivo, portal a 375 y 1280 px) se probó con un doble del SDK de Deska, no con un agente real. Con agente real se probó en el paso 56.
 
 
 ## Paso 56 · Un agente real ordena las fotos en Deska (11 de diciembre)
@@ -150,10 +142,17 @@ Se deja como estaba ese día. Un cliente MCP real se probó el 11 de diciembre (
 
 - **Criterios con evidencia.** `docs/criterios-deskathon.md` dice cómo comprobar desde fuera que el producto corre, qué prueba respalda cada afirmación y por qué cabe en dos días.
 - **Hardware y modelos.** `docs/hardware-y-modelos.md`: RTX 2060 de 12 GB, Whisper `large-v3-turbo` (2.2 GB) y Qwen3-TTS 1.7B (5.2 GB); 1.4 s por transcripción, 4.7 s por frase de voz, 15.8 s una nota de voz de punta a punta.
-- **Video** en YouTube, no listado. **Entrega:** textos del formulario en `docs/entrega.md`.
+- **Video final** de 1:54 en <https://youtu.be/l4KkAaZpzGk>: la toma de la foto dura más y el cierre va directo al de Frontera42. **Entrega:** textos del formulario en `docs/entrega.md`.
 
 ## Paso 61 · Deska y MCP, documentados y con una regla más estricta (11 de diciembre)
 
 - **`docs/deska-y-mcp.md`:** qué hace cada panel, las dos conexiones MCP (transporte, autenticación, acciones y datos), los criterios de seguridad con su prueba, y la tabla de lo probado en Deska 2.10.0 con fecha.
 - **Hallazgo al probar en producción:** el MCP del servidor contestaba hechos a «la venta de la casa», porque la regla fija exige todas las palabras del tema. Ahora, para otras IA, un tema se da por tocado con dos tercios de sus palabras de peso, igual que en el panel. Con prueba.
 - **Corregido en los documentos:** el servidor expone cuatro acciones MCP, no tres.
+
+## Paso 62 · Documentos al día, pruebas desde cero y licencia (11 de diciembre)
+
+- **Documentos revisados contra lo que corre.** Guion con los minutos del video final, `docs/pendientes.md` sólo con lo que sigue, stack y cruce de diseño con los modelos, tiempos y pantallas de hoy.
+- **Instalación desde cero.** Una copia limpia del repositorio instala con los comandos del README, arranca y pasa las 72 pruebas.
+- **Licencia MIT** para el código; las fotos de ejemplo y la fuente conservan la suya.
+- **Frase de apertura:** «Ya resolvimos la ventana de contexto de la IA. ¿Y la de los humanos?»
