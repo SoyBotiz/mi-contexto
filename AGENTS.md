@@ -49,7 +49,7 @@ Las pruebas del servidor corren con `.venv/bin/python -m unittest discover -s pr
 Vienen de `docs/memoria-deteriorada.md`. Aplican a `app/` y a todo texto que la persona vea u oiga.
 
 1. Nunca preguntar por la memoria: nada de «¿te acuerdas?» ni «¿sabes quién es?».
-2. A lo mucho dos botones por pantalla, cada uno con icono y texto.
+2. A lo mucho dos botones por pantalla, cada uno con icono y texto. Única excepción: la cuadrícula de retratos de «Mensajes guardados» (ver `docs/cruce-ui-ux.md`).
 3. El contexto: primero quién y su lazo, a lo mucho dos datos, sólo del expediente. Nunca inventar.
 4. Nunca dar contexto sobre una persona o tema marcado «no se menciona».
 5. Lo que se dice en voz también va escrito.

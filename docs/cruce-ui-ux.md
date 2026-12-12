@@ -112,8 +112,18 @@ Después de oír el mensaje, la pantalla no deja sólo un botón: pregunta «¿Q
 | Necesidad | Cómo se cumple |
 |---|---|
 | Volver a un mensaje sin tener que recordarlo | «Mensajes guardados» en el inicio. Se reconoce a la persona por su foto, nombre y lazo: no se pide recordar nada ni se pregunta nada. |
-| No saturar | Una persona a la vez y un mensaje a la vez, con los dos botones de siempre. No hay lista ni desplazamiento. |
+| No saturar | Una cuadrícula de retratos (a lo mucho seis por hoja) y, al tocar uno, un mensaje a la vez con los dos botones de siempre. No hay desplazamiento. |
 | Saber dónde se está | Arriba dice «Mensajes guardados» o «Mensaje 1 de 2 de Leo»; «Inicio» sigue en su lugar. |
 | Saber qué se va a repetir | Sin mensajes nuevos, el inicio muestra el retrato de quien mandó el último que oyó y cuándo lo mandó; el botón lo nombra: «Oír otra vez el de Ana». |
 | Que «el último» sea el último de verdad | El servidor anota cuándo se oyó cada mensaje (`oido`). Antes se tomaba el más nuevo por fecha de envío, que podía no ser el que acababa de oír. |
 | Oír uno guardado | Suena igual que uno nuevo: primero el contexto, luego el mensaje, y puede responder. |
+
+### Excepción a «a lo mucho dos botones por pantalla»
+
+La cuadrícula de «Mensajes guardados» es la única pantalla de la persona con más de dos toques posibles. La decidió el dueño del proyecto el 11 de diciembre. Por qué se sostiene y qué la acota:
+
+- **Son caras, no opciones que leer.** Elegir a alguien por su foto es reconocer, no recordar; pasar persona por persona obligaba a retener a quién se buscaba.
+- **Orden fijo.** Cada cara está siempre en el mismo lugar, en el orden en que la familia está anotada. No se reordena por fecha ni por número de mensajes.
+- **A lo mucho seis por hoja**, cada una con nombre, lazo y cuántos mensajes tiene. Si hay más personas, «Ver más personas» pasa de hoja.
+- **Mensaje nuevo:** la marca «Nuevo» va sobre el retrato; la cara no se mueve.
+- **Sin otros botones** en esa pantalla, salvo «Inicio». El resto de la pantalla de la persona sigue con dos botones.

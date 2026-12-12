@@ -138,3 +138,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Mensajes guardados.** Desde el inicio, la persona ve los mensajes que ya oyó, ordenados por quien los mandó, con su foto. Una persona a la vez y un mensaje a la vez; nunca más de dos botones.
 - **«Oír otra vez» dice de quién.** Sin mensajes nuevos, el inicio muestra el retrato de quien mandó el último que oyó y el botón lo nombra. El servidor anota cuándo se oyó cada mensaje (`oido`), y ése es el que se repite.
 - **Probado** a 375×667, 375×812 y 1280×800: sin desborde, sin errores, botones dentro de la pantalla. 72 pruebas pasan.
+
+## Paso 59 · «Mensajes guardados» en cuadrícula de retratos (11 de diciembre)
+
+- **Cuadrícula.** En vez de pasar una persona a la vez, se ven los retratos juntos, con nombre, lazo y número de mensajes. Orden fijo; a lo mucho seis por hoja; marca «Nuevo» sobre el retrato de quien tiene mensaje sin oír.
+- **Excepción documentada** a la regla de dos botones, sólo en esa pantalla: `docs/cruce-ui-ux.md`.
+- **Probado** a 375×667, 375×812 y 1280×800 con las cuatro personas de la familia de ejemplo: sin desborde ni errores.
