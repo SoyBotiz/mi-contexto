@@ -151,9 +151,26 @@ def _palabras(texto: str) -> set[str]:
     return {p[:6] for p in re.findall(r"[a-zñ]{4,}", contexto.llano(texto)) if p not in agentes.PALABRAS_VACIAS}
 
 
+def _veto_cuidadoso(doc: dict, texto: str) -> str:
+    """Para otras IA no hay un agente Cuidado que entienda rodeos, así que aquí la
+    regla peca de cuidadosa: además de la regla fija, un tema se da por tocado si
+    aparecen dos tercios de sus palabras de peso (por su raíz). Es la misma regla
+    del panel de Deska."""
+    motivo = agentes.revision_fija(doc, texto)
+    if motivo:
+        return motivo
+    raices = lambda t: {p[:5] for p in re.findall(r"[a-zñ0-9]{4,}", contexto.llano(t))}
+    dichas = raices(texto)
+    for tema in doc.get("vetos", []):
+        peso = raices(tema)
+        if peso and len(peso & dichas) >= -(-len(peso) * 2 // 3):
+            return f"Toca un tema que la familia pidió no mencionar: {tema[:1].lower() + tema[1:]}."
+    return ""
+
+
 def buscar(doc: dict, consulta: str) -> dict:
     """Búsqueda por palabras, sin modelo: no interpreta, sólo encuentra."""
-    motivo = agentes.revision_fija(doc, consulta)
+    motivo = _veto_cuidadoso(doc, consulta)
     if motivo:
         return {"estado": "no_se_menciona", "hechos": [], "nota": "La familia pidió no hablar de eso."}
     persona = _palabras(doc["persona"].get("nombre", ""))
@@ -170,14 +187,14 @@ def contexto_para(doc: dict, de: str, texto: str) -> dict:
     quien = next((f for f in doc["familia"] if not f.get("vetado") and clave in (f["id"], contexto.llano(f["nombre"]))), None)
     if not quien:
         return {"enviar": False, "motivo": "Quien manda el mensaje no está en el expediente."}
-    motivo = agentes.revision_fija(doc, texto)
+    motivo = _veto_cuidadoso(doc, texto)
     if motivo:
         return {"enviar": False, "motivo": motivo}
     return {"enviar": True, "contexto": contexto.armar(doc, quien["id"], texto, False)["contexto"],
             "nota": "Frase armada por plantilla con datos del expediente."}
 
 
-# ——— MCP: las mismas tres acciones, para cualquier agente que hable el protocolo ———
+# ——— MCP: cuatro acciones de sólo lectura, para cualquier agente que hable el protocolo ———
 
 def _accion(nombre: str, descripcion: str, **campos) -> dict:
     return {"name": nombre, "description": descripcion, "inputSchema": {

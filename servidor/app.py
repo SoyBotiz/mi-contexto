@@ -1349,7 +1349,7 @@ def memoria_zip(s: dict = Depends(lector)):
 
 @app.post("/api/mcp")
 async def mcp(pedido: Request, s: dict = Depends(lector)):
-    """Servidor MCP por HTTP, sólo de lectura: buscar_hecho, que_no_se_menciona, contexto_para."""
+    """Servidor MCP por HTTP, sólo de lectura: buscar_hecho, que_no_se_menciona, resumen_de_la_semana, contexto_para."""
     try:
         cuerpo = json.loads((await pedido.body())[:20000])
     except ValueError:
