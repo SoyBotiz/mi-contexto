@@ -407,6 +407,10 @@ class MemoriaAbierta(unittest.TestCase):
         self.assertEqual(self.llamar("buscar_hecho", consulta="su caballo")["estado"], "no_esta")
         self.assertEqual(self.llamar("buscar_hecho", consulta="háblame de Pedro"), {"estado": "no_se_menciona", "hechos": [], "nota": "La familia pidió no hablar de eso."})
         self.assertEqual(len(self.llamar("que_no_se_menciona")["no_se_menciona"]), 2)
+        # Un tema vetado dicho a medias también se calla: aquí no hay agente Cuidado que entienda rodeos.
+        self.assertEqual(self.llamar("buscar_hecho", consulta="la venta de la casa")["estado"], "no_se_menciona")
+        self.assertFalse(self.llamar("contexto_para", de="Marta", mensaje="Ya quedó la venta de la casa")["enviar"])
+        self.assertEqual(self.llamar("buscar_hecho", consulta="su casa")["estado"], "no_esta")
         self.assertEqual(self.llamar("contexto_para", de="Marta", mensaje="Hoy vi a Leo")["contexto"], "Este mensaje te lo manda Marta, tu esposa. Leo es tu nieto.")
         self.assertFalse(self.llamar("contexto_para", de="Marta", mensaje="Saludos de Pedro")["enviar"])
         self.assertFalse(self.llamar("contexto_para", de="Pedro", mensaje="Hola")["enviar"])
