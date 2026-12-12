@@ -154,8 +154,7 @@ def _palabras(texto: str) -> set[str]:
 def _veto_cuidadoso(doc: dict, texto: str) -> str:
     """Para otras IA no hay un agente Cuidado que entienda rodeos, así que aquí la
     regla peca de cuidadosa: además de la regla fija, un tema se da por tocado si
-    aparecen dos tercios de sus palabras de peso (por su raíz). Es la misma regla
-    del panel de Deska."""
+    aparecen dos tercios de sus palabras de peso (por su raíz)."""
     motivo = agentes.revision_fija(doc, texto)
     if motivo:
         return motivo

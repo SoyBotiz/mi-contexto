@@ -464,7 +464,7 @@ threading.Thread(target=voz.calentar, daemon=True).start()
 @app.middleware("http")
 async def cabeceras(pedido: Request, seguir):
     de_api = pedido.url.path.startswith("/api/")
-    # Un panel de Deska corre en un origen opaco: sólo puede leer respuestas
+    # Un panel de escritorio corre en un origen opaco: sólo puede leer respuestas
     # que acepten cualquier origen. No abre nada: aquí nadie entra por
     # cookie, toda ruta pide su llave en la cabecera X-Llave.
     if de_api and pedido.method == "OPTIONS":
@@ -506,7 +506,7 @@ def entrar(pedido: Request, datos: dict = Body(...)):
     return {"llave": A.dar_llave(cuenta["familia"], cuenta["rol"], cuenta["quien"])}
 
 
-# Vincular un panel (Deska) sin escribir la contraseña ahí: quien ya entró al
+# Vincular un panel de escritorio sin escribir la contraseña ahí: quien ya entró al
 # portal pide un código de un solo uso, que vive diez minutos, y lo escribe en
 # el panel. El panel recibe una llave de sesión propia, con el mismo rol.
 _vinculos: dict[str, tuple] = {}
