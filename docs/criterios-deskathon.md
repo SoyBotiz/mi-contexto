@@ -170,6 +170,8 @@ Qué se comprobó dentro de Deska 2.10.0:
 - `mi-contexto`: entra con la familia de ejemplo, prepara un mensaje con los cuatro agentes y lo envía; un mensaje que toca un tema vetado se detiene y dice por qué; el título del panel cambia con lo que falta por escuchar.
 - `mi-contexto-memoria`: las cinco acciones responden desde «Probar una acción» y desde una tarea con un agente real.
 
+- **Enviados a la revisión de Deska** el 11 de diciembre: `mi-contexto` 0.2.1 y `mi-contexto-memoria` 0.3.0 pasaron las comprobaciones del envío y están «esperando revisión».
+
 Cómo se conecta cada panel, qué protege y la tabla de pruebas con fecha: `docs/deska-y-mcp.md`.
 
 Cómo probarlo: en Deska, cargar la carpeta `deska/mi-contexto` y pulsar «Ver la familia de ejemplo». Pasos completos en `deska/LEEME.md`.

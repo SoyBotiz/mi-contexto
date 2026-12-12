@@ -22,6 +22,6 @@ Lo que está en el video y en el sitio ya funciona. Esto es lo que viene despué
 - Una línea que explique que «No se menciona» es por cuidado.
 - Revisar los textos de los correos de recuperación e invitación.
 
-## Entrega
+## Deska
 
-- Enviar los dos paneles a la revisión de Deska para publicarlos en Discover.
+- Los dos paneles están enviados y esperando la revisión de Deska; al aprobarse quedan en el Marketplace.

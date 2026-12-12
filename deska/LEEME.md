@@ -45,3 +45,5 @@ El 11 de diciembre Deska 2.10.0 aceptó la versión 0.3.0 con `proponer_foto`.
 El panel mostró las cuatro tarjetas, la familia contestó y quedó «Guardar para el portal (4)». El archivo se sube en el portal: Expediente → Recuerdos → Traer fotos. Esta tarea sale en el video.
 
 Los dos paneles traen `icon.svg` y `screenshots/`, lo que Deska pide para publicarlos en Discover.
+
+**Enviados a la revisión de Deska el 11 de diciembre de 2026**, desde «Crear un panel»: `mi-contexto` 0.2.1 y `mi-contexto-memoria` 0.3.0. Deska aceptó los dos paquetes y quedaron «esperando revisión»; se publican en el Marketplace cuando Deska los apruebe.

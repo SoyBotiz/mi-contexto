@@ -156,3 +156,8 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Instalación desde cero.** Una copia limpia del repositorio instala con los comandos del README, arranca y pasa las 72 pruebas.
 - **Licencia MIT** para el código; las fotos de ejemplo y la fuente conservan la suya.
 - **Frase de apertura:** «Ya resolvimos la ventana de contexto de la IA. ¿Y la de los humanos?»
+
+## Paso 63 · Paneles enviados a la revisión de Deska (11 de diciembre)
+
+- `mi-contexto` 0.2.1 y `mi-contexto-memoria` 0.3.0 se enviaron desde Deska 2.10.0, en «Crear un panel → Enviar…», cada uno con su nota de versión. Deska comprobó capturas y paquete y los dejó «esperando revisión».
+- El repositorio es público y tiene licencia MIT.
