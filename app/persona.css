@@ -87,3 +87,16 @@ body.mc { background: var(--mc-coral-50); overflow-x: hidden; }
   .p--grande .p__boton { font-size: 1.7rem; }
 }
 @media (max-width: 360px) { .p__hoy { font-size: 1rem; } .p__hoy span { white-space: normal; } }
+
+/* Mensajes guardados: se dice dónde se está, arriba y en chico; una persona o un mensaje a la vez. */
+.p__rotulo { margin: 0; font-size: 1.125rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--mc-coral-700); }
+.p--grande .p__rotulo { font-size: 1.3rem; }
+/* El mensaje guardado se asoma en tres renglones: completo se oye. */
+.p__dicho--corto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+/* De quién es el último que oyó: su retrato y una frase, en una tarjeta quieta. */
+.p__ultimo { display: flex; align-items: center; gap: var(--mc-4); max-width: 26rem; padding: var(--mc-4); border-radius: var(--mc-r-medio); background: var(--mc-papel); box-shadow: var(--mc-sombra-1); text-align: left; }
+.p__ultimo p { margin: 0; font-size: 1.25rem; line-height: 1.35; color: var(--mc-tinta-2); }
+.p__ultimo b { color: var(--mc-tinta); }
+.p__ultimo .p__retrato { flex: none; }
+.p--grande .p__ultimo p { font-size: 1.45rem; }
+@media (max-height: 720px) { .p__dicho--corto { -webkit-line-clamp: 2; font-size: 1.2rem; line-height: 1.25; margin-top: -6px; } .p__rotulo { font-size: 1rem; } .p__botones { gap: 20px; } .p__ultimo { padding: var(--mc-3); } .p__ultimo .p__retrato--chico { width: 68px; height: 68px; font-size: 1.8rem; } }

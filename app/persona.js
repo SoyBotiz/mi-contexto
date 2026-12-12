@@ -14,7 +14,9 @@
   const ico = (n) => `<svg class="mc-icono" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
   let E = null;        // lo que el servidor le muestra a la persona
-  let fase = 'inicio'; // inicio · oyendo · listo · grabando · enviando · enviada · fallo
+  let fase = 'inicio'; // inicio · guardados · guardado · oyendo · listo · grabando · enviando · enviada · fallo
+  let gQuien = 0;      // en «guardados»: a quién se está viendo
+  let gCual = 0;       // en «guardado»: cuál de sus mensajes
   let porque = '';     // por qué falló: 'oir' (micrófono) o 'mandar' (conexión)
   let actual = null;   // id del mensaje en curso
   let dicho = false;   // ya terminó el contexto y suena el mensaje
@@ -25,7 +27,16 @@
   const fam = (id) => E.familia.find((f) => f.id === id);
   const mensaje = () => E.mensajes.find((m) => m.id === actual);
   const pendientes = () => E.mensajes.filter((m) => m.estado === 'pendiente').sort((a, b) => a.cuando.localeCompare(b.cuando));
-  const ultimoOido = () => E.mensajes.filter((m) => m.estado !== 'pendiente').sort((a, b) => b.cuando.localeCompare(a.cuando))[0];
+  const oidos = () => E.mensajes.filter((m) => m.estado !== 'pendiente');
+  // El último que oyó de verdad, no el más nuevo por fecha de envío: «otra vez» repite ése.
+  const cuandoOyo = (m) => m.oido || m.cuando;
+  const ultimoOido = () => oidos().sort((a, b) => cuandoOyo(b).localeCompare(cuandoOyo(a)))[0];
+  // Mensajes guardados: por quien los mandó, primero quien escribió más reciente; de cada quien, del más nuevo al más viejo.
+  const guardados = () => {
+    const por = new Map();
+    oidos().sort((a, b) => b.cuando.localeCompare(a.cuando)).forEach((m) => { if (fam(m.de)) por.set(m.de, [...(por.get(m.de) || []), m]); });
+    return [...por].map(([id, suyos]) => ({ f: fam(id), suyos }));
+  };
   const quien = (f) => `${f.nombre}, tu ${f.lazo}`;
   // En voz se dice el contexto completo. En pantalla el título ya dice quién
   // manda el mensaje, así que sólo se escribe lo que sigue: el dato.
@@ -178,6 +189,11 @@
   const acciones = {
     inicio: () => { callar(); if (grabadora) { grabadora.onstop = null; try { grabadora.stop(); } catch { /* nada */ } grabadora = null; } fase = 'inicio'; actual = null; pintar(); },
     oir: (b) => oir(b.dataset.id || actual),
+    // Guardados: una persona a la vez y un mensaje a la vez; siempre con un toque.
+    guardados: () => { callar(); fase = 'guardados'; gQuien = 0; actual = null; pintar(); },
+    'otra-persona': () => { gQuien = (gQuien + 1) % Math.max(1, guardados().length); pintar(); },
+    'sus-mensajes': () => { fase = 'guardado'; gCual = 0; pintar(); },
+    'otro-mensaje': () => { gCual += 1; pintar(); },
     grabar,
     terminar: () => { try { grabadora?.stop(); } catch { fase = 'fallo'; pintar(); } },
   };
@@ -204,14 +220,34 @@
       const sig = pendientes()[0];
       if (sig) {
         const f = fam(sig.de);
-        return { centro: `${retrato(f)}<h1 class="p__quien">${esc(quien(f))}</h1>${frase(`Te mandó un mensaje ${llego(sig.cuando)}.`)}`, botones: boton('oir', 'oir', 'Oír mensaje', false, sig.id) };
+        return { centro: `${retrato(f)}<h1 class="p__quien">${esc(quien(f))}</h1>${frase(`Te mandó un mensaje ${llego(sig.cuando)}.`)}`,
+          botones: boton('oir', 'oir', 'Oír mensaje', false, sig.id) + (oidos().length ? boton('guardados', 'guardados', 'Mensajes guardados', true) : '') };
       }
+      // Sin mensajes nuevos: se dice de quién es el último que oyó, y ése es el que se repite.
       const ult = ultimoOido();
+      const fu = ult && fam(ult.de);
       return {
         sinInicio: true,
-        centro: `<h1 class="p__quien">Hola, ${esc(nombre)}</h1>${frase('Ahorita no hay mensajes nuevos.')}`,
-        botones: ult ? boton('oir', 'otra', `Oír el de ${fam(ult.de)?.nombre ?? 'tu familia'}`, true, ult.id) : '',
+        centro: `<h1 class="p__quien">Hola, ${esc(nombre)}</h1>${frase('Ahorita no hay mensajes nuevos.')}${fu ? `<div class="p__ultimo">${retrato(fu, true)}<p>El último que oíste es de <b>${esc(quien(fu))}</b>. Te lo mandó ${esc(llego(ult.cuando))}.</p></div>` : ''}`,
+        botones: fu ? boton('oir', 'otra', `Oír otra vez el de ${fu.nombre}`, false, ult.id) + boton('guardados', 'guardados', 'Mensajes guardados', true) : '',
       };
+    }
+
+    if (fase === 'guardados' || fase === 'guardado') {
+      const todos = guardados();
+      if (!todos.length) return { centro: `<h1 class="p__quien">Mensajes guardados</h1>${frase('Aquí se guardan los mensajes que ya oíste.')}`, botones: boton('inicio', 'casa', 'Volver al inicio') };
+      const g = todos[Math.min(gQuien, todos.length - 1)];
+      const otraPersona = todos.length > 1 ? boton('otra-persona', 'sigue', 'Ver a otra persona', true) : boton('inicio', 'casa', 'Volver al inicio', true);
+      if (fase === 'guardados') {
+        const n = g.suyos.length;
+        return { centro: `<p class="p__rotulo">Mensajes guardados</p>${retrato(g.f)}<h1 class="p__quien">${esc(quien(g.f))}</h1>${frase(n === 1 ? 'Tienes un mensaje suyo.' : `Tienes ${n} mensajes suyos.`)}`,
+          botones: boton('sus-mensajes', 'oir', n === 1 ? 'Ver su mensaje' : 'Ver sus mensajes') + otraPersona };
+      }
+      const i = Math.min(gCual, g.suyos.length - 1);
+      const m = g.suyos[i];
+      const hayMas = i < g.suyos.length - 1;
+      return { centro: `<p class="p__rotulo">Mensaje ${i + 1} de ${g.suyos.length} de ${esc(g.f.nombre)}</p>${retrato(g.f, true)}<h1 class="p__quien">${esc(quien(g.f))}</h1>${frase(`Te lo mandó ${llego(m.cuando)}.`)}${m.texto ? `<p class="p__dicho p__dicho--corto">«${esc(m.texto)}»</p>` : ''}`,
+        botones: boton('oir', 'oir', 'Oír este mensaje', false, m.id) + (hayMas ? boton('otro-mensaje', 'sigue', `Ver otro de ${g.f.nombre}`, true) : otraPersona) };
     }
 
     const m = mensaje();
