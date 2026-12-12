@@ -28,12 +28,11 @@ Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante
 | Criterio del Deskathon | Dónde se comprueba |
 |---|---|
 | Funciona de punta a punta | Qué se pide: «dile esto a mi mamá», con una nota de voz. Qué se recibe: el mensaje entregado en su pantalla, con quién le habla, el dato que ayuda a entenderlo, la voz y la foto. `https://micontexto.frontera42.com` → «Ver la familia de ejemplo», sin cuenta. `curl https://micontexto.frontera42.com/api/salud` dice qué está conectado. 72 pruebas en `pruebas/` |
-| Los agentes hacen el trabajo | Siete agentes en `servidor/agentes.py` y `servidor/entrevista.py`; un agente de Deska clasifica fotos por MCP |
+| Los agentes hacen el trabajo | Siete agentes en `servidor/agentes.py` y `servidor/entrevista.py` |
 | Para el consumidor | La familia sólo habla; la persona toca un botón. Reglas en `AGENTS.md` |
 | Originalidad | El contexto antes del mensaje y la lista de lo que no se menciona |
 | Video y descripción | <https://youtu.be/l4KkAaZpzGk> (1:54), grabado sobre el producto real; se arma con `video/` |
-| Extra: panel de comunidad de Deska | `deska/mi-contexto` y `deska/mi-contexto-memoria`, probados dentro de Deska 2.10.0 y enviados a su revisión. Cómo instalarlos: [abajo](#instalar-en-deska). En el video, 1:37 |
-| Extra: acciones MCP para otros agentes | Cinco en `deska/mi-contexto-memoria/panel.json`, cuatro en `servidor/memoria.py` (`POST /api/mcp`). Conexión, seguridad y pruebas en [docs/deska-y-mcp.md](docs/deska-y-mcp.md) |
+| Extra: acciones MCP para otros agentes | Cuatro en `servidor/memoria.py` (`POST /api/mcp`). Conexión, seguridad y pruebas en [docs/mcp.md](docs/mcp.md) |
 
 No es una propuesta ni una maqueta: corre en producción y se puede usar completo ahora. Corre en un servidor propio (Ubuntu, Caddy con HTTPS, servicio de systemd), no en una plataforma de demos. Se construyó en más de 180 commits entre el 10 y el 11 de diciembre de 2026, con 62 pasos anotados y medidos en [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md).
 
@@ -48,8 +47,7 @@ El detalle de cada criterio, cómo comprobarlo en cinco minutos y qué prueba re
 | `servidor/` | Cuentas, familias y los agentes |
 | `kit/` | Lenguaje visual y de voz: `mc.css`, guía viva y reglas |
 | `comun/` | Conexión con el servidor que comparten `web/` y `app/` |
-| `deska/` | Dos paneles de comunidad para Deska; ver `deska/LEEME.md` |
-| `docs/` | Criterios y evidencia, Deska y MCP, hardware y modelos, stack, bitácora y la investigación de diseño |
+| `docs/` | Criterios y evidencia, MCP, hardware y modelos, stack, bitácora y la investigación de diseño |
 | `pruebas/` | 72 pruebas del servidor, sin modelo, voz ni internet; la receta para correrlas en GitHub está en `.github/workflows/pruebas.yml` |
 | `video/` | Con qué se graba y se arma el video sobre el producto real |
 
@@ -108,22 +106,6 @@ Así corre sin modelo, sin transcripción y sin voz: los agentes usan sus reglas
 
 El frente no tiene compilación ni dependencias.
 
-## Instalar en Deska
-
-Son dos paneles de comunidad, en la carpeta `deska/`. Hace falta Deska 1.26 o más nuevo.
-
-1. Descarga este repositorio.
-2. En Deska: **Marketplace → Mis paneles → Crear un panel → Cargar una carpeta**, y elige `deska/mi-contexto`. Después **Agregar al lienzo**.
-3. En el panel, pulsa **Ver la familia de ejemplo**. No pide cuenta ni contraseña.
-4. Para que tus agentes usen el expediente, carga igual `deska/mi-contexto-memoria`. En el portal, **Expediente → Conectar otra IA → Descargar el archivo**, y tráelo al panel.
-5. Pide en una tarea de Deska, por ejemplo: «Ordena las fotos de esta carpeta para el expediente». El agente usa las acciones del panel y la familia sólo confirma los nombres.
-
-| Panel | Acciones que otros agentes pueden usar |
-|---|---|
-| `mi-contexto-memoria` | `leer_expediente`, `buscar_hecho`, `resumen_de_la_semana` (lectura); `proponer_mensaje`, `proponer_foto` (sólo proponen) |
-
-Los dos están enviados a la revisión de Deska; al aprobarse se instalan desde el Marketplace. Detalle en [deska/LEEME.md](deska/LEEME.md) y [docs/deska-y-mcp.md](docs/deska-y-mcp.md).
-
 ## El expediente como memoria abierta
 
 El expediente también se entrega como memoria que cualquier IA puede leer: un hecho por entrada, con id, tipo, quién lo escribió y cuándo. Quien creó la familia crea (y quita) una llave de sólo lectura en «Expediente → Conectar otra IA».
@@ -165,15 +147,13 @@ Además de lo básico hay un banco de 24 preguntas que sirven para casi cualquie
 - Cuidados: medicamentos y preguntas por voz que se contestan sólo con el expediente.
 - Expediente como memoria abierta para otras IA, con servidor MCP.
 - Base de datos cifrada y 72 pruebas automáticas.
-- Dos paneles de comunidad de Deska (`deska/`), probados dentro de Deska 2.10.0: el día y la semana en hechos contados con los mensajes y sus agentes, y el expediente como MCP para tus agentes (cinco acciones).
-- Un agente de Deska clasifica una carpeta de fotos para el expediente: lee el expediente por MCP, mira cada foto y la familia sólo confirma quién sale. Probado con un agente real.
 - Ajustes: instalar como aplicación, avisos en el aparato y acerca de.
 
 **Aún no**
 - Avisos con la aplicación cerrada.
 - Transcripción de la respuesta de la persona.
 - Distinguir voces por su sonido.
-- Entender qué hay en una foto dentro del producto; en Deska la describe el agente de quien lo usa.
+- Entender qué hay en una foto dentro del producto.
 
 **Sin probar**
 - Micrófono, cámara y tamaños en un teléfono y una tableta reales.
@@ -184,7 +164,7 @@ Además de lo básico hay un banco de 24 preguntas que sirven para casi cualquie
 | Documento | Qué explica |
 |---|---|
 | [docs/criterios-deskathon.md](docs/criterios-deskathon.md) | Cada criterio del Deskathon y cómo se cumple |
-| [docs/deska-y-mcp.md](docs/deska-y-mcp.md) | Cómo se usa Deska, cómo conecta el MCP, sus criterios de seguridad y qué se probó en un Deska real |
+| [docs/mcp.md](docs/mcp.md) | Cómo conecta el MCP del servidor, sus criterios de seguridad y dónde se comprueba cada uno |
 | [docs/hardware-y-modelos.md](docs/hardware-y-modelos.md) | Con qué equipo y qué modelos locales se generan la voz y la transcripción, y cuánto tardan |
 | [docs/stack.md](docs/stack.md) | El stack completo: frente, servidor, base, agentes, máquinas y seguridad |
 | [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md) | Qué se hizo paso a paso y qué se midió |

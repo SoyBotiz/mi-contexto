@@ -50,9 +50,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 | 32 | Guion del video | `docs/guion-video.md`, con el formato del video de referencia | — |
 | 43 | Video en Remotion | Rehecho en la fábrica de videos: teléfono en 3D con los clips reales, tiempos sacados de la narración, intro y outro de Frontera42; 1:36 | — |
 | 44 | Voz más viva y más limpia | Narración del video con entonación 1.05; la voz de la app usa otro extracto de la misma grabación y entonación 0.9 (`MC_VOZ_TEMPERATURA`) | — |
-| 45 | Paneles de Deska | `deska/mi-contexto` (mensajes, agentes, Cuidados) y `deska/mi-contexto-memoria` (MCP con tres acciones; hoy son cinco). El servidor acepta origen opaco y vincula el panel con un código de un solo uso | 64 pruebas |
+| 45 | Vínculo por código | El servidor acepta origen opaco y vincula un panel de escritorio con un código de un solo uso | 64 pruebas |
 | 46 | Ajustes, logo e instalación | Pantalla de Ajustes (instalar, avisos en el aparato, pantalla de la persona, acerca de), logo propio, manifiesto para instalar; Cuidados y el inicio sin mensajes pulidos | 65 pruebas |
-| 47 | Paneles de Deska con propósito | El panel de mensajes pasa a ser tablero del día y la semana en hechos contados, con un recuerdo del expediente para escribirle hoy; el MCP suma `resumen_de_la_semana`. Probados dentro de Deska 2.10.0 | 67 pruebas |
+| 47 | Resumen de la semana por MCP | El MCP suma `resumen_de_la_semana`: siete días en hechos contados | 67 pruebas |
 | 48 | Revisión de interfaz con ojos de memoria y funciones ejecutivas | Medidas todas las pantallas a 375 y 1280 px (toques menores a 44 px, letra menor a 14 px). La persona ve qué día es y qué parte del día, cuándo llegó el mensaje, lo dicho se queda escrito al responder y la pantalla dice cuando la respuesta va subiendo. El portal lleva palabra bajo cada icono, toques de 44 px y «Sin escuchar» deja de verse como error | 67 pruebas |
 | 49 | Voces nuevas, con permiso de sus dueñas | El contexto de la app lo dice una voz nueva, 8 % más pausada; el video lleva voz de familia aparte y una intro con el problema, para quién es y que ya funciona (111 s). Se aprendió que el clon copia la entonación del extracto: tiene que ser de frases completas que cierren bajando | 67 pruebas |
 | 50 | Pulido con lo que dijeron quienes lo probaron | Entrevista a pantalla completa (la pregunta y un botón, flecha a la anterior, 4 s de silencio); transcripción con modelo grande y los nombres del expediente como pista; la persona recibe la pregunta «¿Quieres decirle algo a Rosa?» en voz y por escrito; Cuidados rehecha como «Hoy con Carmen» con nombres a un toque; copy sin frases duras | 68 pruebas |
@@ -79,7 +79,6 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 ## Paso 51 — Foto en la entrevista, copy de los paneles y README (11 de diciembre)
 
 - **Foto en la entrevista.** Cuando una respuesta deja a una persona o un recuerdo nuevo, la entrevista pregunta por su foto antes de seguir: «Tomar foto» abre la cámara del teléfono (la de enfrente si es de quien contesta), «Elegir una» abre las fotos guardadas y «Ahora no» sigue sin volver a pedirla. A quien no se menciona no se le pide foto. Ruta `POST /api/entrevista/foto` (sólo quien creó la familia; sólo vale para lo que anotó la última respuesta). Medido en 375 y 1280 px con un recuerdo: sin desborde, la foto quedó guardada y la plática siguió. Sin probar en un teléfono real: ahí se sabrá si la cámara abre directo.
-- **Paneles de Deska (0.2.1).** Pasada de copy: la entrada dice «No es un chat», «escuchados / respondidos» en vez de «escuchó / respondió», «hace 1 día» en singular, «← Inicio», y el paso de agentes explica que leen el mensaje para armar su contexto. Se volvieron a probar dentro de Deska en los pasos 55 y 56.
 - **README.** Abre con «No es un chat. Es un generador de contexto humano» y una tabla que lo compara con una mensajería. Dice también lo que aún no hace: entender qué hay en una foto.
 - 70 pruebas.
 
@@ -102,21 +101,16 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - Nunca sale alguien marcado «no se menciona», ni cuando la familia corrige el contexto y deja de nombrarlo.
 - 72 pruebas. Probado en navegador a 375, 600 y 1280 px, sin desborde.
 
-## Paso 55 · Deska ordena una carpeta de fotos (11 de diciembre)
+## Paso 55 · Traer fotos ya ordenadas (11 de diciembre)
 
-- **Para qué.** Armar el expediente es lo más pesado para la familia. Ahora un agente de Deska recorre una carpeta de fotos y la familia sólo contesta quién o qué sale.
-- **Panel `mi-contexto-memoria` 0.3.0.** Acción nueva `proponer_foto`: el agente pasa la foto, dice qué se ve (sin nombres) y a qué hecho del expediente se parece. El panel pregunta a la familia «¿Es Rosa?», «¿Es del recuerdo "El gato Clementino"?» o «¿Quién o qué sale aquí?». El agente nunca pone nombres.
+- **Para qué.** Armar el expediente es lo más pesado para la familia. Otra IA puede ordenar una carpeta de fotos y la familia sólo contesta quién o qué sale.
 - **Lo que no se menciona.** Una foto descrita con algo vetado se rechaza con regla fija; un recuerdo nuevo que toca algo vetado no pasa.
-- **Portal.** Expediente → Recuerdos → «Traer fotos» recibe el archivo que guarda el panel y pone cada foto en su persona o su recuerdo; lo que no coincide se queda fuera y se dice. Nada entra solo: un panel con MCP no tiene red.
-- **Probado.** Deska 2.10.0 acepta el panel 0.3.0. El recorrido completo (cuatro fotos, respuestas, archivo, portal a 375 y 1280 px) se probó con un doble del SDK de Deska, no con un agente real. Con agente real se probó en el paso 56.
+- **Portal.** Expediente → Recuerdos → «Traer fotos» recibe un archivo con las fotos ya nombradas y pone cada foto en su persona o su recuerdo; lo que no coincide se queda fuera y se dice. Nada entra solo: un panel con MCP no tiene red.
 
 
-## Paso 56 · Un agente real ordena las fotos en Deska (11 de diciembre)
+## Paso 56 · Video y voces regrabadas (11 de diciembre)
 
-- **Probado con agente real.** Deska Harness, con un modelo que ve imágenes conectado por llave propia, leyó el expediente por `leer_expediente`, abrió las cuatro fotos de ejemplo y llamó cuatro veces a `proponer_foto`. Describió sin nombres, propuso «El Datsun rojo», «El gato Clementino» y «Leo», y en el retrato de la mujer no propuso nada para no adivinar. La familia contestó en el panel y quedó «Guardar para el portal (4)».
-- **Dos ajustes en la computadora, fuera del repo.** Deska registra todo servicio propio como sólo texto: hubo que declarar en la configuración del agente que el modelo acepta imágenes, y apagar su reducción automática, que fallaba con fotos de menos de 120 KB. Sin eso el agente dice que no ve las fotos y no llama nada, que es lo correcto.
-- **Video.** La toma «Otras IA» sale y entra «Dentro de Deska» (9 s), grabada en Deska: la respuesta del agente y el panel con las preguntas. La toma de quien la cuida baja de 9.3 a 6.8 s. Total 1:56.9.
-- **Voces regrabadas.** La pregunta de la entrevista, en tono más calmado con la misma voz; «Tu nota la grabas como siempre», que ya no arranca fuerte; «Los agentes lo toman de lo que la familia ya contó»; y Deska: «va un paso más allá: un agente clasifica las fotos». Total 1:54.5. El guion de render contaba un cuadro de más cuando el total caía en medio cuadro.
+- **Voces regrabadas.** La pregunta de la entrevista, en tono más calmado con la misma voz; «Tu nota la grabas como siempre», que ya no arranca fuerte; «Los agentes lo toman de lo que la familia ya contó». Total 1:54.5. El guion de render contaba un cuadro de más cuando el total caía en medio cuadro.
 - **Entrevista regrabada.** El video decía la pregunta vieja. La toma se grabó otra vez del sitio en línea con la vigente («Cuéntame quiénes le van a escribir a Carmen…») y el flujo actual, que tras la respuesta pide la foto de quien se nombró; `grabar.cjs` espera ahora esa pantalla. «Cuatro agentes» arrancaba 3 veces más fuerte que el resto de la frase y chocaba con el limitador: se comprimió esa toma y en la mezcla mide 1.8. Total 1:55.6.
 
 ## Paso 57 · La familia de ejemplo, lista para quien llega a probar (11 de diciembre)
@@ -144,9 +138,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Hardware y modelos.** `docs/hardware-y-modelos.md`: RTX 2060 de 12 GB, Whisper `large-v3-turbo` (2.2 GB) y Qwen3-TTS 1.7B (5.2 GB); 1.4 s por transcripción, 4.7 s por frase de voz, 15.8 s una nota de voz de punta a punta.
 - **Video final** de 1:54 en <https://youtu.be/l4KkAaZpzGk>: la toma de la foto dura más y el cierre va directo al de Frontera42. **Entrega:** textos del formulario en `docs/entrega.md`.
 
-## Paso 61 · Deska y MCP, documentados y con una regla más estricta (11 de diciembre)
+## Paso 61 · MCP, documentado y con una regla más estricta (11 de diciembre)
 
-- **`docs/deska-y-mcp.md`:** qué hace cada panel, las dos conexiones MCP (transporte, autenticación, acciones y datos), los criterios de seguridad con su prueba, y la tabla de lo probado en Deska 2.10.0 con fecha.
+- **`docs/mcp.md`:** la conexión MCP del servidor (transporte, autenticación, acciones y datos) y los criterios de seguridad con su prueba.
 - **Hallazgo al probar en producción:** el MCP del servidor contestaba hechos a «la venta de la casa», porque la regla fija exige todas las palabras del tema. Ahora, para otras IA, un tema se da por tocado con dos tercios de sus palabras de peso, igual que en el panel. Con prueba.
 - **Corregido en los documentos:** el servidor expone cuatro acciones MCP, no tres.
 
@@ -157,7 +151,12 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Licencia MIT** para el código; las fotos de ejemplo y la fuente conservan la suya.
 - **Frase de apertura:** «Ya resolvimos la ventana de contexto de la IA. ¿Y la de los humanos?»
 
-## Paso 63 · Paneles enviados a la revisión de Deska (11 de diciembre)
+## Paso 63 · Repositorio público (11 de diciembre)
 
-- `mi-contexto` 0.2.1 y `mi-contexto-memoria` 0.3.0 se enviaron desde Deska 2.10.0, en «Crear un panel → Enviar…», cada uno con su nota de versión. Deska comprobó capturas y paquete y los dejó «esperando revisión».
 - El repositorio es público y tiene licencia MIT.
+
+## Paso 64 · Se retiran los paneles de escritorio (12 de diciembre)
+
+- Salen del repositorio la carpeta de paneles y su documento. El portal ya no ofrece el código para abrir un panel.
+- Se queda lo que sirve a cualquier otra IA: el servidor MCP, la llave de sólo lectura y «Traer fotos». Su conexión y su seguridad están en `docs/mcp.md`.
+- 72 pruebas.

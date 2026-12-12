@@ -25,7 +25,7 @@ Qué se usa, dónde corre y por qué se eligió. Las versiones son las que está
 
 | Pieza | Qué se usa | Por qué |
 |---|---|---|
-| Portal de la familia (`web/`) | HTML, CSS y JavaScript planos | Sin compilación ni dependencias: corre igual en un teléfono viejo y como panel de Deska |
+| Portal de la familia (`web/`) | HTML, CSS y JavaScript planos | Sin compilación ni dependencias: corre igual en un teléfono viejo |
 | Pantalla de la persona (`app/`) | Lo mismo, una sola pantalla | A lo mucho dos botones; nada que instalar: se abre con un enlace o QR |
 | Entrada, ayuda y foto (`web/entrar.html`, `ayuda.html`, `foto.html`) | Páginas sueltas | Cada una hace una sola cosa |
 | Estilos (`kit/mc.css`) | Clases `mc-` y variables `--mc-*` | Un solo lenguaje visual; la guía viva está en `kit/index.html` |
@@ -123,7 +123,7 @@ Caddy sirve los archivos del frente, pasa `/api/*` al servidor y limita el tama�
 | Texto que se pinta | Todo pasa por `esc()` antes de insertarse en la página |
 | Archivo disfrazado de audio | Sólo tipos de audio; se sirve con `nosniff` y política de contenido cerrada |
 | Instrucciones escondidas en un mensaje | El texto llega al modelo entre etiquetas, como dato; lo vetado lo decide una regla fija |
-| Acceso de otra IA | Llave aparte que sólo lee la memoria; no ve mensajes ni audios. Lo vetado se filtra con una regla que peca de cuidadosa. Detalle en `docs/deska-y-mcp.md` |
+| Acceso de otra IA | Llave aparte que sólo lee la memoria; no ve mensajes ni audios. Lo vetado se filtra con una regla que peca de cuidadosa. Detalle en `docs/mcp.md` |
 | Sesiones abiertas | Caducan a los 30 días; cambiar la contraseña las cierra todas |
 
 ## Variables de entorno
@@ -145,19 +145,18 @@ Ninguna llave ni contraseña vive en el repositorio.
 
 ## Tamaño
 
-Unas 6 300 líneas entre el servidor, el JavaScript del frente y las pruebas; unas 8 000 contando estilos, páginas y los paneles de Deska. Sin frameworks de frente, sin paso de compilación y con cinco dependencias en el servidor.
+Unas 6 300 líneas entre el servidor, el JavaScript del frente y las pruebas; unas 8 000 contando estilos, páginas. Sin frameworks de frente, sin paso de compilación y con cinco dependencias en el servidor.
 
 ## Con qué se construyó
 
 El código se escribió con Claude Code como agente de programación, dirigido por una sola persona. Cada cambio visible se revisó en el navegador y el servidor tiene 72 pruebas automáticas. Las reglas que siguió el agente están en `AGENTS.md` y cada paso, en `docs/bitacora-desarrollo.md`.
 
-## Video, Deska, instalación y avisos
+## Video, instalación y avisos
 
 | Pieza | Qué se usa | Por qué |
 |---|---|---|
 | Video de entrega | Remotion 4 en la tarjeta gráfica, clips grabados de la app real con Playwright, mezcla con ffmpeg | Tiempos exactos sacados de la narración; `video/armar.py` falla si pasa de 2:00 |
-| Paneles de Deska | HTML, CSS y JS planos con el SDK de Deska; uno con red declarada, otro con MCP y sin red | Deska no permite MCP y red en el mismo panel |
-| Vínculo del panel | Código de seis letras, un solo uso, diez minutos (`/api/vinculo`) | En un panel no se escribe la contraseña |
+| Vínculo de un panel de escritorio | Código de seis letras, un solo uso, diez minutos (`/api/vinculo`) | En un panel no se escribe la contraseña |
 | Instalación | `web/manifest.json` e iconos en `kit/iconos/`, sin service worker | Basta para «Instalar»; los avisos con la app cerrada no están conectados y la pantalla lo dice |
 | Avisos | `Notification` del navegador mientras el portal está abierto; la preferencia va por cuenta en el servidor | Sin servicio de push de terceros |
 

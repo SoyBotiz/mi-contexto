@@ -16,8 +16,7 @@ Mi Contexto: mensajes de la familia para una persona con memoria deteriorada (de
 | `servidor/` | API, llaves por persona y agentes | `app.py`, `agentes.py`, `contexto.py`, `entrevista.py` (alta por preguntas), `memoria.py` (expediente para otras IA y MCP), `semilla.py` (familia de ejemplo) |
 | `comun/` | Compartido por `web/` y `app/` | `api.js` (conexión con el servidor) |
 | `pruebas/` | Pruebas del servidor | `test_servidor.py` |
-| `docs/` | Investigación, decisiones y entrega | `memoria-deteriorada.md`, `cruce-ui-ux.md`, `stack.md`, `criterios-deskathon.md`, `deska-y-mcp.md`, `hardware-y-modelos.md`, `bitacora-desarrollo.md`, `guion-video.md`, `entrega.md`, `pendientes.md` |
-| `deska/` | Dos paneles de comunidad para Deska | `LEEME.md`, `mi-contexto/panel.json`, `mi-contexto-memoria/panel.json` |
+| `docs/` | Investigación, decisiones y entrega | `memoria-deteriorada.md`, `cruce-ui-ux.md`, `stack.md`, `criterios-deskathon.md`, `mcp.md`, `hardware-y-modelos.md`, `bitacora-desarrollo.md`, `guion-video.md`, `entrega.md`, `pendientes.md` |
 | `video/` | Con qué se graba y se arma el video | `LEEME.md` |
 
 ## Cómo correrlo y revisarlo
@@ -35,7 +34,7 @@ Las pruebas del servidor corren con `.venv/bin/python -m unittest discover -s pr
 ## Reglas técnicas
 
 - **Frente sin compilación ni dependencias.** HTML, CSS y JavaScript planos. No agregar frameworks, paquetes ni CDN. El servidor es Python con lo que lista `servidor/requirements.txt`; lo pesado (transcripción, voz) es opcional y va en `requirements-voz.txt`.
-- **Nada se carga de internet.** Fuentes e iconos viven en el repo. El portal debe poder correr como panel de Deska, que no permite red sin declarar, ni localStorage, cookies, cámara o micrófono.
+- **Nada se carga de internet.** Fuentes e iconos viven en el repo. El portal debe poder correr en un entorno aislado: sin red sin declarar, ni localStorage, cookies, cámara o micrófono.
 - **Estilos:** usar clases `mc-` de `kit/mc.css` y sus variables `--mc-*`. No escribir colores sueltos. Un componente nuevo que sirva en más de una pantalla va al kit y a su guía viva.
 - **Texto del usuario:** todo lo que se inserta en HTML pasa por `esc()`.
 - **Estado:** vive en el servidor, un documento por familia, sellado con `cifrado.py`. Todo lo que llega pasa por `saneo.py`; las consultas a la base llevan parámetros. Todo cambio pasa por `Almacen.cambiar`, que lee y escribe bajo un candado. El frente no guarda nada más que su llave.

@@ -9,12 +9,11 @@ Este documento es para quien evalúa, sea una persona o una IA: cada criterio tr
 | Criterio | Puntos | Se cumple | Dónde se comprueba |
 |---|---|---|---|
 | Funciona de punta a punta | 30 | Sí. En línea, con familia de ejemplo que se abre sin cuenta | `https://micontexto.frontera42.com`, `servidor/app.py`, `pruebas/test_servidor.py` (72 pruebas) |
-| Los agentes hacen el trabajo | 25 | Sí. Siete agentes dentro del producto, coordinados, y un agente de Deska que clasifica fotos | `servidor/agentes.py`, `servidor/entrevista.py`, `deska/mi-contexto-memoria/` |
+| Los agentes hacen el trabajo | 25 | Sí. Siete agentes dentro del producto, coordinados | `servidor/agentes.py`, `servidor/entrevista.py` |
 | Para el consumidor | 20 | Sí. La familia sólo habla; la persona toca un botón | `app/`, `web/`, `docs/memoria-deteriorada.md`, `docs/cruce-ui-ux.md` |
 | Originalidad | 15 | Sí. El contexto antes del mensaje y la lista de lo que no se menciona | `README.md`, `servidor/contexto.py` |
 | Video y descripción | 10 | Sí. Video de 1:54 grabado sobre el producto real | `https://youtu.be/l4KkAaZpzGk`, `video/`, `README.md` |
-| Extra: panel de comunidad en Deska | +7 | Sí. Dos paneles que corren dentro de Deska 2.10.0, con capturas y manifiesto válidos | `deska/mi-contexto/`, `deska/mi-contexto-memoria/`, `deska/LEEME.md`, `docs/deska-y-mcp.md` |
-| Extra: acciones para otros agentes (MCP) | +3 | Sí. Cinco acciones MCP en el panel y cuatro en el servidor | `deska/mi-contexto-memoria/panel.json`, `servidor/memoria.py`, `docs/deska-y-mcp.md` |
+| Extra: acciones para otros agentes (MCP) | +3 | Sí. Cuatro acciones MCP en el servidor | `servidor/memoria.py`, `docs/mcp.md` |
 
 ## Es un producto que corre, no una propuesta
 
@@ -26,7 +25,7 @@ Todo lo que este documento afirma se puede comprobar desde fuera, sin pedirnos n
 | El flujo completo se usa sin cuenta | Abrir `https://micontexto.frontera42.com` → «Ver la familia de ejemplo». La guía del inicio propone tres pasos: enviarle un mensaje a Carmen, abrir su pantalla y preguntar algo en Cuidados | El mensaje pasa por Escucha, Contexto, Cuidado y Voz a la vista; en la pantalla de Carmen se oye el contexto y luego el mensaje; «Empezar de nuevo» restaura los datos |
 | Los agentes detienen lo vetado | En la familia de ejemplo, escribir un mensaje que nombre un tema de «No se menciona» (están en Expediente) | El mensaje se detiene y dice por qué; no se puede enviar |
 | El servidor hace lo que dice | `python3 -m venv .venv && .venv/bin/pip install -r servidor/requirements.txt -r servidor/requirements-pruebas.txt` y luego `.venv/bin/python -m unittest discover -s pruebas -t .` | `Ran 72 tests` y `OK` en unos 8 s, sin modelo, sin voz y sin internet |
-| El video muestra el producto real | `https://youtu.be/l4KkAaZpzGk` (1:54) | Las pantallas son grabaciones del sitio en línea y de Deska; los momentos de cada criterio están abajo |
+| El video muestra el producto real | `https://youtu.be/l4KkAaZpzGk` (1:54) | Las pantallas son grabaciones del sitio en línea; los momentos de cada criterio están abajo |
 
 ### Lo que se construyó, contado
 
@@ -37,7 +36,6 @@ Todo lo que este documento afirma se puede comprobar desde fuera, sin pedirnos n
 | Pruebas automáticas del servidor | 72 | `pruebas/test_servidor.py` |
 | Rutas del servidor, cada una con quién puede usarla | 47 | `servidor/app.py`, `solo(...)` |
 | Agentes dentro del producto | 7 | `servidor/agentes.py`, `servidor/entrevista.py`, `servidor/escucha.py`, `servidor/voz.py`, `servidor/memoria.py` |
-| Paneles de Deska | 2, con 5 acciones MCP | `deska/`, `docs/deska-y-mcp.md` |
 | Acciones MCP del servidor | 4 | `servidor/memoria.py` |
 
 ### Por qué cabe en dos días
@@ -115,8 +113,6 @@ Rasgos de agente, no de formulario con modelo:
 - **Dejan rastro.** Cada paso queda escrito y la familia lo ve en «Cómo se preparó».
 - **Aprenden de la corrección.** Lo que la familia corrige a mano queda como hecho con su autor.
 
-**Un agente de Deska va un paso más allá.** Con el panel `mi-contexto-memoria`, un agente de Deska recorre una carpeta de fotos del equipo de la familia, lee el expediente por MCP, mira cada foto y la propone con lo que se ve; la familia sólo contesta «¿Es Rosa?» o «¿Quién sale aquí?». Probado el 11 de diciembre con un agente real (Deska Harness): leyó el expediente, clasificó cuatro fotos, y en el retrato que no podía identificar no adivinó. Está en el video, en 1:37.
-
 Agentes también para construirlo: el repositorio se escribió con agentes de código siguiendo `AGENTS.md`; el registro está en `docs/bitacora-desarrollo.md`.
 
 ## 3. Para el consumidor (20)
@@ -150,46 +146,11 @@ Cómo se cumple:
 
 ## 5. Video y descripción (10)
 
-- Video en `https://youtu.be/l4KkAaZpzGk`, de 1:54. Todas las pantallas son grabaciones del producto real: el sitio en línea con la familia de ejemplo y Deska con un agente real. Se arma con `video/grabar.cjs`, `video/armar.py` y `video/render.sh`; los tiempos salen de la narración.
+- Video en `https://youtu.be/l4KkAaZpzGk`, de 1:54. Todas las pantallas son grabaciones del producto real: el sitio en línea con la familia de ejemplo. Se arma con `video/grabar.cjs`, `video/armar.py` y `video/render.sh`; los tiempos salen de la narración.
 - Descripción: `README.md` y este documento.
-
-## Extra: funciona como panel de comunidad de Deska (+7)
-
-Dos paneles, porque Deska no deja que un panel con acciones para agentes toque internet.
-
-| Panel | Para qué | Permisos |
-|---|---|---|
-| `deska/mi-contexto` (0.2.1) | El día y la semana de la persona en hechos contados, y escribirle con los cuatro agentes sin salir de Deska | `notify`, `open-url`, red sólo a `micontexto.frontera42.com` |
-| `deska/mi-contexto-memoria` (0.3.0) | El expediente para los agentes de quien usa Deska, y la clasificación de fotos | `agent`, `clipboard-write`, sin red |
-
-Qué se comprobó dentro de Deska 2.10.0:
-
-- Deska acepta los dos `panel.json` al cargarlos, sin problemas que corregir.
-- Cumplen las reglas del entorno de paneles: sin `localStorage`, cookies, micrófono ni cámara; nada se carga de fuera del paquete; estado en `deska.storage` y archivos en `deska.files`; colores del tema de Deska.
-- Cada panel trae `icon.svg` y `screenshots/`, lo que Deska pide para publicarlo.
-- `mi-contexto`: entra con la familia de ejemplo, prepara un mensaje con los cuatro agentes y lo envía; un mensaje que toca un tema vetado se detiene y dice por qué; el título del panel cambia con lo que falta por escuchar.
-- `mi-contexto-memoria`: las cinco acciones responden desde «Probar una acción» y desde una tarea con un agente real.
-
-- **Enviados a la revisión de Deska** el 11 de diciembre: `mi-contexto` 0.2.1 y `mi-contexto-memoria` 0.3.0 pasaron las comprobaciones del envío y están «esperando revisión».
-
-Cómo se conecta cada panel, qué protege y la tabla de pruebas con fecha: `docs/deska-y-mcp.md`.
-
-Cómo probarlo: en Deska, cargar la carpeta `deska/mi-contexto` y pulsar «Ver la familia de ejemplo». Pasos completos en `deska/LEEME.md`.
 
 ## Extra: acciones MCP para otros agentes (+3)
 
-En el panel (`deska/mi-contexto-memoria/panel.json`), cinco acciones con esquema de entrada y de salida:
-
-| Acción | Tipo | Qué hace |
-|---|---|---|
-| `leer_expediente` | lectura | Los hechos que escribió la familia y la lista de lo que no se menciona |
-| `buscar_hecho` | lectura | Busca en el expediente; si no hay, lo dice y no inventa |
-| `resumen_de_la_semana` | lectura | Siete días en hechos contados, sin texto de mensajes |
-| `proponer_mensaje` | escritura | Deja un borrador para la familia; rechaza con `invalid` lo que toca algo vetado |
-| `proponer_foto` | escritura | Trae una foto de la carpeta de la tarea con lo que se ve; la familia dice quién o qué sale |
-
 En el servidor (`servidor/memoria.py`, `POST /api/mcp`), cuatro acciones de sólo lectura para cualquier cliente MCP: `buscar_hecho`, `que_no_se_menciona`, `resumen_de_la_semana` y `contexto_para`. Se entra con una llave de sólo lectura que la familia crea y quita desde el portal; todo lo que sale pasa por `memoria.py`, que quita lo vetado. El mismo expediente se entrega en JSON, en Markdown y en un paquete con un archivo por hecho.
 
-Transporte, autenticación, criterios de seguridad y las llamadas hechas contra producción están en `docs/deska-y-mcp.md`.
-
-Probado con un agente real de Deska en una tarea: llamó a `leer_expediente` y cuatro veces a `proponer_foto`, y el panel mostró las cuatro fotos para que la familia contestara.
+Transporte, autenticación y criterios de seguridad están en `docs/mcp.md`.
