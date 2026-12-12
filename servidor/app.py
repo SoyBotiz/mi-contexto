@@ -409,7 +409,7 @@ def vista(fid: str, s: dict) -> dict:
         return {**comun, **(cuidado if comun["cuido"] else {}), "persona": persona, "familia": gente, "mensajes": mios,
                 "dudas": [], "anecdotas": [], "vetos": [], "notas": []}
     return {**comun, "persona": persona, "familia": gente,
-            "mensajes": [{k: m.get(k) for k in ("id", "de", "cuando", "estado", "veces", "texto", "contexto", "audio", "voz", "imagen", "nombrado")}
+            "mensajes": [{k: m.get(k) for k in ("id", "de", "cuando", "oido", "estado", "veces", "texto", "contexto", "audio", "voz", "imagen", "nombrado")}
                          for m in visibles(doc)]}
 
 
@@ -894,6 +894,8 @@ def marcar_oido(mid: str, s: dict = Depends(solo("persona"))):
         m = mensaje_de(doc, mid)
         puede_ver(s, m)
         m["veces"] = m.get("veces", 0) + 1
+        # Cuándo lo oyó por última vez: su pantalla ofrece repetir ése, no el más nuevo por fecha de envío.
+        m["oido"] = ahora()
         if m["estado"] == "pendiente":
             m["estado"] = "escuchado"
     A.cambiar(s["familia"], aplicar)

@@ -185,7 +185,10 @@ class Roles(unittest.TestCase):
     def test_oir_y_responder_es_de_la_persona(self):
         ruta = f"/api/mensajes/{self.mb['id']}"
         self.assertEqual(c.post(f"{ruta}/oido", headers=H(self.beto)).status_code, 403)
-        self.assertEqual(c.post(f"{ruta}/oido", headers=H(self.persona)).status_code, 200)
+        r = c.post(f"{ruta}/oido", headers=H(self.persona))
+        self.assertEqual(r.status_code, 200)
+        # Su pantalla recibe cuándo lo oyó, para ofrecer repetir el último que oyó.
+        self.assertTrue(next(x for x in r.json()["mensajes"] if x["id"] == self.mb["id"])["oido"])
         r = c.post(f"{ruta}/respuesta", headers=H(self.persona), data={"seg": "4"}, files={"audio": ("r", b"\x00" * 300, "audio/webm")})
         self.assertEqual(r.status_code, 200)
         m = next(x for x in estado(self.admin)["mensajes"] if x["id"] == self.mb["id"])

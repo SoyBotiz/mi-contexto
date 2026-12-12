@@ -23,6 +23,7 @@ def _preparado(lazo: str, dato: str) -> list:
 def _mensaje(id_, de, seg, cuando, estado, veces, texto, nombre, lazo, dato, respuesta=None):
     m = {
         "id": id_, "de": de, "tipo": "voz", "seg": seg, "cuando": cuando, "estado": estado, "veces": veces,
+        "oido": cuando if veces else "",
         "texto": texto, "contexto": f"Este mensaje te lo manda {nombre}, tu {lazo}. {nombre} {dato}.",
         "pasos": _preparado(lazo, dato), "audio": False,
     }
