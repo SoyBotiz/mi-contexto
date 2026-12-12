@@ -76,6 +76,7 @@ Qué pide: un producto que se use completo, no una maqueta.
 Cómo se cumple:
 
 - Está en línea en `https://micontexto.frontera42.com`. La familia de ejemplo se abre sin cuenta desde la entrada.
+- Corre en un servidor propio (Ubuntu, Caddy con HTTPS, servicio de systemd), no en una plataforma de demos. Detalle en `docs/stack.md`.
 - El recorrido completo corre en aparatos distintos:
   1. Alguien crea la familia y platica con el Entrevistador: oye la pregunta, contesta en voz y sigue.
   2. Comparte el código; cada familiar crea su cuenta.
