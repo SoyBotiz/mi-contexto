@@ -13,8 +13,8 @@ Este documento es para quien evalúa, sea una persona o una IA: cada criterio tr
 | Para el consumidor | 20 | Sí. La familia sólo habla; la persona toca un botón | `app/`, `web/`, `docs/memoria-deteriorada.md`, `docs/cruce-ui-ux.md` |
 | Originalidad | 15 | Sí. El contexto antes del mensaje y la lista de lo que no se menciona | `README.md`, `servidor/contexto.py` |
 | Video y descripción | 10 | Sí. Video de 1:54 grabado sobre el producto real | `https://youtu.be/l4KkAaZpzGk`, `video/`, `README.md` |
-| Extra: panel de comunidad en Deska | +7 | Sí. Dos paneles que corren dentro de Deska 2.10.0, con capturas y manifiesto válidos | `deska/mi-contexto/`, `deska/mi-contexto-memoria/`, `deska/LEEME.md` |
-| Extra: acciones para otros agentes (MCP) | +3 | Sí. Cinco acciones MCP en el panel y tres en el servidor | `deska/mi-contexto-memoria/panel.json`, `servidor/memoria.py` |
+| Extra: panel de comunidad en Deska | +7 | Sí. Dos paneles que corren dentro de Deska 2.10.0, con capturas y manifiesto válidos | `deska/mi-contexto/`, `deska/mi-contexto-memoria/`, `deska/LEEME.md`, `docs/deska-y-mcp.md` |
+| Extra: acciones para otros agentes (MCP) | +3 | Sí. Cinco acciones MCP en el panel y cuatro en el servidor | `deska/mi-contexto-memoria/panel.json`, `servidor/memoria.py`, `docs/deska-y-mcp.md` |
 
 ## Es un producto que corre, no una propuesta
 
@@ -37,8 +37,8 @@ Todo lo que este documento afirma se puede comprobar desde fuera, sin pedirnos n
 | Pruebas automáticas del servidor | 72 | `pruebas/test_servidor.py` |
 | Rutas del servidor, cada una con quién puede usarla | 47 | `servidor/app.py`, `solo(...)` |
 | Agentes dentro del producto | 7 | `servidor/agentes.py`, `servidor/entrevista.py`, `servidor/escucha.py`, `servidor/voz.py`, `servidor/memoria.py` |
-| Paneles de Deska | 2, con 5 acciones MCP | `deska/` |
-| Acciones MCP del servidor | 3 | `servidor/memoria.py` |
+| Paneles de Deska | 2, con 5 acciones MCP | `deska/`, `docs/deska-y-mcp.md` |
+| Acciones MCP del servidor | 4 | `servidor/memoria.py` |
 
 ### Por qué cabe en dos días
 
@@ -169,6 +169,8 @@ Qué se comprobó dentro de Deska 2.10.0:
 - `mi-contexto`: entra con la familia de ejemplo, prepara un mensaje con los cuatro agentes y lo envía; un mensaje que toca un tema vetado se detiene y dice por qué; el título del panel cambia con lo que falta por escuchar.
 - `mi-contexto-memoria`: las cinco acciones responden desde «Probar una acción» y desde una tarea con un agente real.
 
+Cómo se conecta cada panel, qué protege y la tabla de pruebas con fecha: `docs/deska-y-mcp.md`.
+
 Cómo probarlo: en Deska, cargar la carpeta `deska/mi-contexto` y pulsar «Ver la familia de ejemplo». Pasos completos en `deska/LEEME.md`.
 
 ## Extra: acciones MCP para otros agentes (+3)
@@ -183,6 +185,8 @@ En el panel (`deska/mi-contexto-memoria/panel.json`), cinco acciones con esquema
 | `proponer_mensaje` | escritura | Deja un borrador para la familia; rechaza con `invalid` lo que toca algo vetado |
 | `proponer_foto` | escritura | Trae una foto de la carpeta de la tarea con lo que se ve; la familia dice quién o qué sale |
 
-En el servidor (`servidor/memoria.py`, `POST /api/mcp`), tres acciones para cualquier cliente MCP: `buscar_hecho`, `que_no_se_menciona` y `contexto_para`. Se entra con una llave de sólo lectura que la familia crea y quita desde el portal; todo lo que sale pasa por `memoria.py`, que quita lo vetado. El mismo expediente se entrega en JSON, en Markdown y en un paquete con un archivo por hecho.
+En el servidor (`servidor/memoria.py`, `POST /api/mcp`), cuatro acciones de sólo lectura para cualquier cliente MCP: `buscar_hecho`, `que_no_se_menciona`, `resumen_de_la_semana` y `contexto_para`. Se entra con una llave de sólo lectura que la familia crea y quita desde el portal; todo lo que sale pasa por `memoria.py`, que quita lo vetado. El mismo expediente se entrega en JSON, en Markdown y en un paquete con un archivo por hecho.
+
+Transporte, autenticación, criterios de seguridad y las llamadas hechas contra producción están en `docs/deska-y-mcp.md`.
 
 Probado con un agente real de Deska en una tarea: llamó a `leer_expediente` y cuatro veces a `proponer_foto`, y el panel mostró las cuatro fotos para que la familia contestara.

@@ -150,3 +150,9 @@ Qué se hizo, en orden, y qué se midió en cada paso. Una parte por commit; el 
 - **Criterios con evidencia.** `docs/criterios-deskathon.md` dice cómo comprobar desde fuera que el producto corre, qué prueba respalda cada afirmación y por qué cabe en dos días.
 - **Hardware y modelos.** `docs/hardware-y-modelos.md`: RTX 2060 de 12 GB, Whisper `large-v3-turbo` (2.2 GB) y Qwen3-TTS 1.7B (5.2 GB); 1.4 s por transcripción, 4.7 s por frase de voz, 15.8 s una nota de voz de punta a punta.
 - **Video** en YouTube, no listado. **Entrega:** textos del formulario en `docs/entrega.md`.
+
+## Paso 61 · Deska y MCP, documentados y con una regla más estricta (11 de diciembre)
+
+- **`docs/deska-y-mcp.md`:** qué hace cada panel, las dos conexiones MCP (transporte, autenticación, acciones y datos), los criterios de seguridad con su prueba, y la tabla de lo probado en Deska 2.10.0 con fecha.
+- **Hallazgo al probar en producción:** el MCP del servidor contestaba hechos a «la venta de la casa», porque la regla fija exige todas las palabras del tema. Ahora, para otras IA, un tema se da por tocado con dos tercios de sus palabras de peso, igual que en el panel. Con prueba.
+- **Corregido en los documentos:** el servidor expone cuatro acciones MCP, no tres.

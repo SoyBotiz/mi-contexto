@@ -29,7 +29,7 @@ Proyecto de Frontera42 para Deskathon 2026. Todo el código se escribió durante
 | Originalidad | El contexto antes del mensaje y la lista de lo que no se menciona |
 | Video y descripción | <https://youtu.be/l4KkAaZpzGk> (1:54), grabado sobre el producto real; se arma con `video/` |
 | Extra: panel de comunidad de Deska | `deska/mi-contexto` y `deska/mi-contexto-memoria`, probados dentro de Deska 2.10.0 |
-| Extra: acciones MCP para otros agentes | Cinco en `deska/mi-contexto-memoria/panel.json`, tres en `servidor/memoria.py` (`POST /api/mcp`) |
+| Extra: acciones MCP para otros agentes | Cinco en `deska/mi-contexto-memoria/panel.json`, cuatro en `servidor/memoria.py` (`POST /api/mcp`). Conexión, seguridad y pruebas en [docs/deska-y-mcp.md](docs/deska-y-mcp.md) |
 
 No es una propuesta ni una maqueta: corre en producción y se puede usar completo ahora. Se construyó en más de 165 commits entre el 10 y el 11 de diciembre de 2026, con 59 pasos anotados y medidos en [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md).
 
@@ -133,6 +133,7 @@ El frente no tiene compilación ni dependencias.
 | Documento | Qué explica |
 |---|---|
 | [docs/criterios-deskathon.md](docs/criterios-deskathon.md) | Cada criterio del Deskathon y cómo se cumple |
+| [docs/deska-y-mcp.md](docs/deska-y-mcp.md) | Cómo se usa Deska, cómo conecta el MCP, sus criterios de seguridad y qué se probó en un Deska real |
 | [docs/hardware-y-modelos.md](docs/hardware-y-modelos.md) | Con qué equipo y qué modelos locales se generan la voz y la transcripción, y cuánto tardan |
 | [docs/stack.md](docs/stack.md) | El stack completo: frente, servidor, base, agentes, máquinas y seguridad |
 | [docs/bitacora-desarrollo.md](docs/bitacora-desarrollo.md) | Qué se hizo paso a paso y qué se midió |
